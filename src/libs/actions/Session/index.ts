@@ -100,7 +100,7 @@ import updateSessionAuthTokens from './updateSessionAuthTokens';
 
 const INVALID_TOKEN = 'pizza';
 
-let authPromiseResolver: ((value: boolean) => void) | null = null;
+const authPromiseResolvers = new Set<(value: boolean) => void>();
 
 let isHybridAppSetupFinished = false;
 let hasSwitchedAccountInHybridMode = false;
@@ -114,9 +114,9 @@ Onyx.connectWithoutView({
             value.creationDate = new Date().getTime();
         }
         const authToken = value?.authToken;
-        if (authToken && authPromiseResolver) {
-            authPromiseResolver(true);
-            authPromiseResolver = null;
+        if (authToken && authPromiseResolvers.size > 0) {
+            authPromiseResolvers.forEach((resolve) => resolve(true));
+            authPromiseResolvers.clear();
         }
         if (CONFIG.IS_HYBRID_APP && isHybridAppSetupFinished && authToken && !isAnonymousUser(value)) {
             HybridAppModule.sendAuthToken({authToken});
@@ -1716,7 +1716,7 @@ function waitForUserSignIn(): Promise<boolean> {
         if (hasAuthToken()) {
             resolve(true);
         } else {
-            authPromiseResolver = resolve;
+            authPromiseResolvers.add(resolve);
         }
     });
 }
