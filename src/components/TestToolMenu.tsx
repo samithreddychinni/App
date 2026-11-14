@@ -17,7 +17,7 @@ import variables from '@styles/variables';
 import {setShouldFailAllRequests, setShouldForceOffline, setShouldSimulatePoorConnection} from '@userActions/Network';
 import {expireSessionWithDelay, invalidateAuthToken, invalidateCredentials} from '@userActions/Session';
 import {getBackToParam} from '@userActions/TestTool';
-import {setIsDebugModeEnabled, setShouldShowBranchNameInTitle} from '@userActions/User';
+import {openTroubleshootSettingsPage, setIsDebugModeEnabled, setShouldShowBranchNameInTitle} from '@userActions/User';
 
 import CONFIG from '@src/CONFIG';
 import CONST from '@src/CONST';
@@ -121,7 +121,10 @@ function TestToolMenu({serverPageRoute}: TestToolMenuProps) {
                         <Button
                             sentryLabel={CONST.SENTRY_LABEL.TEST_TOOL_MENU.INVALIDATE_AUTH_TOKEN}
                             size={CONST.BUTTON_SIZE.SMALL}
-                            onPress={() => invalidateAuthToken()}
+                            onPress={() => {
+                                invalidateAuthToken();
+                                openTroubleshootSettingsPage();
+                            }}
                         >
                             <Button.Text>{translate('initialSettingsPage.troubleshoot.invalidate')}</Button.Text>
                         </Button>

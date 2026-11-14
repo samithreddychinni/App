@@ -7,6 +7,9 @@ import type {revokeMultifactorAuthenticationCredentials} from '@libs/actions/Mul
 import type * as MultifactorAuthenticationSharedValues from '@libs/MultifactorAuthentication/shared/VALUES';
 import MULTIFACTOR_AUTHENTICATION_VALUES from '@libs/MultifactorAuthentication/VALUES';
 
+import {invalidateAuthToken} from '@userActions/Session';
+import {openTroubleshootSettingsPage} from '@userActions/User';
+
 import CONST from '@src/CONST';
 import ROUTES, {DYNAMIC_ROUTES} from '@src/ROUTES';
 
@@ -127,6 +130,7 @@ jest.mock('@hooks/useEnvironment', () => ({
     default: () => ({isProduction: mockIsProduction}),
 }));
 
+
 jest.mock('@userActions/Network', () => ({
     setShouldFailAllRequests: jest.fn(),
     setShouldForceOffline: jest.fn(),
@@ -142,6 +146,7 @@ jest.mock('@userActions/Session', () => ({
 jest.mock('@userActions/User', () => ({
     setIsDebugModeEnabled: jest.fn(),
     setActiveServer: jest.fn(),
+    openTroubleshootSettingsPage: jest.fn(),
 }));
 
 jest.mock('@src/CONFIG', () => ({
@@ -386,5 +391,20 @@ describe('TestToolMenu beta overrides', () => {
         // Then Nothing is dismissed, because there is no modal open in this context, and the page opens over Troubleshoot
         expect(mockDismissModal).not.toHaveBeenCalled();
         expect(mockNavigate).toHaveBeenCalledWith(`${ROUTES.SETTINGS_TROUBLESHOOT}/${DYNAMIC_ROUTES.BETA_OVERRIDES.path}`);
+    });
+});
+
+describe('TestToolMenu authentication status', () => {
+    afterEach(() => {
+        jest.clearAllMocks();
+    });
+
+    it('invalidates auth token and requests troubleshoot settings when invalidate is pressed', () => {
+        render(<TestToolMenu serverPageRoute={ROUTES.SETTINGS_TROUBLESHOOT_SERVER} />);
+
+        fireEvent.press(screen.getByText('initialSettingsPage.troubleshoot.invalidate'));
+
+        expect(invalidateAuthToken).toHaveBeenCalledTimes(1);
+        expect(openTroubleshootSettingsPage).toHaveBeenCalledTimes(1);
     });
 });

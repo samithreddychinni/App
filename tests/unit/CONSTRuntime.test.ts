@@ -19,4 +19,9 @@ describe('CONST runtime values', () => {
         expect(CONST_RUNTIME.KEY_COMMANDS.keyInputEnter).toBe('configuredEnter');
         expect(CONST_RUNTIME.KEY_COMMANDS.keyInputEscape).toBe('keyInputEscape');
     });
+
+    it('excludes test tools modal screens from last visited path', () => {
+        expect(CONST_RUNTIME.EXCLUDE_FROM_LAST_VISITED_PATH).toContain('TestToolsModal_Root');
+        expect(CONST_RUNTIME.EXCLUDE_FROM_LAST_VISITED_PATH).toContain('TestToolsModal_Server');
+    });
 });
