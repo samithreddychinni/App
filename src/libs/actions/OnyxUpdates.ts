@@ -157,6 +157,12 @@ function applyHTTPSOnyxUpdates<TKey extends OnyxKey>(
                     return Promise.resolve();
                 }
 
+                // 426 means the app must update. SequentialQueue keeps the request to send again after the update, so keep its optimistic data too.
+                if (response.jsonCode === CONST.JSON_CODE.UPDATE_REQUIRED) {
+                    Log.info('[OnyxUpdateManager] Received 426 status code, not applying failure data');
+                    return Promise.resolve();
+                }
+
                 trackExpenseApiError({
                     command: request.command,
                     jsonCode: response.jsonCode ?? 0,
