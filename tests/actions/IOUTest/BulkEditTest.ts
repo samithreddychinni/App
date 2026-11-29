@@ -3093,6 +3093,7 @@ describe('actions/IOU/BulkEdit', () => {
         });
 
         it('writes generic fields and attendees as separate commands when both change', () => {
+            // Given an expense on an existing transaction thread
             const transactionID = 'transaction-attendees-mixed-1';
             const transactionThreadReportID = 'thread-attendees-mixed-1';
             const iouReportID = 'iou-attendees-mixed-1';
@@ -3141,6 +3142,7 @@ describe('actions/IOU/BulkEdit', () => {
             // eslint-disable-next-line rulesdir/no-multiple-api-calls -- Spying on API.write to assert both persist commands.
             const writeSpy = jest.spyOn(API, 'write').mockImplementation(jest.fn());
 
+            // When a bulk edit changes a generic field and the attendees together
             updateMultipleMoneyRequests({
                 isVendorMatchingBetaEnabled: false,
                 personalDetailsList: undefined,
@@ -3186,6 +3188,7 @@ describe('actions/IOU/BulkEdit', () => {
             const threadActionsKey = `${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${transactionThreadReportID}`;
             const optimisticActionsUpdate = writeSpy.mock.calls.at(0)?.[2]?.optimisticData?.find((update) => update.key === threadActionsKey);
             const reportActionValues = Object.values((optimisticActionsUpdate?.value ?? {}) as Record<string, OnyxTypes.ReportAction>);
+            // Then the UpdateMoneyRequest action describes only the generic field, so the attendees change is not shown twice
             const genericReportAction = reportActionValues.find((action) => action.actionName === CONST.REPORT.ACTIONS.TYPE.MODIFIED_EXPENSE);
             expect(genericReportAction?.originalMessage).toEqual(
                 expect.objectContaining({
@@ -3224,8 +3227,8 @@ describe('actions/IOU/BulkEdit', () => {
                             }),
                         }),
                     ]),
-                    successData: [expect.objectContaining({key: transactionKey, value: {pendingFields: {attendees: null}}})],
-                    failureData: [
+                    successData: expect.arrayContaining([expect.objectContaining({key: transactionKey, value: {pendingFields: {attendees: null}}})]),
+                    failureData: expect.arrayContaining([
                         expect.objectContaining({
                             key: transactionKey,
                             value: expect.objectContaining({
@@ -3234,9 +3237,21 @@ describe('actions/IOU/BulkEdit', () => {
                                 errorFields: expect.objectContaining({attendees: anyError}),
                             }),
                         }),
-                    ],
+                    ]),
                 }),
             );
+
+            // Then the attendees change has its own optimistic action, so it is visible offline, and its ID is sent to UpdateMoneyRequestAttendees
+            const attendeesParams = writeSpy.mock.calls.at(1)?.[1] as {reportActionID?: string} | undefined;
+            const genericParams = writeSpy.mock.calls.at(0)?.[1] as {reportActionID?: string} | undefined;
+            const attendeesActionsUpdate = writeSpy.mock.calls.at(1)?.[2]?.optimisticData?.find((update) => update.key === threadActionsKey);
+            const attendeesActions = Object.values((attendeesActionsUpdate?.value ?? {}) as Record<string, OnyxTypes.ReportAction>);
+            expect(attendeesActions).toHaveLength(1);
+            expect(attendeesActions.at(0)?.reportActionID).toBe(attendeesParams?.reportActionID);
+            expect(attendeesParams?.reportActionID).not.toBe(genericParams?.reportActionID);
+            expect(attendeesActions.at(0)?.originalMessage).toEqual(expect.objectContaining({newAttendees: expect.anything()}));
+            expect(attendeesActions.at(0)?.originalMessage).not.toHaveProperty('category');
+            expect(writeSpy.mock.calls.at(1)?.[2]?.bulkEditActionContext?.actionID).toBe(attendeesParams?.reportActionID);
 
             writeSpy.mockRestore();
             canEditFieldSpy.mockRestore();
