@@ -279,6 +279,7 @@ describe('createTimeSensitiveAdminPoliciesSelector', () => {
     });
 
     it('suppresses the error while a Merge ATS connection is syncing', () => {
+        // Given a Merge ATS connection whose last sync failed and whose new sync is running
         const brokenMergeATS = createMock<Policy['connections']>({
             merge_ats: {
                 lastSync: {
@@ -292,11 +293,14 @@ describe('createTimeSensitiveAdminPoliciesSelector', () => {
             policy1: buildSelectorPolicy(1, {id: 'policy1', name: 'Syncing Merge ATS', role: CONST.POLICY.ROLE.ADMIN, connections: brokenMergeATS}),
         };
 
+        // When the selector builds the Time Sensitive data
         const result = createTimeSensitiveAdminPoliciesSelector(TEST_LOGIN, undefined)(policies);
+        // Then no Fix card shows, because the running sync may fix it
         expect(result.brokenConnections).toEqual([]);
     });
 
     it('reports a broken Merge ATS connection when its sync failed', () => {
+        // Given a Merge ATS connection whose sync finished with FAILED
         const failedMergeATS = createMock<Policy['connections']>({
             merge_ats: {
                 lastSync: {
@@ -310,13 +314,16 @@ describe('createTimeSensitiveAdminPoliciesSelector', () => {
             policy1: buildSelectorPolicy(1, {id: 'policy1', name: 'Failed Merge ATS', role: CONST.POLICY.ROLE.ADMIN, connections: failedMergeATS}),
         };
 
+        // When the selector builds the Time Sensitive data
         const result = createTimeSensitiveAdminPoliciesSelector(TEST_LOGIN, undefined)(policies);
+        // Then the Fix card shows again
         expect(result.brokenConnections).toEqual([
             {policyID: 'policy1', policyName: 'Failed Merge ATS', connectionName: CONST.POLICY.CONNECTIONS.NAME.MERGE_ATS, integrationName: CONST.POLICY.CONNECTIONS.NAME_USER_FRIENDLY.merge_ats},
         ]);
     });
 
     it('does not suppress broken Merge ATS error when another connection is syncing on the same workspace', () => {
+        // Given a failed Merge ATS connection and a QBO sync in progress on the same workspace
         const connections = createMock<Policy['connections']>({
             merge_ats: {
                 lastSync: {
@@ -334,19 +341,50 @@ describe('createTimeSensitiveAdminPoliciesSelector', () => {
         };
         const connectionSyncProgress = {
             [`${ONYXKEYS.COLLECTION.POLICY_CONNECTION_SYNC_PROGRESS}policy1`]: {
-                stageInProgress: CONST.POLICY.CONNECTIONS.SYNC_STAGE_NAME.QBO_SYNC_STEP,
+                stageInProgress: CONST.POLICY.CONNECTIONS.SYNC_STAGE_NAME.QBO_IMPORT_MAIN,
                 connectionName: CONST.POLICY.CONNECTIONS.NAME.QBO,
                 timestamp: new Date().toISOString(),
             },
         };
 
+        // When the selector builds the Time Sensitive data
         const result = createTimeSensitiveAdminPoliciesSelector(TEST_LOGIN, connectionSyncProgress)(policies);
+        // Then the QBO sync does not hide the Merge ATS Fix card
         expect(result.brokenConnections).toEqual([
             {policyID: 'policy1', policyName: 'Multi Connection Policy', connectionName: CONST.POLICY.CONNECTIONS.NAME.MERGE_ATS, integrationName: CONST.POLICY.CONNECTIONS.NAME_USER_FRIENDLY.merge_ats},
         ]);
     });
 
+    it('suppresses the error while that Xero connection is syncing', () => {
+        // Given a failed Xero connection with sync progress for Xero
+        const connections = createMock<Policy['connections']>({
+            xero: {
+                lastSync: {
+                    isSuccessful: false,
+                    errorDate: '2026-08-01',
+                },
+            },
+        });
+        const policies: OnyxCollection<Policy> = {
+            policy1: buildSelectorPolicy(1, {id: 'policy1', name: 'Syncing Xero', role: CONST.POLICY.ROLE.ADMIN, connections}),
+        };
+        const connectionSyncProgress = {
+            [`${ONYXKEYS.COLLECTION.POLICY_CONNECTION_SYNC_PROGRESS}policy1`]: {
+                stageInProgress: CONST.POLICY.CONNECTIONS.SYNC_STAGE_NAME.STARTING_IMPORT_XERO,
+                connectionName: CONST.POLICY.CONNECTIONS.NAME.XERO,
+                timestamp: new Date().toISOString(),
+            },
+        };
+
+        // When the selector builds the Time Sensitive data
+        const result = createTimeSensitiveAdminPoliciesSelector(TEST_LOGIN, connectionSyncProgress)(policies);
+
+        // Then the Xero Fix card stays hidden, as before
+        expect(result.brokenConnections).toEqual([]);
+    });
+
     it('does not suppress broken Xero error when QBO is syncing on the same workspace', () => {
+        // Given a failed Xero connection and a QBO sync in progress on the same workspace
         const connections = createMock<Policy['connections']>({
             xero: {
                 lastSync: {
@@ -363,13 +401,15 @@ describe('createTimeSensitiveAdminPoliciesSelector', () => {
         };
         const connectionSyncProgress = {
             [`${ONYXKEYS.COLLECTION.POLICY_CONNECTION_SYNC_PROGRESS}policy1`]: {
-                stageInProgress: CONST.POLICY.CONNECTIONS.SYNC_STAGE_NAME.QBO_SYNC_STEP,
+                stageInProgress: CONST.POLICY.CONNECTIONS.SYNC_STAGE_NAME.QBO_IMPORT_MAIN,
                 connectionName: CONST.POLICY.CONNECTIONS.NAME.QBO,
                 timestamp: new Date().toISOString(),
             },
         };
 
+        // When the selector builds the Time Sensitive data
         const result = createTimeSensitiveAdminPoliciesSelector(TEST_LOGIN, connectionSyncProgress)(policies);
+        // Then the QBO sync does not hide the Xero Fix card
         expect(result.brokenConnections).toEqual([
             {policyID: 'policy1', policyName: 'Multi Accounting Policy', connectionName: CONST.POLICY.CONNECTIONS.NAME.XERO, integrationName: CONST.POLICY.CONNECTIONS.NAME_USER_FRIENDLY.xero},
         ]);
