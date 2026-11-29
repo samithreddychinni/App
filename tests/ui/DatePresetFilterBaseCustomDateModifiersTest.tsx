@@ -37,9 +37,10 @@ type HarnessProps = {
     defaultDateValues?: SearchDateValues;
     allowedCustomDateModifiers?: readonly CustomDateModifier[];
     onSelectDateModifier?: jest.Mock;
+    maxDate?: Date;
 };
 
-function DatePresetFilterBaseHarness({defaultDateValues = emptyDateValues, allowedCustomDateModifiers, onSelectDateModifier}: HarnessProps) {
+function DatePresetFilterBaseHarness({defaultDateValues = emptyDateValues, allowedCustomDateModifiers, onSelectDateModifier, maxDate}: HarnessProps) {
     const ref = useRef<SearchDatePresetFilterBaseHandle>(null);
     const [selectedDateModifier, setSelectedDateModifier] = useState<SearchDateModifier | null>(null);
 
@@ -54,6 +55,7 @@ function DatePresetFilterBaseHarness({defaultDateValues = emptyDateValues, allow
             }}
             presets={[]}
             allowedCustomDateModifiers={allowedCustomDateModifiers}
+            maxDate={maxDate}
         />
     );
 }
@@ -111,6 +113,17 @@ describe('DatePresetFilterBase allowedCustomDateModifiers', () => {
         for (const row of MODIFIER_ROWS) {
             expect(screen.queryByText(row)).not.toBeOnTheScreen();
         }
+    });
+
+    it('caps the Custom date calendar at maxDate', () => {
+        // Given the picker as Insights renders it, with only On allowed and a maxDate in the current year
+        renderDatePresetFilterBase({allowedCustomDateModifiers: [CONST.SEARCH.DATE_MODIFIERS.ON], maxDate: new Date()});
+
+        // When the Custom date option is opened
+        fireEvent.press(screen.getByText(CUSTOM_DATE), PRESS_EVENT);
+
+        // Then the single-day calendar cannot move to next year, because maxDate also reaches this calendar and not only the range calendars
+        expect(screen.getByTestId('next-year-arrow')).toBeDisabled();
     });
 
     it('opens on the allowed modifier even when the stored value uses a disallowed one', () => {
