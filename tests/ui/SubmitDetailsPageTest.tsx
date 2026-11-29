@@ -4,14 +4,20 @@
 /* eslint-disable @typescript-eslint/no-unsafe-return */
 import {act, fireEvent, render, screen} from '@testing-library/react-native';
 
+import type {SearchQueryJSON} from '@components/Search/types';
+
 import {readFileAsync} from '@libs/fileDownload/FileUtils';
 import getCurrentPosition from '@libs/getCurrentPosition';
 import getIsNarrowLayout from '@libs/getIsNarrowLayout';
 import Log from '@libs/Log';
 import Navigation from '@libs/Navigation/Navigation';
 import ReceiptStorage from '@libs/ReceiptStorage';
-import {getReportOrDraftReport} from '@libs/ReportUtils';
+import isReportTopmostSplitNavigator from '@libs/Navigation/helpers/isReportTopmostSplitNavigator';
+import isSearchTopmostFullScreenRoute from '@libs/Navigation/helpers/isSearchTopmostFullScreenRoute';
+import {getReportOrDraftReport, isSelfDM} from '@libs/ReportUtils';
 import {Scheduler} from '@libs/Scheduler';
+import {getSearchKeyForDataType} from '@libs/SearchKeyUtils';
+import {buildCannedSearchQuery, getCurrentSearchQueryJSON} from '@libs/SearchQueryUtils';
 
 import SubmitDetailsPage from '@pages/Share/SubmitDetailsPage';
 
@@ -26,6 +32,7 @@ import Onyx from 'react-native-onyx';
 import {check} from 'react-native-permissions';
 
 import type * as FileUtilsModule from '../../src/libs/fileDownload/FileUtils';
+import type * as SearchQueryUtils from '../../src/libs/SearchQueryUtils';
 import type * as MockUseConfirmModalUtil from '../utils/mockUseConfirmModal';
 
 import * as MoneyRequest from '../../src/libs/actions/IOU/MoneyRequest';
@@ -37,7 +44,7 @@ import waitForBatchedUpdates from '../utils/waitForBatchedUpdates';
 import waitForBatchedUpdatesWithAct from '../utils/waitForBatchedUpdatesWithAct';
 
 type GetReportOrDraftReportFn = typeof getReportOrDraftReport;
-type ReportUtilsActual = Record<string, unknown> & {getReportOrDraftReport: GetReportOrDraftReportFn};
+type ReportUtilsActual = Record<string, unknown> & {getReportOrDraftReport: GetReportOrDraftReportFn; isSelfDM: typeof isSelfDM};
 
 jest.mock('@libs/actions/IOU/TrackExpense', () => {
     const actual = jest.requireActual<typeof TrackExpense>('@libs/actions/IOU/TrackExpense');
@@ -63,6 +70,15 @@ jest.mock('@libs/ReportUtils', () => {
     return {
         ...actual,
         getReportOrDraftReport: jest.fn(actual.getReportOrDraftReport),
+        isSelfDM: jest.fn(actual.isSelfDM),
+    };
+});
+
+jest.mock('@libs/SearchQueryUtils', () => {
+    const actual = jest.requireActual<typeof SearchQueryUtils>('@libs/SearchQueryUtils');
+    return {
+        ...actual,
+        getCurrentSearchQueryJSON: jest.fn(() => undefined),
     };
 });
 
@@ -209,6 +225,10 @@ jest.mock('@components/MoneyRequestConfirmationList/variants/ScanConfirmationLis
 });
 
 const SHARED_REPORT_ID = 'report-share-1';
+const EXPENSES_SEARCH_ROUTE = ROUTES.SEARCH_ROOT.getRoute({
+    query: buildCannedSearchQuery({type: CONST.SEARCH.DATA_TYPES.EXPENSE}),
+    searchKey: getSearchKeyForDataType(CONST.SEARCH.DATA_TYPES.EXPENSE),
+});
 const ACCOUNT_ID = 1;
 const PARTICIPANT_ACCOUNT_ID = 2;
 
@@ -333,6 +353,10 @@ describe('SubmitDetailsPage', () => {
         jest.mocked(check).mockResolvedValue('granted');
         const actualGetReportOrDraftReport = jest.requireActual<ReportUtilsActual>('@libs/ReportUtils').getReportOrDraftReport;
         jest.mocked(getReportOrDraftReport).mockImplementation(actualGetReportOrDraftReport);
+        jest.mocked(isSelfDM).mockImplementation(jest.requireActual<ReportUtilsActual>('@libs/ReportUtils').isSelfDM);
+        jest.mocked(isReportTopmostSplitNavigator).mockReturnValue(false);
+        jest.mocked(isSearchTopmostFullScreenRoute).mockReturnValue(false);
+        jest.mocked(getCurrentSearchQueryJSON).mockReturnValue(undefined);
         const actualMoneyRequest = jest.requireActual<typeof MoneyRequest>('@libs/actions/IOU/MoneyRequest');
         jest.mocked(MoneyRequest.initMoneyRequest).mockImplementation(actualMoneyRequest.initMoneyRequest);
         jest.mocked(MoneyRequest.setMoneyRequestParticipantsFromReport).mockImplementation(actualMoneyRequest.setMoneyRequestParticipantsFromReport);
@@ -475,167 +499,125 @@ describe('SubmitDetailsPage', () => {
         expect(TrackExpense.requestMoney).toHaveBeenCalled();
     });
 
-    // Error #5 — wide layout fallback: when destination is not topmost, reveal it via revealRouteBeforeDismissingModal
-    // and defer navigation to cleanup (shouldNavigate: false) so we do not double-navigate after dismiss.
-    it('wide layout: reveals destination via revealRouteBeforeDismissingModal when another report is topmost', async () => {
-        // Given a wide layout where another report is topmost, so the destination is pre-mounted inside the tab navigator
-        jest.mocked(Navigation.getTopmostReportId).mockReturnValue(undefined);
+    // The share flow lands on Spend > Expenses (#107967), so every submit pre-mounts and reveals that Search route.
+    it('wide layout: reveals the pre-mounted Spend > Expenses route instead of the chat', async () => {
+        // Given a wide layout where the Spend route is pre-mounted inside the tab navigator
         jest.mocked(getIsNarrowLayout).mockReturnValue(false);
-        jest.mocked(Navigation.getPreMountedFullscreenRouteKey).mockReturnValue('Report-wide-pre-mount-1');
+        jest.mocked(Navigation.getPreMountedFullscreenRouteKey).mockReturnValue('Search-wide-pre-mount-1');
 
         // When the share is confirmed
         await renderAndConfirm();
 
-        // Then the pre-mounted destination is revealed instead of dismissing over it
-        expect(Navigation.preInsertFullscreenUnderRHP).toHaveBeenCalledWith(ROUTES.REPORT_WITH_ID.getRoute(SHARED_REPORT_ID));
-        expect(Navigation.revealRouteBeforeDismissingModal).toHaveBeenCalledWith(
-            ROUTES.REPORT_WITH_ID.getRoute(SHARED_REPORT_ID),
-            expect.objectContaining({afterTransition: expect.any(Function)}),
-        );
+        // Then Spend > Expenses is revealed, and cleanup does not navigate a second time
+        expect(Navigation.preInsertFullscreenUnderRHP).toHaveBeenCalledWith(EXPENSES_SEARCH_ROUTE);
+        expect(Navigation.revealRouteBeforeDismissingModal).toHaveBeenCalledWith(EXPENSES_SEARCH_ROUTE, expect.objectContaining({afterTransition: expect.any(Function)}));
+        expect(Navigation.revealRouteBeforeDismissingModal).not.toHaveBeenCalledWith(ROUTES.REPORT_WITH_ID.getRoute(SHARED_REPORT_ID), expect.anything());
         expect(jest.mocked(cleanupAndNavigateAfterExpenseCreate).mock.calls.at(0)?.[0]?.shouldNavigate).toBe(false);
         expect(TrackExpense.requestMoney).toHaveBeenCalled();
     });
 
-    // Error #5b — narrow layout headline: pre-insert destination, then submit resolves via dismissModal.
-    it('narrow layout: pre-inserts destination and dismisses modal when another report is topmost', async () => {
-        jest.mocked(Navigation.getTopmostReportId).mockReturnValue(undefined);
-
+    it('narrow layout: pre-inserts Spend > Expenses and dismisses the modal onto it', async () => {
+        // Given the default narrow layout
+        // When the share is confirmed
         await renderAndConfirm();
 
-        expect(Navigation.preInsertFullscreenUnderRHP).toHaveBeenCalledWith(ROUTES.REPORT_WITH_ID.getRoute(SHARED_REPORT_ID));
+        // Then Spend > Expenses is pre-inserted under the modal and the modal is dismissed onto it
+        expect(Navigation.preInsertFullscreenUnderRHP).toHaveBeenCalledWith(EXPENSES_SEARCH_ROUTE);
         expect(Navigation.dismissModal).toHaveBeenCalledWith(expect.objectContaining({afterTransition: expect.any(Function)}));
         expect(jest.mocked(cleanupAndNavigateAfterExpenseCreate).mock.calls.at(0)?.[0]?.shouldNavigate).toBe(false);
         expect(TrackExpense.requestMoney).toHaveBeenCalled();
     });
 
-    // Error #6 — when the destination chat is already topmost, submit should skip pre-mount reveal and let
-    // cleanupAndNavigateAfterExpenseCreate handle navigation.
-    it('skips pre-mount reveal and passes shouldNavigate true to cleanup when the destination report is already topmost', async () => {
+    it('lands on Spend > Expenses when the Inbox is under the share modal', async () => {
+        // Given the Inbox is the topmost tab, which is where the shared helpers keep the user on the chat
+        jest.mocked(isReportTopmostSplitNavigator).mockReturnValue(true);
+
+        // When the share is confirmed
         await renderAndConfirm();
 
-        expect(Navigation.revealRouteBeforeDismissingModal).not.toHaveBeenCalled();
-        expect(jest.mocked(cleanupAndNavigateAfterExpenseCreate).mock.calls.at(0)?.[0]?.shouldNavigate).toBe(true);
-        expect(TrackExpense.requestMoney).toHaveBeenCalled();
+        // Then Spend > Expenses is still the destination
+        expect(Navigation.preInsertFullscreenUnderRHP).toHaveBeenCalledWith(EXPENSES_SEARCH_ROUTE);
+        expect(Navigation.preInsertFullscreenUnderRHP).not.toHaveBeenCalledWith(ROUTES.REPORT_WITH_ID.getRoute(SHARED_REPORT_ID));
     });
 
-    // Error #7 — pre-mount only runs when the destination report exists in COLLECTION.REPORT (not draft-only),
-    // otherwise reveal would mount an empty screen behind the share modal.
-    it('does not pre-mount when the destination report is missing from COLLECTION.REPORT', async () => {
-        jest.mocked(Navigation.getTopmostReportId).mockReturnValue(undefined);
+    it('self DM: lands on Spend > Expenses and tracks the expense', async () => {
+        // Given the shared receipt goes to the self DM
+        jest.mocked(isSelfDM).mockReturnValue(true);
+
+        // When the share is confirmed
+        await renderAndConfirm();
+
+        // Then the expense is tracked and Spend > Expenses is the destination
+        expect(TrackExpense.trackExpense).toHaveBeenCalled();
+        expect(Navigation.preInsertFullscreenUnderRHP).toHaveBeenCalledWith(EXPENSES_SEARCH_ROUTE);
+    });
+
+    it('lands on Spend > Expenses when the destination report does not exist yet', async () => {
+        // Given a destination chat that only the expense create will write
         await act(async () => {
             await Onyx.set(`${ONYXKEYS.COLLECTION.REPORT}${SHARED_REPORT_ID}`, null);
         });
 
+        // When the share is confirmed
         await renderAndConfirm();
 
+        // Then the page does not wait for the report and reveals Spend > Expenses right away
+        expect(Navigation.preInsertFullscreenUnderRHP).toHaveBeenCalledWith(EXPENSES_SEARCH_ROUTE);
+        expect(Navigation.dismissModal).toHaveBeenCalledTimes(1);
+        expect(jest.mocked(cleanupAndNavigateAfterExpenseCreate).mock.calls.at(0)?.[0]?.shouldNavigate).toBe(false);
+    });
+
+    it('only dismisses the modal when Spend > Expenses is already on screen', async () => {
+        // Given Spend > Expenses is the topmost fullscreen route
+        jest.mocked(isSearchTopmostFullScreenRoute).mockReturnValue(true);
+        jest.mocked(getCurrentSearchQueryJSON).mockReturnValue(createMock<SearchQueryJSON>({type: CONST.SEARCH.DATA_TYPES.EXPENSE}));
+
+        // When the share is confirmed
+        await renderAndConfirm();
+
+        // Then nothing is pre-inserted, so no duplicate Search route is pushed, and the modal is dismissed
         expect(Navigation.preInsertFullscreenUnderRHP).not.toHaveBeenCalled();
         expect(Navigation.revealRouteBeforeDismissingModal).not.toHaveBeenCalled();
+        expect(Navigation.dismissModal).toHaveBeenCalledWith(expect.objectContaining({afterTransition: expect.any(Function)}));
         expect(jest.mocked(cleanupAndNavigateAfterExpenseCreate).mock.calls.at(0)?.[0]?.shouldNavigate).toBe(false);
     });
 
-    // Error #7b — after a missing-destination submit, the optimistic report landing must not arm
-    // usePreMountDestination (narrow pre-insert) alongside the pending reveal — that dual-nav race
-    // leaves a stale pre-insert flag under the RHP.
-    it('does not arm pre-mount after the optimistic destination lands on the pending-navigation path', async () => {
-        jest.mocked(Navigation.getTopmostReportId).mockReturnValue(undefined);
-        await act(async () => {
-            await Onyx.set(`${ONYXKEYS.COLLECTION.REPORT}${SHARED_REPORT_ID}`, null);
-        });
-
-        await renderAndConfirm();
-
-        expect(Navigation.preInsertFullscreenUnderRHP).not.toHaveBeenCalled();
-        expect(jest.mocked(cleanupAndNavigateAfterExpenseCreate).mock.calls.at(0)?.[0]?.shouldNavigate).toBe(false);
-
-        // Simulate the expense create writing the destination into COLLECTION.REPORT (requestMoney is mocked).
-        const landedReport = createTestReport();
-        await act(async () => {
-            await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${SHARED_REPORT_ID}`, landedReport);
-        });
-        await waitForBatchedUpdatesWithAct();
-
-        expect(Navigation.preInsertFullscreenUnderRHP).not.toHaveBeenCalled();
-        expect(Navigation.revealRouteBeforeDismissingModal).toHaveBeenCalledTimes(1);
-        expect(Navigation.revealRouteBeforeDismissingModal).toHaveBeenCalledWith(
-            ROUTES.REPORT_WITH_ID.getRoute(SHARED_REPORT_ID),
-            expect.objectContaining({afterTransition: expect.any(Function)}),
-        );
-    });
-
-    // Error #8 — backing out before submit must tear down any pre-inserted destination route before goBack,
+    // Backing out before submit must tear down any pre-inserted destination route before goBack,
     // or the stale route can flash behind the next modal dismiss.
     it('cleans up a pre-inserted destination route before goBack when the user backs out without submitting', async () => {
-        jest.mocked(Navigation.getTopmostReportId).mockReturnValue(undefined);
-
+        // Given the page has pre-inserted Spend > Expenses
         renderSubmitDetailsPage();
         await waitForBatchedUpdatesWithAct();
+        expect(Navigation.preInsertFullscreenUnderRHP).toHaveBeenCalledWith(EXPENSES_SEARCH_ROUTE);
 
-        expect(Navigation.preInsertFullscreenUnderRHP).toHaveBeenCalledWith(ROUTES.REPORT_WITH_ID.getRoute(SHARED_REPORT_ID));
-
+        // When the user backs out
         fireEvent.press(screen.getByTestId('mock-back-button'));
         await waitForBatchedUpdatesWithAct();
 
+        // Then the pre-inserted route is removed before going back
         expect(Navigation.removePreInsertedFullscreenIfNeeded).toHaveBeenCalled();
         expect(Navigation.goBack).toHaveBeenCalled();
     });
 
-    // Error #9 — unmounting between formHasBeenSubmitted and reveal() must not crash or leak stale callbacks.
+    // Unmounting between formHasBeenSubmitted and reveal() must not crash or leak stale callbacks.
     it('handles unmount between submit and reveal without crashing', async () => {
-        jest.mocked(Navigation.getTopmostReportId).mockReturnValue(undefined);
-
+        // Given a dismiss that finishes after the page is gone
         let pendingRevealCallback: (() => void) | undefined;
-        jest.mocked(Navigation.revealRouteBeforeDismissingModal).mockImplementation((_route: unknown, options?: {afterTransition?: () => void}) => {
-            // Simulate reveal being async—store callback but don't call it yet.
+        jest.mocked(Navigation.dismissModal).mockImplementation((options?: {afterTransition?: () => void}) => {
             pendingRevealCallback = options?.afterTransition;
         });
 
         const {unmount} = renderSubmitDetailsPage();
         await waitForBatchedUpdatesWithAct();
 
+        // When the user confirms and the page unmounts before the transition ends
         fireEvent.press(screen.getByTestId('mock-confirm-button'));
         await waitForBatchedUpdatesWithAct();
-
-        // Component unmounts before reveal callback fires.
         unmount();
 
-        // Fire the callback after unmount—should not crash even though component is gone.
+        // Then the late callback does not throw
+        expect(pendingRevealCallback).toBeDefined();
         expect(() => pendingRevealCallback?.()).not.toThrow();
-    });
-
-    // Error #10 — if optimistic report lands under wrong ID, submit must navigate to intended destination, not stray.
-    it('navigates to intended reportID even if optimistic report lands under different ID', async () => {
-        jest.useFakeTimers();
-        try {
-            jest.mocked(Navigation.getTopmostReportId).mockReturnValue(undefined);
-            await act(async () => {
-                await Onyx.set(`${ONYXKEYS.COLLECTION.REPORT}${SHARED_REPORT_ID}`, null);
-            });
-
-            const wrongReportID = 'report-wrong-id';
-
-            await renderAndConfirm();
-
-            // Simulate expense create landing a report under a different ID (e.g., due to conflict or dedupe).
-            const wrongReport = createTestReport();
-            wrongReport.reportID = wrongReportID;
-            jest.mocked(getReportOrDraftReport).mockReturnValue(wrongReport);
-            await act(async () => {
-                await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${wrongReportID}`, wrongReport);
-            });
-            await waitForBatchedUpdatesWithAct();
-
-            // Advance timers to trigger the fallback reveal timeout
-            jest.advanceTimersByTime(600);
-            await waitForBatchedUpdatesWithAct();
-
-            // Should navigate to the ORIGINAL intended report (SHARED_REPORT_ID), not the mismatched one.
-            expect(Navigation.revealRouteBeforeDismissingModal).toHaveBeenCalledWith(
-                ROUTES.REPORT_WITH_ID.getRoute(SHARED_REPORT_ID),
-                expect.objectContaining({afterTransition: expect.any(Function)}),
-            );
-        } finally {
-            jest.useRealTimers();
-        }
     });
 
     it('creates the shared expense with the position the share screen cached, without reading the device at submit', async () => {
@@ -782,22 +764,17 @@ describe('SubmitDetailsPage', () => {
     // Error #11 — narrow layout race: confirm fires before scheduleWhenIdle runs pre-insert setup.
     // Pre-insert should not happen, but submit must still complete without crashing.
     it('narrow layout: handles confirm before scheduleWhenIdle fires pre-insert setup', async () => {
-        jest.mocked(Navigation.getTopmostReportId).mockReturnValue(undefined);
-
-        // scheduleWhenIdle callback never fires — pre-insert setup won't run
+        // Given the pre-insert never runs because the idle callback never fires
         jest.mocked(Scheduler.scheduleWhenIdle).mockImplementation(() => ({cancel: jest.fn()}));
 
+        // When the user confirms right away
         await renderAndConfirm();
 
-        // Pre-insert should NOT be called since callback never fired
+        // Then the expense is still created and Spend > Expenses is revealed directly
         expect(Navigation.preInsertFullscreenUnderRHP).not.toHaveBeenCalled();
-
-        // Submit should still execute
         expect(TrackExpense.requestMoney).toHaveBeenCalled();
-
-        // Should fall back to reveal path for wide layout or skip nav (shouldNavigate false)
-        // depending on how code handles the race — critical is no crash and proper cleanup
-        expect(jest.mocked(cleanupAndNavigateAfterExpenseCreate).mock.calls.at(0)?.[0]).toBeDefined();
+        expect(Navigation.revealRouteBeforeDismissingModal).toHaveBeenCalledWith(EXPENSES_SEARCH_ROUTE, expect.objectContaining({afterTransition: expect.any(Function)}));
+        expect(jest.mocked(cleanupAndNavigateAfterExpenseCreate).mock.calls.at(0)?.[0]?.shouldNavigate).toBe(false);
     });
 
     // The share flow always creates a Scan expense, so it must offer the same manually entered amount / merchant /
