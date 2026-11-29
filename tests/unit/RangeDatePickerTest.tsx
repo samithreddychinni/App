@@ -329,8 +329,10 @@ describe('RangeDatePicker', () => {
     });
 
     test('disables next-year navigation when maxDate is set to the current year', () => {
-        // Given a RangeDatePicker with maxDate set to this year
+        // Given a maxDate in this year, as Insights passes
         const thisYearDate = dayOfThisMonth(15);
+
+        // When the range picker renders with it
         render(
             <RangeDatePicker
                 fromValue={toStoredDate(thisYearDate)}
