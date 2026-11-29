@@ -26,27 +26,6 @@ import * as LHNTestUtils from '../utils/LHNTestUtils';
 import * as TestHelper from '../utils/TestHelper';
 import waitForBatchedUpdatesWithAct from '../utils/waitForBatchedUpdatesWithAct';
 
-jest.mock(
-    'expo-glass-effect',
-    () => ({
-        isLiquidGlassAvailable: jest.fn(() => false),
-        GlassView: 'GlassView',
-    }),
-    {virtual: true},
-);
-
-jest.mock(
-    '@expensify/nitro-utils',
-    () => ({
-        VERTICAL_BAR_EDGE: {UNSPECIFIED: 'unspecified', LEADING: 'leading', TRAILING: 'trailing'},
-        VerticalBarNitroModule: {
-            edge: 'unspecified',
-            addEdgeListener: () => () => {},
-        },
-    }),
-    {virtual: true},
-);
-
 // The component renders outside a NavigationContainer here, so the screen-bound hook cannot read focus.
 jest.mock('@hooks/useScreenBoundDynamicRoute', () => () => (suffix: string) => suffix);
 
@@ -558,6 +537,40 @@ describe('MoneyRequestView edit fields', () => {
         await waitForBatchedUpdatesWithAct();
 
         // Then the Category row is omitted.
+        expect(screen.queryByLabelText(fieldLabel('common.category'))).not.toBeOnTheScreen();
+    });
+
+    it('shows the stored billable state for an expense report when its workspace policy was deleted', async () => {
+        // Given a billable expense on an expense report whose workspace policy is deleted from Onyx.
+        const threadReport = {...LHNTestUtils.getFakeReport(), parentReportID: expenseReportID, parentReportActionID};
+        await setupTestData();
+        await act(async () => {
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`, {billable: true});
+            await Onyx.set(`${ONYXKEYS.COLLECTION.POLICY}${policyID}`, null);
+        });
+
+        // When the expense thread is opened.
+        renderMoneyRequestView(threadReport);
+        await waitForBatchedUpdatesWithAct();
+
+        // Then the Billable row is still displayed, because it depends on the same classification as Category.
+        expect(screen.getByText('common.billable', {includeHiddenElements: true})).toBeOnTheScreen();
+    });
+
+    it('does not show the Category row for an expense report on a personal policy', async () => {
+        // Given an expense with a category on an expense report whose policy is a personal policy still present in Onyx.
+        const threadReport = {...LHNTestUtils.getFakeReport(), parentReportID: expenseReportID, parentReportActionID};
+        await setupTestData();
+        await act(async () => {
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`, {category: 'Advertising'});
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY}${policyID}`, {type: CONST.POLICY.TYPE.PERSONAL});
+        });
+
+        // When the expense thread is opened.
+        renderMoneyRequestView(threadReport);
+        await waitForBatchedUpdatesWithAct();
+
+        // Then the Category row is omitted, because the report-type fallback only applies when the policy is missing.
         expect(screen.queryByLabelText(fieldLabel('common.category'))).not.toBeOnTheScreen();
     });
 
