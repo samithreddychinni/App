@@ -573,6 +573,33 @@ describe('SequentialQueue', () => {
         }
     });
 
+    it('keeps the request and the ones after it when the server asks the app to update', async () => {
+        // Given two queued writes and a server that answers 426
+        const processSpy = jest.spyOn(RequestModule, 'processWithMiddleware').mockResolvedValue({jsonCode: CONST.JSON_CODE.UPDATE_REQUIRED});
+        const requestMoney: AnyRequest = {command: WRITE_COMMANDS.REQUEST_MONEY, requestIndex: 1};
+        const trackExpense: AnyRequest = {command: WRITE_COMMANDS.TRACK_EXPENSE, requestIndex: 2};
+
+        try {
+            SequentialQueue.pause();
+            await SequentialQueue.push(requestMoney);
+            await SequentialQueue.push(trackExpense);
+            await waitForBatchedUpdates();
+
+            // When the queue sends the first one
+            SequentialQueue.unpause();
+            await SequentialQueue.waitForIdle();
+            await waitForBatchedUpdates();
+
+            // Then the queue stops after one send and keeps both requests to send after the update
+            expect(processSpy).toHaveBeenCalledTimes(1);
+            expect(getAll().map((queuedRequest) => queuedRequest.command)).toEqual([WRITE_COMMANDS.REQUEST_MONEY, WRITE_COMMANDS.TRACK_EXPENSE]);
+            expect(getOngoingRequest()).toBeNull();
+        } finally {
+            processSpy.mockRestore();
+            SequentialQueue.unpause();
+        }
+    });
+
     it('keeps and sends a write the leader queued when a follower tab writes back a stale copy of the queue', async () => {
         // Given a leader with a paused queue holding two requests and a newer approval
         const processSpy = jest.spyOn(RequestModule, 'processWithMiddleware').mockResolvedValue({jsonCode: CONST.JSON_CODE.SUCCESS});

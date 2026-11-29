@@ -138,6 +138,18 @@ describe('buildRetryPayload', () => {
         expect(payload?.optimisticTransactionID).toBe(TRANSACTION_ID);
     });
 
+    it('keeps a browser File as a File in the retry payload, so the upload still sends the receipt', () => {
+        // Given a retry whose receipt was rebuilt as a browser File
+        const browserFile = Object.assign(new File(['receipt'], 'receipt.jpg', {type: 'image/jpeg'}), {uri: 'blob:https://new.expensify.com/live'});
+
+        // When the retry payload is rebuilt
+        const payload = buildRetryPayload(buildContext(buildFailedTransaction()), browserFile);
+
+        // Then the receipt is still a File with the failed receipt's source, because spreading a File drops its data
+        expect(payload?.transactionParams.receipt).toBeInstanceOf(File);
+        expect(payload?.transactionParams.receipt?.source).toBe('file:///receipts/receipt.jpg');
+    });
+
     it('offers a retry for a failed expense as the create path really leaves it, with no participants and a manual request type', () => {
         // Given a failed expense with no participants and a manual request type, the way the requestMoney failure leaves it
         const context = buildContext(buildFailedTransaction());
