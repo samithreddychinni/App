@@ -321,7 +321,7 @@ function WorkspaceConnectionsPage({policy}: WithPolicyConnectionsProps) {
                         />
                     </View>
                 )}
-                <Text style={[styles.headerText, styles.mb4]}>{translate('workspace.connections.otherConnections')}</Text>
+                <Text style={[styles.headerText, styles.mb4, connectedListings.length === 0 && styles.mt3]}>{translate('workspace.connections.otherConnections')}</Text>
                 <View style={[!shouldUseSingleColumn && [styles.flexRow, styles.alignItemsCenter, styles.gap5]]}>
                     <View style={[styles.flex1, styles.flexRow, shouldUseNarrowLayout && styles.mhn5]}>
                         <TabSelectorContextProvider activeTabKey={selectedTab}>

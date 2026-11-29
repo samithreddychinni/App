@@ -691,7 +691,7 @@ function useConnectedAccountingIntegration(policy: OnyxEntry<Policy>, {onDisconn
 
         // The selected subsidiary or entity can be what breaks a sync, so only an authentication error hides its row.
         const visibleIntegrationSpecificMenuItems = integrationSpecificMenuItems.filter((item) => {
-            if (isEmptyObject(item) || !item.title) {
+            if (isEmptyObject(item)) {
                 return false;
             }
             if (hasAuthError && !shouldKeepIntegrationSpecificMenuItemOnAuthError && !item.shouldKeepOnAuthError) {
