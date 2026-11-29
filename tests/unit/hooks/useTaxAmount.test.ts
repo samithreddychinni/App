@@ -43,7 +43,15 @@ jest.mock('@libs/TransactionUtils', () => ({
         return (taxableAmount * pct) / 100;
     },
     getCategoryTaxCode: (category: string) => (category ? mockCategoryTaxCodes[category] : undefined),
-    getDefaultTaxCode: (_policy: unknown, transaction: {currency?: string} | undefined, currency?: string) => ((currency ?? transaction?.currency) === 'EUR' ? 'tax_foreign' : 'tax_default'),
+    getDefaultTaxCode: (policy: {id?: string} | undefined, transaction: {currency?: string} | undefined, currency?: string) => {
+        if (policy?.id === 'source') {
+            return 'tax_source';
+        }
+        if (policy?.id === 'noDefault') {
+            return undefined;
+        }
+        return (currency ?? transaction?.currency) === 'EUR' ? 'tax_foreign' : 'tax_default';
+    },
     getTaxValue: () => '10%',
     hasTaxRateWithMatchingValue: () => mockHasTaxRateWithMatchingValue,
 }));
@@ -404,6 +412,53 @@ describe('useTaxAmount', () => {
         expect(result.current.defaultTaxCode).toBe('tax_arrived');
         expect(result.current.defaultTaxValue).toBe('5%');
         expect(result.current.taxAmountInSmallestCurrencyUnits).toBe(55);
+    });
+
+    it('applies the destination mileage rate tax to a distance expense moved from another workspace', () => {
+        // Given a tracked distance expense carrying the tax its old workspace's mileage rate gave it
+        const transaction = {...baseTransaction, taxCode: 'tax_source', taxValue: '5%', taxAmount: 55};
+
+        // When it is submitted to another workspace where no category rule applies
+        const {result} = renderHook(() => useTaxAmount({...baseParams, transaction, isDistanceRequest: true, isMovingTransactionFromTrackExpense: true}));
+
+        // Then the destination rate's tax is written and charged again, because the user cannot change a distance tax
+        expect(result.current.shouldHoldBackDefault).toBe(false);
+        expect(result.current.shouldKeepCurrentTaxSelection).toBe(false);
+        expect(result.current.defaultTaxCode).toBe('tax_default');
+        expect(result.current.taxAmountInSmallestCurrencyUnits).toBe(1000);
+    });
+
+    it('replaces a moved distance tax that also exists on the destination workspace', () => {
+        // Given a tracked distance expense whose tax code is also a valid rate on the destination workspace
+        mockHasTaxRateWithMatchingValue = true;
+        const transaction = {...baseTransaction, taxCode: 'tax_source', taxValue: '10%', taxAmount: 55};
+
+        // When it is submitted to that workspace
+        const {result} = renderHook(() => useTaxAmount({...baseParams, transaction, isDistanceRequest: true, isMovingTransactionFromTrackExpense: true}));
+
+        // Then the old rate is not kept as if the user had picked it, so the selected mileage rate's tax is written
+        expect(result.current.shouldKeepCurrentTaxSelection).toBe(false);
+        expect(result.current.defaultTaxCode).toBe('tax_default');
+    });
+
+    it('does not fall back to the source workspace tax for a moved distance expense', () => {
+        // Given a destination workspace whose mileage rate resolves no tax rate
+        const transaction = {...baseTransaction, taxCode: 'tax_source', taxValue: '5%', taxAmount: 55};
+
+        // When a tracked distance expense from the source workspace is submitted to it
+        const {result} = renderHook(() =>
+            useTaxAmount({
+                ...baseParams,
+                transaction,
+                policy: {id: 'noDefault'} as Params['policy'],
+                policyForMovingExpenses: {id: 'source'} as Params['policyForMovingExpenses'],
+                isDistanceRequest: true,
+                isMovingTransactionFromTrackExpense: true,
+            }),
+        );
+
+        // Then no tax code is resolved, instead of the source workspace's one that the destination cannot validate
+        expect(result.current.defaultTaxCode).toBe('');
     });
 
     it('applies the category rule to the distance rate default category', () => {

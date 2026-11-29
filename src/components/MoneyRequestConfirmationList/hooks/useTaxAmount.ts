@@ -75,7 +75,9 @@ function useTaxAmount({
     const {areRulesLoading} = useRulesPrefetch(arePolicyRulesEnabled(policy, policyCategories));
 
     // Update the tax code when the default changes (for example, because the transaction currency changed)
-    const workspaceDefaultTaxCode = getDefaultTaxCode(policy, transaction) ?? (isMovingTransactionFromTrackExpense ? (getDefaultTaxCode(policyForMovingExpenses, transaction) ?? '') : '');
+    // A distance tax comes from the destination's mileage rate, so the source workspace's default is never a fallback for it.
+    const workspaceDefaultTaxCode =
+        getDefaultTaxCode(policy, transaction) ?? (isMovingTransactionFromTrackExpense && !isDistanceRequest ? (getDefaultTaxCode(policyForMovingExpenses, transaction) ?? '') : '');
     const previousWorkspaceDefaultTaxCode = getDefaultTaxCode(policy, transaction, previousTransactionCurrency);
     const hasCurrencyChanged = transaction?.currency !== previousTransactionCurrency;
     // The distance rate's default category is written by CategoryDefaultsSetter after this runs, so the rule is
@@ -130,8 +132,9 @@ function useTaxAmount({
     // A moved track expense keeps the tax it arrived with rather than taking the destination workspace's default,
     // which is a rate nobody chose for it. A category rule is a rate the destination's admin chose, so it still
     // applies. Dropping that category puts the arrived rate back, since the rule's rate belonged to the category
-    // the expense has just left.
-    const isKeepingArrivedTax = isMovingTransactionFromTrackExpense && !categoryTaxCode;
+    // the expense has just left. A distance tax is not kept: it was derived from the old workspace's mileage rate, nobody
+    // chose it, and its field is read-only, so a rate the destination cannot validate would block the submission.
+    const isKeepingArrivedTax = isMovingTransactionFromTrackExpense && !isDistanceRequest && !categoryTaxCode;
     const shouldRestoreArrivedTax = isKeepingArrivedTax && hasCategoryRuleApplied;
     const shouldHoldBackDefault = isKeepingArrivedTax && !hasCategoryRuleApplied;
     const defaultTaxCode = categoryTaxCode ?? (shouldRestoreArrivedTax ? (arrivedTax?.taxCode ?? '') : workspaceDefaultTaxCode);
@@ -142,7 +145,9 @@ function useTaxAmount({
     // hook has since moved on from counts, so a rate the user picked that happens to match is still left alone.
     const [appliedDefaultTaxCode, setAppliedDefaultTaxCode] = useState<string>();
     const isCarryingSupersededDefault = !!appliedDefaultTaxCode && transaction?.taxCode === appliedDefaultTaxCode && defaultTaxCode !== appliedDefaultTaxCode;
-    const shouldKeepCurrentTaxSelection = hasTaxRateWithMatchingValue(policy, transaction) && transaction?.taxCode !== previousDefaultTaxCode && !isCarryingSupersededDefault;
+    // The user cannot pick a distance tax, so a rate that is not the selected mileage rate's is never a choice to keep.
+    const shouldKeepCurrentTaxSelection =
+        !isDistanceRequest && hasTaxRateWithMatchingValue(policy, transaction) && transaction?.taxCode !== previousDefaultTaxCode && !isCarryingSupersededDefault;
 
     useEffect(() => {
         if (areRulesLoading || shouldHoldBackDefault || !defaultTaxCode || defaultTaxCode === appliedDefaultTaxCode) {
