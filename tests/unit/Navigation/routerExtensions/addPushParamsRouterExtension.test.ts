@@ -1014,25 +1014,20 @@ describe('addPushParamsRouterExtension', () => {
         const factory = createMockRouterFactory();
         const enhancedRouter = addPushParamsRouterExtension(factory)(createMock<PlatformStackRouterOptions>({}));
 
+        // Given the user went Reports, Expenses, Reports
         const initial = makeRoute('Search', 'search-1', {tab: 'reports'});
         let state: TestState = makeState([initial], {history: [{...initial}] satisfies CustomHistoryEntry[]});
-
-        // Tap Expenses
         state = getTestStateForAction(enhancedRouter, state, {type: CONST.NAVIGATION.ACTION_TYPE.PUSH_PARAMS, payload: {params: {tab: 'expenses'}}});
-        // Tap Reports
         state = getTestStateForAction(enhancedRouter, state, {type: CONST.NAVIGATION.ACTION_TYPE.PUSH_PARAMS, payload: {params: {tab: 'reports'}}});
-
         expect(getStringParam(state.routes.at(0), 'tab')).toBe('reports');
         expect(state.history).toHaveLength(3);
 
-        // Android hardware back press checks canGoBack() (dry run) before dispatching goBack()
+        // When Android Back runs canGoBack(), which evaluates GO_BACK and throws the result away, and then goBack() on the same state
         const canGoBackResult = enhancedRouter.getStateForAction(state, CommonActions.goBack(), CONFIG_OPTIONS);
         expect(canGoBackResult).not.toBeNull();
-
-        // Now goBack is dispatched with the original state
         state = getTestStateForAction(enhancedRouter, state, CommonActions.goBack());
 
-        // It MUST navigate to Expenses, NOT skip to initial Reports!
+        // Then Back lands on Expenses, because the discarded evaluation must not move the history cursor
         expect(getStringParam(state.routes.at(0), 'tab')).toBe('expenses');
     });
 
@@ -1040,23 +1035,24 @@ describe('addPushParamsRouterExtension', () => {
         const factory = createMockRouterFactory();
         const enhancedRouter = addPushParamsRouterExtension(factory)(createMock<PlatformStackRouterOptions>({}));
 
+        // Given the user went Reports, Expenses, Reports
         const initial = makeRoute('Search', 'search-1', {tab: 'reports'});
         let state: TestState = makeState([initial], {history: [{...initial}] satisfies CustomHistoryEntry[]});
-
         state = getTestStateForAction(enhancedRouter, state, {type: CONST.NAVIGATION.ACTION_TYPE.PUSH_PARAMS, payload: {params: {tab: 'expenses'}}});
         state = getTestStateForAction(enhancedRouter, state, {type: CONST.NAVIGATION.ACTION_TYPE.PUSH_PARAMS, payload: {params: {tab: 'reports'}}});
 
-        // 1st back: Reports -> Expenses
+        // When Back is pressed three times, each time with the canGoBack() check Android runs first
+        // Then the first Back lands on Expenses
         expect(enhancedRouter.getStateForAction(state, CommonActions.goBack(), CONFIG_OPTIONS)).not.toBeNull();
         state = getTestStateForAction(enhancedRouter, state, CommonActions.goBack());
         expect(getStringParam(state.routes.at(0), 'tab')).toBe('expenses');
 
-        // 2nd back: Expenses -> initial Reports
+        // Then the second Back lands on the first Reports
         expect(enhancedRouter.getStateForAction(state, CommonActions.goBack(), CONFIG_OPTIONS)).not.toBeNull();
         state = getTestStateForAction(enhancedRouter, state, CommonActions.goBack());
         expect(getStringParam(state.routes.at(0), 'tab')).toBe('reports');
 
-        // 3rd back: No more param snapshots for this route; underlying router handles stack pop (returns null since 1 route)
+        // Then the third Back has no snapshot left and leaves it to the stack, which returns null for a single route
         const exitState = enhancedRouter.getStateForAction(state, CommonActions.goBack(), CONFIG_OPTIONS);
         expect(exitState).toBeNull();
     });
