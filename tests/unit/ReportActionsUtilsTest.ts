@@ -29,29 +29,6 @@ import type {Reservation} from '../../src/types/onyx/Transaction';
 import {actionR14932 as mockIOUAction, originalMessageR14932 as mockOriginalMessage} from '../../__mocks__/reportData/actions';
 import {chatReportR14932 as mockChatReport, iouReportR14932 as mockIOUReport} from '../../__mocks__/reportData/reports';
 import CONST from '../../src/CONST';
-
-jest.mock('@expensify/react-native-hybrid-app', () => ({
-    __esModule: true,
-    default: {
-        isHybridApp: jest.fn(() => false),
-    },
-}));
-
-jest.mock('@expensify/nitro-utils', () => ({
-    VERTICAL_BAR_EDGE: {UNSPECIFIED: 'unspecified', LEADING: 'leading', TRAILING: 'trailing'},
-    VerticalBarNitroModule: {
-        edge: 'unspecified',
-        addEdgeListener: () => () => {},
-    },
-}));
-
-jest.mock(
-    'expo-glass-effect',
-    () => ({
-        isLiquidGlassAvailable: () => false,
-    }),
-    {virtual: true},
-);
 import * as ReportActionsUtils from '../../src/libs/ReportActionsUtils';
 import {
     getAddedCardFeedMessage,
