@@ -30,13 +30,14 @@ describe('rescueStuckReportTextSelection', () => {
         delete (document as Record<string, unknown>).caretPositionFromPoint;
     });
 
-    it('does not throw IndexSizeError when caretPositionFromPoint returns an Element with offset greater than child count', () => {
-        const emptyDiv = document.createElement('div');
-        listElement.appendChild(emptyDiv);
+    it('does not throw IndexSizeError when the pointer is over a text input', () => {
+        const input = document.createElement('input');
+        input.value = 'type:expense-report';
+        container.appendChild(input);
 
-        // Simulate Chrome returning an Element node with child offset 13 (as seen in Sentry APP-PNP)
+        // Given Chrome returns the input element itself with a character offset into its value. The input has no children, so setStart(input, 13) throws.
         (document as Record<string, unknown>).caretPositionFromPoint = jest.fn(() => ({
-            offsetNode: emptyDiv,
+            offsetNode: input,
             offset: 13,
         }));
 
