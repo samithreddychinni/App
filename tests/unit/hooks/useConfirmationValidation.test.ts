@@ -350,6 +350,48 @@ describe('useConfirmationValidation', () => {
         expect(result.current.validate()).toEqual({errorKey: null});
     });
 
+    it('blocks a workspace distance expense that still has the personal placeholder rate', () => {
+        // Given a workspace distance expense whose workspace had no usable rate, so the rate stayed on the P2P placeholder
+        const {result} = renderHook(() =>
+            useConfirmationValidation({
+                ...baseParams,
+                isDistanceRequest: true,
+                isPolicyExpenseChat: true,
+                selectedParticipants: [POLICY_EXPENSE_CHAT_PARTICIPANT],
+                transaction: createTransactionBase({
+                    amount: 1000,
+                    participants: [POLICY_EXPENSE_CHAT_PARTICIPANT],
+                    comment: {customUnit: {customUnitRateID: CONST.CUSTOM_UNITS.FAKE_P2P_ID}},
+                    iouRequestType: CONST.IOU.REQUEST_TYPE.DISTANCE,
+                }),
+            }),
+        );
+
+        // When the user confirms
+        // Then confirmation is blocked with the rate error, because the backend rejects this rate and the expense would be lost
+        expect(result.current.validate()).toEqual({errorKey: 'iou.error.invalidRate'});
+    });
+
+    it('does not block a personal distance expense on the placeholder rate', () => {
+        // Given a distance expense to a P2P recipient, where the placeholder rate is the real rate
+        const {result} = renderHook(() =>
+            useConfirmationValidation({
+                ...baseParams,
+                isDistanceRequest: true,
+                transaction: createTransactionBase({
+                    amount: 1000,
+                    participants: [P2P_PARTICIPANT],
+                    comment: {customUnit: {customUnitRateID: CONST.CUSTOM_UNITS.FAKE_P2P_ID}},
+                    iouRequestType: CONST.IOU.REQUEST_TYPE.DISTANCE,
+                }),
+            }),
+        );
+
+        // When the user confirms
+        // Then nothing blocks it
+        expect(result.current.validate()).toEqual({errorKey: null});
+    });
+
     it('blocks an edited split with a $0 amount on its amount field', () => {
         // Given a split being edited whose other fields are filled in while its amount is $0
         const {result} = renderHook(() =>

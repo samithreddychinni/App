@@ -5,12 +5,13 @@ import {useCurrencyListActions} from '@hooks/useCurrencyList';
 
 import {isValidPerDiemExpenseAmount} from '@libs/actions/IOU/PerDiem';
 import {isCategoryMissing} from '@libs/CategoryUtils';
+import DistanceRequestUtils from '@libs/DistanceRequestUtils';
 import {validateAmount} from '@libs/MoneyRequestUtils';
 import type {getTagLists as getTagListsFn} from '@libs/PolicyUtils';
 import {canSubmitPerDiemExpenseFromWorkspace} from '@libs/PolicyUtils';
 import {hasEnabledTags, hasMatchingTag} from '@libs/TagsOptionsListUtils';
 import {isValidTimeExpenseAmount} from '@libs/TimeTrackingUtils';
-import {areRequiredFieldsEmpty, getTag, hasTaxRateWithMatchingValue} from '@libs/TransactionUtils';
+import {areRequiredFieldsEmpty, getRateID, getTag, hasTaxRateWithMatchingValue} from '@libs/TransactionUtils';
 
 import type {IOUType} from '@src/CONST';
 import CONST from '@src/CONST';
@@ -281,6 +282,11 @@ function useConfirmationValidation({
 
             if (isDistanceRequest && Math.abs(iouAmount) > CONST.IOU.MAX_SAFE_AMOUNT) {
                 return {errorKey: 'iou.error.distanceAmountTooLarge'};
+            }
+
+            // A workspace expense still on the personal placeholder rate means the workspace had no usable rate to pick. The backend rejects it and the expense is lost.
+            if (isDistanceRequest && isPolicyExpenseChat && DistanceRequestUtils.isUnsetDistanceCustomUnitRateID(getRateID(transaction))) {
+                return {errorKey: 'iou.error.invalidRate'};
             }
 
             if (isTimeRequest && !isValidTimeExpenseAmount(iouAmount, decimals)) {
