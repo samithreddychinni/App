@@ -313,6 +313,38 @@ describe('ExpensifyCardPage', () => {
         await waitForBatchedUpdatesWithAct();
     });
 
+    it('does not show the wallet button while signed in as a copilot', async () => {
+        // Given an open card that a directly signed-in owner could add to the wallet
+        await TestHelper.signInWithTestUser();
+        await act(async () => {
+            await Onyx.merge(ONYXKEYS.CARD_LIST, {
+                [userCardID]: {
+                    cardID: 1234,
+                    state: CONST.EXPENSIFY_CARD.STATE.OPEN,
+                    fundID: '12345',
+                    domainName: 'physical-domain',
+                    nameValuePairs: {isVirtual: false, cardTitle: 'Physical Card'},
+                    availableSpend: 50000,
+                    fraud: null,
+                },
+            });
+
+            // And the user is acting as a copilot, which cannot enroll the owner's card in a wallet
+            await Onyx.merge(ONYXKEYS.ACCOUNT, {delegatedAccess: {delegate: 'test@test.com'}});
+        });
+
+        // When the card page renders
+        const {unmount} = renderPage(SCREENS.SETTINGS.WALLET.DYNAMIC_DOMAIN_CARD, {cardID: userCardID});
+        await waitForBatchedUpdatesWithAct();
+
+        // Then the wallet button is hidden and the native wallet is never queried
+        expect(screen.queryByText('Add to wallet')).not.toBeOnTheScreen();
+        expect(isCardInWallet).not.toHaveBeenCalled();
+
+        unmount();
+        await waitForBatchedUpdatesWithAct();
+    });
+
     it('does not show the wallet button for a physical card that is not activated', async () => {
         // Given a physical card that is not activated, so it is not eligible for wallet provisioning.
         await TestHelper.signInWithTestUser();
