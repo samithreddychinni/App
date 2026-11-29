@@ -10007,6 +10007,9 @@ Fügen Sie weitere Ausgabelimits hinzu, um den Cashflow Ihres Unternehmens zu sc
             },
         },
         merge: {
+            manageConnection: 'Verbindung verwalten',
+            manageConnectionTitle: (providerName: string) => `${providerName}-Verbindung verwalten`,
+            manageConnectionPrompt: (providerName: string) => `Sie melden sich erneut bei ${providerName} an. Ihre Einstellungen bleiben unverändert.`,
             syncNow: 'Jetzt synchronisieren',
             disconnect: 'Trennen',
             disconnectTitle: (providerName: string) => `${providerName} trennen`,

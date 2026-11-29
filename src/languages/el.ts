@@ -8800,6 +8800,9 @@ _Για πιο αναλυτικές οδηγίες, [επισκεφθείτε τ
             },
         },
         merge: {
+            manageConnection: 'Διαχείριση σύνδεσης',
+            manageConnectionTitle: (providerName: string) => `Διαχείριση σύνδεσης ${providerName}`,
+            manageConnectionPrompt: (providerName: string) => `Θα συνδεθείτε ξανά στο ${providerName}. Οι ρυθμίσεις σας παραμένουν ίδιες.`,
             syncNow: 'Συγχρονισμός τώρα',
             disconnect: 'Αποσύνδεση',
             disconnectTitle: (providerName: string) => `Αποσύνδεση ${providerName}`,

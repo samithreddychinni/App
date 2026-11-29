@@ -10027,6 +10027,9 @@ Ajoutez davantage de règles de dépenses pour protéger la trésorerie de l’e
             },
         },
         merge: {
+            manageConnection: 'Gérer la connexion',
+            manageConnectionTitle: (providerName: string) => `Gérer la connexion ${providerName}`,
+            manageConnectionPrompt: (providerName: string) => `Vous allez vous reconnecter à ${providerName}. Vos paramètres restent inchangés.`,
             syncNow: 'Synchroniser maintenant',
             disconnect: 'Déconnecter',
             disconnectTitle: (providerName: string) => `Déconnecter ${providerName}`,
