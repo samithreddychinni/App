@@ -31,6 +31,7 @@ import {openReport} from '@libs/actions/Report';
 import cropOrRotateImage from '@libs/cropOrRotateImage';
 import type {CustomRNImageManipulatorResult} from '@libs/cropOrRotateImage/types';
 import fetchImage from '@libs/fetchImage';
+import {resizeImageIfNeeded} from '@libs/fileDownload/FileUtils';
 import getNonEmptyStringOnyxID from '@libs/getNonEmptyStringOnyxID';
 import getPlatform from '@libs/getPlatform';
 import {shouldUseTransactionDraft} from '@libs/IOUUtils';
@@ -88,6 +89,17 @@ function getNextPdfRotation(rotation: RotationDegrees): RotationDegrees {
         default:
             return 0;
     }
+}
+
+/** Rotating or cropping re-encodes the image at full quality, which can push it over the upload limit, so it gets the same resize as a picked file. */
+function fitReceiptSizeLimit(image: File | CustomRNImageManipulatorResult): Promise<File | CustomRNImageManipulatorResult> {
+    return resizeImageIfNeeded(image).then((resized) => {
+        if (resized instanceof File) {
+            return resized;
+        }
+        // A native resize returns only uri, name and type, so the edited image's other fields are kept
+        return image instanceof File ? image : {...image, uri: resized.uri ?? image.uri};
+    });
 }
 
 function TransactionReceiptModalContent({navigation, route}: AttachmentModalScreenProps<typeof SCREENS.TRANSACTION_RECEIPT>) {
@@ -436,6 +448,7 @@ function TransactionReceiptModalContent({navigation, route}: AttachmentModalScre
             name: fileName,
             type: fileType,
         })
+            .then(fitReceiptSizeLimit)
             .then((rotatedImage) => {
                 if (!rotatedImage) {
                     setIsRotating(false);
@@ -510,6 +523,7 @@ function TransactionReceiptModalContent({navigation, route}: AttachmentModalScre
                 type: fileType,
             },
         )
+            .then(fitReceiptSizeLimit)
             .then((croppedImage) => {
                 if (!croppedImage) {
                     setIsCropSaving(false);
