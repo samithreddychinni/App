@@ -36,7 +36,7 @@ import {getBackendAmountFromInput} from '@libs/MoneyRequestUtils';
 import Navigation from '@libs/Navigation/Navigation';
 import {hasEnabledOptions} from '@libs/OptionsListUtils';
 import {canShowReimbursableToggleForPolicy, getCleanedTagName, getTagLists, hasDependentTags as hasDependentTagsPolicyUtils, resolveCurrentTaxCode} from '@libs/PolicyUtils';
-import {canEditFieldOfMoneyRequest, isInvoiceReport, isIOUReport, isReportApproved, isSettled} from '@libs/ReportUtils';
+import {canEditFieldOfMoneyRequest, getParsedDescriptionByteLength, isInvoiceReport, isIOUReport, isReportApproved, isSettled} from '@libs/ReportUtils';
 import {getSearchBulkEditExpenseOwnerAccountID, getSearchBulkEditPolicyID} from '@libs/SearchUIUtils';
 import {getDependentTagVisibility, hasEnabledTags} from '@libs/TagsOptionsListUtils';
 import startOpenCategoryPickerSpan from '@libs/telemetry/startOpenCategoryPickerSpan';
@@ -272,7 +272,9 @@ function SearchEditMultiplePage() {
         return isValid ? '' : translate('common.error.characterLimitExceedCounter', byteLength, CONST.MERCHANT_NAME_MAX_BYTES);
     })();
 
-    const descriptionErrorText = description.length > CONST.DESCRIPTION_LIMIT ? translate('common.error.characterLimitExceedCounter', description.length, CONST.DESCRIPTION_LIMIT) : '';
+    const descriptionByteLength = getParsedDescriptionByteLength(description);
+    const descriptionErrorText =
+        descriptionByteLength > CONST.DESCRIPTION_LIMIT ? translate('common.error.characterLimitExceedCounter', descriptionByteLength, CONST.DESCRIPTION_LIMIT) : '';
 
     const dateErrorText = draftDate && !isValidDate(draftDate) ? translate('common.error.dateInvalid') : '';
 

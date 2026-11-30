@@ -11,7 +11,7 @@ import {
     getTransactionEditPermissions,
     resolveTransactionEditPermissions,
 } from '@libs/actions/TransactionInlineEdit';
-import {applyRules} from '@libs/ReportUtils';
+import {applyRules, getParsedDescriptionByteLength} from '@libs/ReportUtils';
 import {toIndexMap} from '@libs/RuleUtils';
 
 import {
@@ -927,6 +927,33 @@ describe('TransactionInlineEdit', () => {
 
             // Then the edit is dropped so the cell reverts instead of storing text the description step would refuse
             expect(rejection).toBe(`common.error.characterLimitExceedCounter|${tooLongDescription.length}|${CONST.DESCRIPTION_LIMIT}`);
+            expect(updateMoneyRequestDescription).not.toHaveBeenCalled();
+        });
+
+        it('rejects a description whose saved HTML is past the limit even though the typed text is not', () => {
+            // Given a description of links that is short as typed but much longer once parsed to the HTML that is saved
+            const description = Array.from({length: 15}, (_, index) => `[receipt ${index}](https://www.expensify.com/receipts/${index})`).join(' ');
+            const savedByteLength = getParsedDescriptionByteLength(description);
+            expect(description.length).toBeLessThanOrEqual(CONST.DESCRIPTION_LIMIT);
+            expect(savedByteLength).toBeGreaterThan(CONST.DESCRIPTION_LIMIT);
+
+            // When that description is saved from the table
+            const rejection = editTransactionDescriptionInline(translate, buildParams(), description);
+
+            // Then it is refused locally with the saved size, because the server would reject it with 402 Maximum Size Exceeded
+            expect(rejection).toBe(`common.error.characterLimitExceedCounter|${savedByteLength}|${CONST.DESCRIPTION_LIMIT}`);
+            expect(updateMoneyRequestDescription).not.toHaveBeenCalled();
+        });
+
+        it('rejects a multibyte description whose UTF-8 size is past the limit', () => {
+            // Given 600 characters that take 2 bytes each in UTF-8, so 1,200 bytes
+            const description = 'é'.repeat(600);
+
+            // When that description is saved from the table
+            const rejection = editTransactionDescriptionInline(translate, buildParams(), description);
+
+            // Then the byte count is what is checked, as the server measures bytes
+            expect(rejection).toBe(`common.error.characterLimitExceedCounter|1200|${CONST.DESCRIPTION_LIMIT}`);
             expect(updateMoneyRequestDescription).not.toHaveBeenCalled();
         });
 

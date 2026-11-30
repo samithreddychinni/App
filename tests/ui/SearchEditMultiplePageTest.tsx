@@ -718,6 +718,22 @@ describe('SearchEditMultiplePage', () => {
         expect(updateMultipleMoneyRequests).not.toHaveBeenCalled();
     });
 
+    it('does not save a description whose saved HTML is past the limit', async () => {
+        // Given a description of links that is short as typed but longer than the limit once parsed to HTML, which is what Edit multiple sends
+        const description = Array.from({length: 15}, (_, index) => `[receipt ${index}](https://www.expensify.com/receipts/${index})`).join(' ');
+        await selectTransactions([OPEN_TRANSACTION_ID], {comment: {comment: description}});
+        renderPage();
+        await waitForBatchedUpdatesWithAct();
+
+        // When Save is pressed
+        fireEvent.press(screen.getByText('Save'));
+        await waitForBatchedUpdatesWithAct();
+
+        // Then the size error stays on the field and nothing is sent, so the server never answers 402 Maximum Size Exceeded
+        expect(screen.getByText(new RegExp(`/${CONST.DESCRIPTION_LIMIT}`))).toBeTruthy();
+        expect(updateMultipleMoneyRequests).not.toHaveBeenCalled();
+    });
+
     it('does not save a zero amount when an invoice is selected', async () => {
         // Given a selection with an invoice the current user sent, which its own amount page never lets go to zero
         const INVOICE_REPORT_ID = 'invoiceReport';

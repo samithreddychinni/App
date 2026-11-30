@@ -27,6 +27,7 @@ import getNonEmptyStringOnyxID from '@libs/getNonEmptyStringOnyxID';
 import {shouldUseTransactionDraft} from '@libs/IOUUtils';
 import Parser from '@libs/Parser';
 import {arePolicyRulesEnabled} from '@libs/PolicyUtils';
+import {getParsedDescriptionByteLength} from '@libs/ReportUtils';
 import shouldForceKeyboardIfAlreadyFocused from '@libs/shouldForceKeyboardIfAlreadyFocused';
 import {getDescription, hasReceipt} from '@libs/TransactionUtils';
 
@@ -115,8 +116,9 @@ function DynamicIOURequestStepDescription({
     const validate = (values: FormOnyxValues<typeof ONYXKEYS.FORMS.MONEY_REQUEST_DESCRIPTION_FORM>): FormInputErrors<typeof ONYXKEYS.FORMS.MONEY_REQUEST_DESCRIPTION_FORM> => {
         const errors = {};
 
-        if (values.moneyRequestComment.length > CONST.DESCRIPTION_LIMIT) {
-            addErrorMessage(errors, 'moneyRequestComment', translate('common.error.characterLimitExceedCounter', values.moneyRequestComment.length, CONST.DESCRIPTION_LIMIT));
+        const descriptionByteLength = getParsedDescriptionByteLength(values.moneyRequestComment);
+        if (descriptionByteLength > CONST.DESCRIPTION_LIMIT) {
+            addErrorMessage(errors, 'moneyRequestComment', translate('common.error.characterLimitExceedCounter', descriptionByteLength, CONST.DESCRIPTION_LIMIT));
         }
 
         return errors;

@@ -260,6 +260,7 @@ import {
 // ReportNameUtils imports helper functions from ReportUtils, and ReportUtils imports name generation functions from ReportNameUtils.
 // eslint-disable-next-line import/no-cycle
 import {getGroupChatName, getInvoicePayerName, getInvoiceReportName, getReportName} from './ReportNameUtils';
+import StringUtils from './StringUtils';
 import {isTaskCompleted} from './TaskUtils';
 import {
     allHavePendingRTERViolation,
@@ -12205,6 +12206,14 @@ function shouldShowFlagComment(
 }
 
 /**
+ * UTF-8 byte size of an expense description once it is parsed to the HTML that is saved.
+ * The server limits that HTML, not the typed text, to CONST.DESCRIPTION_LIMIT bytes, and links, line breaks and multibyte characters make it longer.
+ */
+function getParsedDescriptionByteLength(description: string): number {
+    return StringUtils.getUTF8ByteLength(getParsedComment(description));
+}
+
+/**
  * Performs the markdown conversion, and replaces code points > 127 with C escape sequences
  * Used for compatibility with the backend auth validator for AddComment, and to account for MD in comments
  * @returns The comment's total length as seen from the backend
@@ -16471,6 +16480,7 @@ export {
     getChatRoomSubtitle,
     getChildReportNotificationPreference,
     getCommentLength,
+    getParsedDescriptionByteLength,
     getDefaultGroupAvatar,
     getDefaultWorkspaceAvatar,
     getDefaultWorkspaceAvatarTestID,

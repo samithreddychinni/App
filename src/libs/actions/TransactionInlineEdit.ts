@@ -14,6 +14,7 @@ import {
     applyRules,
     canUserPerformWriteAction,
     doesNeedRules,
+    getParsedDescriptionByteLength,
     isArchivedReport,
     isInvoiceReport,
     isIOUReport,
@@ -330,8 +331,9 @@ function editTransactionDescriptionInline(translate: LocalizedTranslate, params:
     if (containsHtmlTag(description)) {
         return translate('common.error.invalidCharacter');
     }
-    if (description.length > CONST.DESCRIPTION_LIMIT) {
-        return translate('common.error.characterLimitExceedCounter', description.length, CONST.DESCRIPTION_LIMIT);
+    const descriptionByteLength = getParsedDescriptionByteLength(description);
+    if (descriptionByteLength > CONST.DESCRIPTION_LIMIT) {
+        return translate('common.error.characterLimitExceedCounter', descriptionByteLength, CONST.DESCRIPTION_LIMIT);
     }
 
     const iouParams = getIouParamsForTransaction(params);
