@@ -1,149 +1,117 @@
 import CONST from '@src/CONST';
 
+// jest-expo resolves the empty native file for the bare path, so load the web implementation directly.
 const installRescueStuckReportTextSelection = jest.requireActual<{default: () => () => void}>('@libs/rescueStuckReportTextSelection/index.ts').default;
+
+type CaretPosition = {offsetNode: Node; offset: number} | null;
 
 describe('rescueStuckReportTextSelection', () => {
     let cleanup: (() => void) | undefined;
-    let container: HTMLDivElement;
     let listElement: HTMLDivElement;
     let textNode: Text;
+    let windowErrors: unknown[];
+
+    // jsdom does not rethrow an error raised inside an event listener. It reports it as a window error event, which is what reaches Sentry in a browser.
+    const onWindowError = (event: ErrorEvent) => {
+        windowErrors.push(event.error);
+        event.preventDefault();
+    };
+
+    function mockCaretPositionFromPoint(implementation: (x: number, y: number) => CaretPosition) {
+        Object.defineProperty(document, 'caretPositionFromPoint', {value: jest.fn(implementation), configurable: true, writable: true});
+    }
+
+    function pressOnReportText() {
+        listElement.dispatchEvent(new MouseEvent('mousedown', {bubbles: true, button: 0, clientX: 10, clientY: 10}));
+    }
+
+    function moveWithButtonDown() {
+        document.dispatchEvent(new MouseEvent('mousemove', {bubbles: true, buttons: 1, clientX: 20, clientY: 20}));
+    }
 
     beforeEach(() => {
-        container = document.createElement('div');
+        windowErrors = [];
+        window.addEventListener('error', onWindowError);
+
         listElement = document.createElement('div');
         listElement.setAttribute('data-testid', CONST.TEST_ID.REPORT_ACTIONS_LIST);
-
         textNode = document.createTextNode('Hello world message');
         listElement.appendChild(textNode);
-        container.appendChild(listElement);
-        document.body.appendChild(container);
+        document.body.appendChild(listElement);
 
         cleanup = installRescueStuckReportTextSelection();
     });
 
     afterEach(() => {
-        if (cleanup) {
-            cleanup();
-            cleanup = undefined;
-        }
+        cleanup?.();
+        cleanup = undefined;
+        window.removeEventListener('error', onWindowError);
+        window.getSelection()?.removeAllRanges();
         document.body.innerHTML = '';
-        delete (document as Record<string, unknown>).caretPositionFromPoint;
+        Reflect.deleteProperty(document, 'caretPositionFromPoint');
     });
 
-    it('does not throw IndexSizeError when the pointer is over a text input', () => {
+    it('ignores a move over a text input instead of throwing IndexSizeError', () => {
+        // Given Chrome returns the input element itself, with a character offset into its value. The input has no children, so setStart(input, 13) throws IndexSizeError.
         const input = document.createElement('input');
-        input.value = 'type:expense-report';
-        container.appendChild(input);
+        input.value = 'type:expense-report status:all';
+        document.body.appendChild(input);
+        mockCaretPositionFromPoint((x) => (x === 10 ? {offsetNode: textNode, offset: 2} : {offsetNode: input, offset: 13}));
 
-        // Given Chrome returns the input element itself with a character offset into its value. The input has no children, so setStart(input, 13) throws.
-        (document as Record<string, unknown>).caretPositionFromPoint = jest.fn(() => ({
-            offsetNode: input,
-            offset: 13,
-        }));
+        // When a drag that started on report text moves over the input
+        pressOnReportText();
+        moveWithButtonDown();
 
-        const mouseDownEvent = new MouseEvent('mousedown', {
-            bubbles: true,
-            cancelable: true,
-            button: 0,
-            clientX: 100,
-            clientY: 100,
-        });
-        listElement.dispatchEvent(mouseDownEvent);
-
-        const mouseMoveEvent = new MouseEvent('mousemove', {
-            bubbles: true,
-            cancelable: true,
-            buttons: 1,
-            clientX: 120,
-            clientY: 120,
-        });
-
-        expect(() => {
-            document.dispatchEvent(mouseMoveEvent);
-        }).not.toThrow();
+        // Then nothing is thrown and the selection is left to the browser
+        expect(windowErrors).toEqual([]);
+        expect(window.getSelection()?.anchorNode).toBeNull();
     });
 
-    it('safely clamps out-of-bounds offset when caretPositionFromPoint returns a Text node with offset exceeding length', () => {
-        // Text node length is 19 ('Hello world message')
-        (document as Record<string, unknown>).caretPositionFromPoint = jest.fn(() => ({
-            offsetNode: textNode,
-            offset: 100,
-        }));
-
-        const mouseDownEvent = new MouseEvent('mousedown', {
-            bubbles: true,
-            cancelable: true,
-            button: 0,
-            clientX: 50,
-            clientY: 50,
+    it('ignores a caret position that the browser cannot compute instead of throwing TypeError', () => {
+        // Given caretPositionFromPoint throws like Chrome does for coordinates that are not finite numbers
+        mockCaretPositionFromPoint((x, y) => {
+            if (!Number.isFinite(x) || !Number.isFinite(y)) {
+                throw new TypeError("Failed to execute 'caretPositionFromPoint' on 'Document': The provided float value is non-finite.");
+            }
+            return {offsetNode: textNode, offset: 2};
         });
-        listElement.dispatchEvent(mouseDownEvent);
+        pressOnReportText();
 
-        const mouseMoveEvent = new MouseEvent('mousemove', {
-            bubbles: true,
-            cancelable: true,
-            buttons: 1,
-            clientX: 60,
-            clientY: 60,
-        });
+        // When a mousemove event reaches the global listener without numeric coordinates
+        const moveWithoutCoordinates = new Event('mousemove', {bubbles: true});
+        Object.defineProperty(moveWithoutCoordinates, 'buttons', {value: 1});
+        document.dispatchEvent(moveWithoutCoordinates);
 
-        expect(() => {
-            document.dispatchEvent(mouseMoveEvent);
-        }).not.toThrow();
+        // Then nothing is thrown, because the global listener must not send errors to Sentry from any screen
+        expect(windowErrors).toEqual([]);
     });
 
-    it('safely handles caretPositionFromPoint throwing an unexpected exception', () => {
-        (document as Record<string, unknown>).caretPositionFromPoint = jest.fn(() => {
-            throw new Error('Simulated DOMException');
-        });
+    it('clamps a text offset that is past the end of the text', () => {
+        // Given the caret API returns a text offset past the end of the 19-character message
+        mockCaretPositionFromPoint(() => ({offsetNode: textNode, offset: 100}));
 
-        const mouseDownEvent = new MouseEvent('mousedown', {
-            bubbles: true,
-            cancelable: true,
-            button: 0,
-            clientX: 50,
-            clientY: 50,
-        });
-        listElement.dispatchEvent(mouseDownEvent);
+        // When a drag moves over the report text
+        pressOnReportText();
+        moveWithButtonDown();
 
-        const mouseMoveEvent = new MouseEvent('mousemove', {
-            bubbles: true,
-            cancelable: true,
-            buttons: 1,
-            clientX: 60,
-            clientY: 60,
-        });
-
-        expect(() => {
-            document.dispatchEvent(mouseMoveEvent);
-        }).not.toThrow();
+        // Then nothing is thrown and the selection ends at the last character
+        expect(windowErrors).toEqual([]);
+        expect(window.getSelection()?.focusOffset).toBe(textNode.length);
     });
 
-    it('successfully handles valid text points within report text', () => {
-        (document as Record<string, unknown>).caretPositionFromPoint = jest.fn(() => ({
-            offsetNode: textNode,
-            offset: 5,
-        }));
+    it('still rescues a stuck selection over report text', () => {
+        // Given the browser anchored the drag on an empty element, so the selection has no text anchor
+        mockCaretPositionFromPoint((x) => ({offsetNode: textNode, offset: x === 10 ? 2 : 8}));
 
-        const mouseDownEvent = new MouseEvent('mousedown', {
-            bubbles: true,
-            cancelable: true,
-            button: 0,
-            clientX: 50,
-            clientY: 50,
-        });
-        listElement.dispatchEvent(mouseDownEvent);
+        // When the drag moves over report text
+        pressOnReportText();
+        moveWithButtonDown();
 
-        const mouseMoveEvent = new MouseEvent('mousemove', {
-            bubbles: true,
-            cancelable: true,
-            buttons: 1,
-            clientX: 60,
-            clientY: 60,
-        });
-
-        expect(() => {
-            document.dispatchEvent(mouseMoveEvent);
-        }).not.toThrow();
+        // Then the selection is rebuilt from the press point to the pointer
+        const selection = window.getSelection();
+        expect(windowErrors).toEqual([]);
+        expect(selection?.anchorNode).toBe(textNode);
+        expect(selection?.anchorOffset).toBe(2);
+        expect(selection?.focusOffset).toBe(8);
     });
 });
