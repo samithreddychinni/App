@@ -30,6 +30,7 @@ import {openReport} from '@libs/actions/Report';
 import cropOrRotateImage from '@libs/cropOrRotateImage';
 import type {CustomRNImageManipulatorResult} from '@libs/cropOrRotateImage/types';
 import fetchImage from '@libs/fetchImage';
+import {resizeImageIfNeeded} from '@libs/fileDownload/FileUtils';
 import getNonEmptyStringOnyxID from '@libs/getNonEmptyStringOnyxID';
 import getPlatform from '@libs/getPlatform';
 import createDynamicRoute from '@libs/Navigation/helpers/dynamicRoutesUtils/createDynamicRoute';
@@ -86,6 +87,21 @@ function getNextPdfRotation(rotation: RotationDegrees): RotationDegrees {
         default:
             return 0;
     }
+}
+
+/** Rotating or cropping re-encodes the image, which can make it bigger than the receipt size the server accepts, so it is shrunk the same way a picked receipt is. */
+function fitReceiptSizeLimit(image: File | CustomRNImageManipulatorResult): Promise<File | CustomRNImageManipulatorResult> {
+    return resizeImageIfNeeded(image, CONST.API_ATTACHMENT_VALIDATIONS.RECEIPT_MAX_SIZE).then((resized) => {
+        // A web resize returns a new File, and an image under the limit comes back unchanged
+        if (resized instanceof File) {
+            return resized;
+        }
+        if (image instanceof File || resized === image) {
+            return image;
+        }
+        // shortcut: a native resize keeps the old size and dimensions (same aspect ratio), which only the upload log and the optimistic preview read
+        return {...image, uri: resized.uri ?? image.uri};
+    });
 }
 
 function TransactionReceiptModalContent({navigation, route}: AttachmentModalScreenProps<typeof SCREENS.TRANSACTION_RECEIPT>) {
@@ -428,6 +444,7 @@ function TransactionReceiptModalContent({navigation, route}: AttachmentModalScre
             name: fileName,
             type: fileType,
         })
+            .then(fitReceiptSizeLimit)
             .then((rotatedImage) => {
                 if (!rotatedImage) {
                     setIsRotating(false);
@@ -502,6 +519,7 @@ function TransactionReceiptModalContent({navigation, route}: AttachmentModalScre
                 type: fileType,
             },
         )
+            .then(fitReceiptSizeLimit)
             .then((croppedImage) => {
                 if (!croppedImage) {
                     setIsCropSaving(false);
