@@ -12693,8 +12693,15 @@ function navigateToLinkedReportAction(
         const routeBelow = rhpIndex > 0 ? rhpState?.routes.at(rhpIndex - 1) : undefined;
         const routeBelowParams = routeBelow?.params as {reportID?: string} | undefined;
 
-        if (routeBelow?.key && routeBelowParams?.reportID === ancestor.report.reportID) {
-            Navigation.setParams({reportActionID: ancestor.reportAction.reportActionID}, routeBelow.key, rhpState?.key);
+        // A one-expense report shows its transaction thread's comments inline. The server's transactionCount keeps a partly loaded multi-expense report from matching.
+        const isAncestorShownInRouteBelow =
+            routeBelowParams?.reportID === ancestor.report.reportID ||
+            (!!ancestor.report.reportID &&
+                routeBelowParams?.reportID === getDisplayedReportID(ancestor.report.reportID, isOffline) &&
+                isOneTransactionReport(getReport(routeBelowParams.reportID, deprecatedAllReports)));
+
+        if (routeBelow?.key && isAncestorShownInRouteBelow) {
+            Navigation.setParams({reportID: ancestor.report.reportID, reportActionID: ancestor.reportAction.reportActionID}, routeBelow.key, rhpState?.key);
             Navigation.goBack();
             return;
         }
