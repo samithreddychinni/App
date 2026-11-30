@@ -1,4 +1,5 @@
 import CONST from '@src/CONST';
+import type {MergeATSProviderSlug} from '@src/CONST/MERGE_ATS_PROVIDERS';
 import ONYXKEYS from '@src/ONYXKEYS';
 import type {FullPolicySnapshot, Policy} from '@src/types/onyx';
 
@@ -257,6 +258,72 @@ describe('createTimeSensitiveAdminPoliciesSelector', () => {
         expect(createTimeSensitiveAdminPoliciesSelector(TEST_LOGIN, undefined)(policies).brokenConnections).toEqual([
             {policyID: 'policy1', policyName: 'Broken Xero', connectionName: CONST.POLICY.CONNECTIONS.NAME.XERO, integrationName: CONST.POLICY.CONNECTIONS.NAME_USER_FRIENDLY.xero},
         ]);
+    });
+
+    it('resolves provider displayName for broken Merge ATS connection', () => {
+        // Given a broken Merge ATS connection whose provider is Greenhouse
+        const brokenGreenhouse = createMock<Policy['connections']>({
+            [CONST.POLICY.CONNECTIONS.NAME.MERGE_ATS]: {
+                lastSync: {isSuccessful: false, errorDate: '2026-08-01'},
+                config: {integration: 'greenhouse'},
+            },
+        });
+        const policies: OnyxCollection<Policy> = {
+            policy1: buildSelectorPolicy(1, {id: 'policy1', name: 'Greenhouse Workspace', role: CONST.POLICY.ROLE.ADMIN, connections: brokenGreenhouse}),
+        };
+
+        // When the Time Sensitive selector runs
+        const {brokenConnections} = createTimeSensitiveAdminPoliciesSelector(TEST_LOGIN, undefined)(policies);
+
+        // Then the card names the provider the admin connected, not the generic "Merge ATS"
+        expect(brokenConnections).toEqual([
+            {policyID: 'policy1', policyName: 'Greenhouse Workspace', connectionName: CONST.POLICY.CONNECTIONS.NAME.MERGE_ATS, integrationName: 'Greenhouse'},
+        ]);
+    });
+
+    it('falls back to default friendly name when Merge ATS provider is missing', () => {
+        // Given a broken Merge ATS connection with no provider config
+        const brokenMergeATS = createMock<Policy['connections']>({
+            [CONST.POLICY.CONNECTIONS.NAME.MERGE_ATS]: {
+                lastSync: {isSuccessful: false, errorDate: '2026-08-01'},
+            },
+        });
+        const policies: OnyxCollection<Policy> = {
+            policy1: buildSelectorPolicy(1, {id: 'policy1', name: 'Unknown ATS Workspace', role: CONST.POLICY.ROLE.ADMIN, connections: brokenMergeATS}),
+        };
+
+        // When the Time Sensitive selector runs
+        const {brokenConnections} = createTimeSensitiveAdminPoliciesSelector(TEST_LOGIN, undefined)(policies);
+
+        // Then the card falls back to "Merge ATS" instead of an empty name
+        expect(brokenConnections).toEqual([
+            {
+                policyID: 'policy1',
+                policyName: 'Unknown ATS Workspace',
+                connectionName: CONST.POLICY.CONNECTIONS.NAME.MERGE_ATS,
+                integrationName: CONST.POLICY.CONNECTIONS.NAME_USER_FRIENDLY.merge_ats,
+            },
+        ]);
+    });
+
+    it('falls back to default friendly name when the Merge ATS provider slug is unknown', () => {
+        // Given a broken Merge ATS connection whose provider slug is not in MERGE_ATS_PROVIDERS
+        const brokenUnknownATS = createMock<Policy['connections']>({
+            [CONST.POLICY.CONNECTIONS.NAME.MERGE_ATS]: {
+                lastSync: {isSuccessful: false, errorDate: '2026-08-01'},
+                // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the server can send a provider slug this app version does not know yet
+                config: {integration: 'unknown_ats' as MergeATSProviderSlug},
+            },
+        });
+        const policies: OnyxCollection<Policy> = {
+            policy1: buildSelectorPolicy(1, {id: 'policy1', name: 'Unknown ATS Workspace', role: CONST.POLICY.ROLE.ADMIN, connections: brokenUnknownATS}),
+        };
+
+        // When the Time Sensitive selector runs
+        const {brokenConnections} = createTimeSensitiveAdminPoliciesSelector(TEST_LOGIN, undefined)(policies);
+
+        // Then the card falls back to "Merge ATS" instead of an empty or wrong name
+        expect(brokenConnections.at(0)?.integrationName).toBe(CONST.POLICY.CONNECTIONS.NAME_USER_FRIENDLY.merge_ats);
     });
 
     it('suppresses the error while a sync for that policy is in progress', () => {
