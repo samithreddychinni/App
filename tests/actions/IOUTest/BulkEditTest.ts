@@ -24,6 +24,16 @@ jest.mock('@expensify/react-native-hybrid-app', () => ({isHybridApp: () => false
 
 const RORY_ACCOUNT_ID = 3;
 
+// Collects the report actions that a list of Onyx updates writes to keys starting with the given prefix
+function getWrittenReportActions(updates: unknown[], keyPrefix: string): Array<Record<PropertyKey, unknown>> {
+    return updates.flatMap((update) => {
+        if (!isObject(update) || typeof update.key !== 'string' || !update.key.startsWith(keyPrefix) || !isObject(update.value)) {
+            return [];
+        }
+        return Object.values(update.value).filter(isObject);
+    });
+}
+
 function isPartialReport(value: unknown): value is Partial<Report> {
     return isObject(value) && !Array.isArray(value);
 }
@@ -3092,6 +3102,82 @@ describe('actions/IOU/BulkEdit', () => {
             canEditFieldSpy.mockRestore();
         });
 
+        it.each([
+            ['created in this edit', false],
+            ['seeded locally by an earlier offline edit', true],
+        ])('keeps one combined action for a mixed edit on a thread %s', (_label, hasEarlierSeededThread) => {
+            // Given a workspace expense whose thread is not on the server yet
+            const transactionID = `transaction-attendees-seeded-${String(hasEarlierSeededThread)}`;
+            const iouReportID = `iou-attendees-seeded-${String(hasEarlierSeededThread)}`;
+            const seededThreadID = `thread-attendees-seeded-${String(hasEarlierSeededThread)}`;
+            const policy = {...createRandomPolicy(111, CONST.POLICY.TYPE.CORPORATE), isAttendeeTrackingEnabled: true};
+            const iouReport: Report = {...createRandomReport(113, undefined), reportID: iouReportID, policyID: policy.id, type: CONST.REPORT.TYPE.EXPENSE};
+            const reports: Record<string, Report> = {[`${ONYXKEYS.COLLECTION.REPORT}${iouReportID}`]: iouReport};
+            if (hasEarlierSeededThread) {
+                reports[`${ONYXKEYS.COLLECTION.REPORT}${seededThreadID}`] = {
+                    ...createRandomReport(112, undefined),
+                    reportID: seededThreadID,
+                    parentReportID: iouReportID,
+                    policyID: policy.id,
+                    ownerAccountID: CONST.POLICY.OWNER_ACCOUNT_ID_FAKE,
+                };
+            }
+            const transaction: Transaction = {
+                ...createRandomTransaction(111),
+                transactionID,
+                reportID: iouReportID,
+                transactionThreadReportID: hasEarlierSeededThread ? seededThreadID : undefined,
+                amount: -5000,
+                currency: CONST.CURRENCY.USD,
+                category: 'Travel',
+                comment: {attendees: [{avatarUrl: '', displayName: 'Original Attendee', email: 'original@example.com'}]},
+            };
+            const canEditFieldSpy = jest.spyOn(require('@libs/ReportUtils'), 'canEditFieldOfMoneyRequest').mockReturnValue(true);
+            // eslint-disable-next-line rulesdir/no-multiple-api-calls -- Spying on API.write to assert both persist commands.
+            const writeSpy = jest.spyOn(API, 'write').mockImplementation(jest.fn());
+
+            // When a bulk edit changes a generic field and the attendees together, before the server answers
+            updateMultipleMoneyRequests({
+                isVendorMatchingBetaEnabled: false,
+                personalDetailsList: undefined,
+                transactionIDs: [transactionID],
+                changes: {category: 'Meals', attendees: [{avatarUrl: '', displayName: 'Alice', email: 'alice@example.com'}]},
+                policy,
+                reports,
+                transactions: {[`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`]: transaction},
+                reportActions: {},
+                policyCategories: undefined,
+                policyTags: {},
+                violations: undefined,
+                hash: undefined,
+                currentUserAccountID: RORY_ACCOUNT_ID,
+                delegateAccountID: undefined,
+                getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
+                allPolicies: {[`${ONYXKEYS.COLLECTION.POLICY}${policy.id}`]: policy},
+                rules: undefined,
+            });
+
+            // Then the one optimistic action still describes the attendees, so the change shows offline,
+            // and the attendees command sends no action ID, because the server has no thread to write it to
+            const modifiedExpenseActions = [0, 1]
+                .flatMap((callIndex) =>
+                    getWrittenReportActions(getRequiredOnyxUpdates(getRequiredWriteCall(writeSpy.mock.calls, callIndex)[2], 'optimisticData'), ONYXKEYS.COLLECTION.REPORT_ACTIONS),
+                )
+                .filter((action) => action.actionName === CONST.REPORT.ACTIONS.TYPE.MODIFIED_EXPENSE);
+            // The same action can be written to more than one key (thread actions and search snapshot), so count distinct IDs
+            const uniqueMessages = [...new Map(modifiedExpenseActions.map((action) => [action.reportActionID, action.originalMessage])).values()];
+            expect(uniqueMessages).toHaveLength(1);
+            const anyAttendees: unknown = expect.anything();
+            expect(uniqueMessages.at(0)).toEqual(expect.objectContaining({category: 'Meals', newAttendees: anyAttendees}));
+            const [attendeesCommand, attendeesParams] = getRequiredWriteCall(writeSpy.mock.calls, 1);
+            expect(attendeesCommand).toBe('UpdateMoneyRequestAttendees');
+            expect(attendeesParams).not.toHaveProperty('reportActionID');
+
+            writeSpy.mockRestore();
+            canEditFieldSpy.mockRestore();
+        });
+
         it('writes generic fields and attendees as separate commands when both change', () => {
             // Given an expense on an existing transaction thread
             const transactionID = 'transaction-attendees-mixed-1';
@@ -3186,8 +3272,8 @@ describe('actions/IOU/BulkEdit', () => {
             const transactionKey = `${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}` as const;
             const anyError: unknown = expect.anything();
             const threadActionsKey = `${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${transactionThreadReportID}`;
-            const optimisticActionsUpdate = writeSpy.mock.calls.at(0)?.[2]?.optimisticData?.find((update) => update.key === threadActionsKey);
-            const reportActionValues = Object.values((optimisticActionsUpdate?.value ?? {}) as Record<string, OnyxTypes.ReportAction>);
+            const [, genericParams, genericOnyxData] = getRequiredWriteCall(writeSpy.mock.calls, 0);
+            const reportActionValues = getWrittenReportActions(getRequiredOnyxUpdates(genericOnyxData, 'optimisticData'), threadActionsKey);
             // Then the UpdateMoneyRequest action describes only the generic field, so the attendees change is not shown twice
             const genericReportAction = reportActionValues.find((action) => action.actionName === CONST.REPORT.ACTIONS.TYPE.MODIFIED_EXPENSE);
             expect(genericReportAction?.originalMessage).toEqual(
@@ -3242,16 +3328,14 @@ describe('actions/IOU/BulkEdit', () => {
             );
 
             // Then the attendees change has its own optimistic action, so it is visible offline, and its ID is sent to UpdateMoneyRequestAttendees
-            const attendeesParams = writeSpy.mock.calls.at(1)?.[1] as {reportActionID?: string} | undefined;
-            const genericParams = writeSpy.mock.calls.at(0)?.[1] as {reportActionID?: string} | undefined;
-            const attendeesActionsUpdate = writeSpy.mock.calls.at(1)?.[2]?.optimisticData?.find((update) => update.key === threadActionsKey);
-            const attendeesActions = Object.values((attendeesActionsUpdate?.value ?? {}) as Record<string, OnyxTypes.ReportAction>);
+            const [, attendeesParams, attendeesOnyxData] = getRequiredWriteCall(writeSpy.mock.calls, 1);
+            const attendeesActions = getWrittenReportActions(getRequiredOnyxUpdates(attendeesOnyxData, 'optimisticData'), threadActionsKey);
             expect(attendeesActions).toHaveLength(1);
-            expect(attendeesActions.at(0)?.reportActionID).toBe(attendeesParams?.reportActionID);
-            expect(attendeesParams?.reportActionID).not.toBe(genericParams?.reportActionID);
-            expect(attendeesActions.at(0)?.originalMessage).toEqual(expect.objectContaining({newAttendees: expect.anything()}));
+            expect(attendeesActions.at(0)?.reportActionID).toBe(attendeesParams.reportActionID);
+            expect(attendeesParams.reportActionID).not.toBe(genericParams.reportActionID);
+            expect(attendeesActions.at(0)?.originalMessage).toEqual(expect.objectContaining({newAttendees: anyError}));
             expect(attendeesActions.at(0)?.originalMessage).not.toHaveProperty('category');
-            expect(writeSpy.mock.calls.at(1)?.[2]?.bulkEditActionContext?.actionID).toBe(attendeesParams?.reportActionID);
+            expect(isObject(attendeesOnyxData.bulkEditActionContext) ? attendeesOnyxData.bulkEditActionContext.actionID : undefined).toBe(attendeesParams.reportActionID);
 
             writeSpy.mockRestore();
             canEditFieldSpy.mockRestore();
