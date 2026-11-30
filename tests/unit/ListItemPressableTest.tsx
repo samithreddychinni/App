@@ -201,4 +201,95 @@ describe('ListItemPressable', () => {
         // Then children only see the hover when hover styling is enabled
         expect(screen.getByTestId(`hovered-${expectedHovered}`)).toBeVisible();
     });
+
+    it('does not select an option row on Shift+Enter when shouldPreventEnterKeySubmit is false', () => {
+        // Given an option row in a list that leaves Enter to its rows, like the Participant row on the confirmation page
+        const onSelectRow = jest.fn();
+        render(
+            <ListItemComposed
+                item={{keyForList: '1', text: 'Participant'}}
+                shouldPreventEnterKeySubmit={false}
+                onSelectRow={onSelectRow}
+                shouldShowTooltip={false}
+                isFocused
+            />,
+        );
+
+        // When Shift+Enter is pressed: the row rejects the keydown, then React Native Web presses it on keyup
+        fireEvent(screen.getByTestId(`${CONST.BASE_LIST_ITEM_TEST_ID}1`), 'keyDown', {
+            nativeEvent: {key: CONST.KEYBOARD_SHORTCUTS.ENTER.shortcutKey, shiftKey: true},
+            preventDefault: jest.fn(),
+        });
+        fireEvent.press(screen.getByTestId(`${CONST.BASE_LIST_ITEM_TEST_ID}1`), {key: CONST.KEYBOARD_SHORTCUTS.ENTER.shortcutKey, shiftKey: true});
+
+        // Then the row is not selected
+        expect(onSelectRow).not.toHaveBeenCalled();
+    });
+
+    it('does not select an option row on Shift+Enter even if Shift is released before Enter keyup', () => {
+        // Given an option row in a list that leaves Enter to its rows, like the Participant row on the confirmation page
+        const onSelectRow = jest.fn();
+        render(
+            <ListItemComposed
+                item={{keyForList: '1', text: 'Participant'}}
+                shouldPreventEnterKeySubmit={false}
+                onSelectRow={onSelectRow}
+                shouldShowTooltip={false}
+                isFocused
+            />,
+        );
+
+        // When Shift is held on keydown but released before the Enter keyup
+        fireEvent(screen.getByTestId(`${CONST.BASE_LIST_ITEM_TEST_ID}1`), 'keyDown', {
+            nativeEvent: {key: CONST.KEYBOARD_SHORTCUTS.ENTER.shortcutKey, shiftKey: true},
+            preventDefault: jest.fn(),
+        });
+        fireEvent.press(screen.getByTestId(`${CONST.BASE_LIST_ITEM_TEST_ID}1`), {key: CONST.KEYBOARD_SHORTCUTS.ENTER.shortcutKey, shiftKey: false});
+
+        // Then the row is still not selected
+        expect(onSelectRow).not.toHaveBeenCalled();
+    });
+
+    it('selects an option row exactly once on plain Enter when shouldPreventEnterKeySubmit is false', () => {
+        // Given an option row in a list that leaves Enter to its rows, like the Participant row on the confirmation page
+        const onSelectRow = jest.fn();
+        render(
+            <ListItemComposed
+                item={{keyForList: '1', text: 'Participant'}}
+                shouldPreventEnterKeySubmit={false}
+                onSelectRow={onSelectRow}
+                shouldShowTooltip={false}
+                isFocused
+            />,
+        );
+
+        // When plain Enter is pressed: the row handles keydown, then React Native Web presses it on keyup
+        fireEvent(screen.getByTestId(`${CONST.BASE_LIST_ITEM_TEST_ID}1`), 'keyDown', {nativeEvent: {key: CONST.KEYBOARD_SHORTCUTS.ENTER.shortcutKey}, preventDefault: jest.fn()});
+        fireEvent.press(screen.getByTestId(`${CONST.BASE_LIST_ITEM_TEST_ID}1`), {key: CONST.KEYBOARD_SHORTCUTS.ENTER.shortcutKey});
+
+        // Then the row is selected once, because keyup must not repeat what keydown did
+        expect(onSelectRow).toHaveBeenCalledTimes(1);
+    });
+
+    it('selects a button-role row exactly once on plain Enter when shouldPreventEnterKeySubmit is false', () => {
+        // Given a navigational row (button role) in a list that leaves Enter to its rows
+        const onSelectRow = jest.fn();
+        render(
+            <ListItemComposed
+                item={{keyForList: '1', text: 'Participant'}}
+                shouldUseOptionRole={false}
+                shouldPreventEnterKeySubmit={false}
+                onSelectRow={onSelectRow}
+                shouldShowTooltip={false}
+                isFocused
+            />,
+        );
+
+        // When plain Enter is pressed: the row handles keydown, then React Native Web presses it on keyup
+        fireEvent(screen.getByTestId(`${CONST.BASE_LIST_ITEM_TEST_ID}1`), 'keyDown', {nativeEvent: {key: CONST.KEYBOARD_SHORTCUTS.ENTER.shortcutKey}, preventDefault: jest.fn()});
+        fireEvent.press(screen.getByTestId(`${CONST.BASE_LIST_ITEM_TEST_ID}1`), {key: CONST.KEYBOARD_SHORTCUTS.ENTER.shortcutKey});
+
+        // Then the row is selected once, because keyup must not repeat what keydown did
+        expect(onSelectRow).toHaveBeenCalledTimes(1);
+    });
 });
