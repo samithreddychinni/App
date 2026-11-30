@@ -313,8 +313,10 @@ function MoneyRequestView({
     const isTrackExpense = !mergeTransactionID && isTrackExpenseReportNew(transactionThreadReport, moneyRequestReport, parentReportAction);
     const [reportPolicyType] = useOnyx(`${ONYXKEYS.COLLECTION.POLICY}${moneyRequestReport?.policyID}`, {selector: policyTypeSelector});
     // Collect/Control (group) policies are always tied to an expense chat, so a group policy type means this is a policy expense chat.
-    // A deleted workspace is no longer in Onyx, but its expense report keeps type 'expense', so it is still a workspace expense.
-    const isPolicyExpenseChat = isGroupPolicyByType(reportPolicyType) || (!reportPolicyType && isExpenseReport(moneyRequestReport));
+    const isPolicyExpenseChat = isGroupPolicyByType(reportPolicyType);
+    // A deleted workspace is removed from Onyx, but its expense reports keep type 'expense'. Their stored category, tag and billable values are still shown, read-only,
+    // while checks that need the live workspace (merchant error, reimbursable, commuter exclusion, violations) keep using isPolicyExpenseChat.
+    const isDeletedWorkspaceExpense = !reportPolicyType && isExpenseReport(moneyRequestReport);
 
     let iouType: ValueOf<typeof CONST.IOU.TYPE>;
     if (isTrackExpense) {
@@ -538,7 +540,9 @@ function MoneyRequestView({
 
     // For unreported expenses `policy` is the viewer's own workspace, so when someone other than the expense owner views it,
     // its tag lists have nothing to do with the expense. Show the expense's full tag in a single generic "Tag" row instead.
-    const shouldShowFullTransactionTag = isExpenseUnreported && !isPerDiemRequest && !!parentReportAction && !isActionCreator(parentReportAction, currentUserAccountIDParam);
+    // A deleted workspace's tag lists are gone too, so its expenses use the same row.
+    const shouldShowFullTransactionTag =
+        (isExpenseUnreported && !isPerDiemRequest && !!parentReportAction && !isActionCreator(parentReportAction, currentUserAccountIDParam)) || isDeletedWorkspaceExpense;
     const policyTagLists = shouldShowFullTransactionTag ? [{name: translate('common.tag'), required: false, tags: {}, orderWeight: 0}] : getTagLists(policyTagList);
     // The full tag row is display-only. Domain admins can still edit another user's unreported managed card expense,
     // but pressing the row would edit or clear the tag against the viewer's unrelated tag lists.
@@ -553,15 +557,18 @@ function MoneyRequestView({
 
     const shouldShowCategory =
         (isPolicyExpenseChat && (categoryForDisplay || hasEnabledOptions(policyCategories ?? {}))) ||
-        (isExpenseUnreported && (!policyForMovingExpenses || hasEnabledOptions(policyCategories ?? {})));
+        (isExpenseUnreported && (!policyForMovingExpenses || hasEnabledOptions(policyCategories ?? {}))) ||
+        (isDeletedWorkspaceExpense && !!categoryForDisplay);
     // transactionTag can be an empty string
-    const shouldShowTag = (isPolicyExpenseChat || isExpenseUnreported) && (transactionTag || (canEdit && policyHasEnabledTags));
+    const shouldShowTag = (isPolicyExpenseChat || isExpenseUnreported || isDeletedWorkspaceExpense) && (transactionTag || (canEdit && policyHasEnabledTags));
     // Surface a delete confirmation (like tax) when the value is stale and there's nothing valid to select, instead of
     // navigating to edit. Categories need at least one, so they only hit this when disabled; tags can be fully emptied,
     // so also cover "no enabled tags remain". Applies to multi-level tags too - deleting clears the whole tag value.
     const shouldShowCategoryDisabledAlert = !policy?.areCategoriesEnabled && !!category;
     const shouldShowTagDisabledAlert = (!policy?.areTagsEnabled || !policyHasEnabledTags) && !!transactionTag;
-    const shouldShowBillable = (isPolicyExpenseChat || isExpenseUnreported) && (!!transactionBillable || isBillableEnabledOnPolicy(policy) || !!updatedTransaction?.billable);
+    const shouldShowBillable =
+        ((isPolicyExpenseChat || isExpenseUnreported) && (!!transactionBillable || isBillableEnabledOnPolicy(policy) || !!updatedTransaction?.billable)) ||
+        (isDeletedWorkspaceExpense && !!transactionBillable);
     // The workspace cash expense rules don't apply to card expenses, which follow their card feed's reimbursable setting instead
     const shouldShowReimbursable =
         (isPolicyExpenseChat || (isExpenseUnreported && !!policy)) &&

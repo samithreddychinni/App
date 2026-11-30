@@ -504,61 +504,89 @@ describe('MoneyRequestView edit fields', () => {
         expect(screen.queryByTestId('menu-item-Location')).not.toBeOnTheScreen();
     });
 
-    it('shows the Category row for an expense report when its workspace policy was deleted', async () => {
-        // Given an expense on an expense report with a category set, whose workspace policy is deleted from Onyx.
+    // Mirrors Onyx after DeleteWorkspace succeeds: the policy and its category and tag lists are gone, and the reports are closed and archived but the expense report keeps type 'expense'.
+    const renderDeletedWorkspaceExpense = async (transactionOverrides: Partial<Transaction> = {}) => {
         const threadReport = {...LHNTestUtils.getFakeReport(), parentReportID: expenseReportID, parentReportActionID};
+        const archived = {private_isArchived: new Date().toString()};
         await setupTestData();
         await act(async () => {
-            await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`, {category: 'Advertising'});
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`, transactionOverrides);
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${expenseReportID}`, {stateNum: CONST.REPORT.STATE_NUM.APPROVED, statusNum: CONST.REPORT.STATUS_NUM.CLOSED});
             await Onyx.set(`${ONYXKEYS.COLLECTION.POLICY}${policyID}`, null);
             await Onyx.set(`${ONYXKEYS.COLLECTION.POLICY_CATEGORIES}${policyID}`, null);
+            await Onyx.set(`${ONYXKEYS.COLLECTION.POLICY_TAGS}${policyID}`, null);
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT_NAME_VALUE_PAIRS}${threadReport.reportID}`, archived);
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT_NAME_VALUE_PAIRS}${expenseReportID}`, archived);
         });
-
-        // When the expense thread is opened.
-        renderMoneyRequestView(threadReport);
         await waitForBatchedUpdatesWithAct();
 
-        // Then the Category row is displayed with the transaction category in read-only mode.
+        render(
+            <ComposeProviders components={[OnyxListItemProvider]}>
+                <ScreenWrapperStatusContext.Provider value={SCREEN_WRAPPER_STATUS}>
+                    <MoneyRequestView
+                        transactionThreadReport={threadReport}
+                        parentReportID={expenseReportID}
+                        expensePolicy={undefined}
+                        shouldShowAnimatedBackground={false}
+                    />
+                </ScreenWrapperStatusContext.Provider>
+            </ComposeProviders>,
+        );
+        await waitForBatchedUpdatesWithAct();
+    };
+
+    it('shows the stored category after the workspace is deleted', async () => {
+        // Given an expense with a category whose workspace was deleted
+        // When the expense thread is opened
+        await renderDeletedWorkspaceExpense({category: 'Advertising'});
+
+        // Then the category is still shown, as it was before the workspace was deleted
         expect(screen.getByLabelText('common.category, Advertising')).toBeOnTheScreen();
     });
 
-    it('does not show the Category row for an expense report with no category when workspace policy was deleted', async () => {
-        // Given an expense with no category set, whose workspace policy is deleted from Onyx.
-        const threadReport = {...LHNTestUtils.getFakeReport(), parentReportID: expenseReportID, parentReportActionID};
-        await setupTestData();
-        await act(async () => {
-            await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`, {category: ''});
-            await Onyx.set(`${ONYXKEYS.COLLECTION.POLICY}${policyID}`, null);
-            await Onyx.set(`${ONYXKEYS.COLLECTION.POLICY_CATEGORIES}${policyID}`, null);
-        });
+    it('shows the stored multi-level tag in one read-only row after the workspace is deleted', async () => {
+        // Given an expense with a two-level tag whose workspace was deleted, so the tag list names are gone
+        // When the expense thread is opened
+        await renderDeletedWorkspaceExpense({tag: 'Engineering:Berlin'});
 
-        // When the expense thread is opened.
-        renderMoneyRequestView(threadReport);
-        await waitForBatchedUpdatesWithAct();
-
-        // Then the Category row is omitted.
-        expect(screen.queryByLabelText(fieldLabel('common.category'))).not.toBeOnTheScreen();
+        // Then a single generic tag row shows every level, since the per-level rows are built from the deleted tag lists
+        expect(screen.getAllByTestId('menu-item-common.tag')).toHaveLength(1);
+        expect(screen.getByText('Engineering, Berlin')).toBeOnTheScreen();
+        expect(screen.getByTestId('menu-item-common.tag')).toHaveTextContent('readonly');
     });
 
-    it('shows the stored billable state for an expense report when its workspace policy was deleted', async () => {
-        // Given a billable expense on an expense report whose workspace policy is deleted from Onyx.
-        const threadReport = {...LHNTestUtils.getFakeReport(), parentReportID: expenseReportID, parentReportActionID};
-        await setupTestData();
-        await act(async () => {
-            await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`, {billable: true});
-            await Onyx.set(`${ONYXKEYS.COLLECTION.POLICY}${policyID}`, null);
-        });
+    it('shows the stored billable state after the workspace is deleted', async () => {
+        // Given a billable expense whose workspace was deleted
+        // When the expense thread is opened
+        await renderDeletedWorkspaceExpense({billable: true});
 
-        // When the expense thread is opened.
-        renderMoneyRequestView(threadReport);
-        await waitForBatchedUpdatesWithAct();
-
-        // Then the Billable row is still displayed, because it depends on the same classification as Category.
+        // Then the Billable row is still shown, since it records how the expense was coded
         expect(screen.getByText('common.billable', {includeHiddenElements: true})).toBeOnTheScreen();
     });
 
+    it('shows no empty workspace rows after the workspace is deleted', async () => {
+        // Given an expense with no category, tag or billable value whose workspace was deleted
+        // When the expense thread is opened
+        await renderDeletedWorkspaceExpense({category: '', tag: '', billable: false});
+
+        // Then no empty Category, Tag or Billable row is shown, because there is nothing to pick from anymore
+        expect(screen.queryByLabelText(fieldLabel('common.category'))).not.toBeOnTheScreen();
+        expect(screen.queryByTestId('menu-item-common.tag')).not.toBeOnTheScreen();
+        expect(screen.queryByText('common.billable', {includeHiddenElements: true})).not.toBeOnTheScreen();
+    });
+
+    it('does not show a missing merchant error after the workspace is deleted', async () => {
+        // Given an expense with no merchant whose workspace was deleted, so nobody can edit it anymore
+        // When the expense thread is opened
+        await renderDeletedWorkspaceExpense({merchant: '', category: 'Advertising'});
+
+        // Then no merchant error is shown, because that workspace rule has no live workspace and the error could never be fixed
+        expect(screen.queryByText('common.error.missingMerchantName')).not.toBeOnTheScreen();
+        expect(screen.queryByText('common.error.enterMerchant')).not.toBeOnTheScreen();
+    });
+
     it('does not show the Category row for an expense report on a personal policy', async () => {
-        // Given an expense with a category on an expense report whose policy is a personal policy still present in Onyx.
+        // Given an expense with a category on an expense report whose policy is a personal policy still present in Onyx
         const threadReport = {...LHNTestUtils.getFakeReport(), parentReportID: expenseReportID, parentReportActionID};
         await setupTestData();
         await act(async () => {
@@ -566,16 +594,16 @@ describe('MoneyRequestView edit fields', () => {
             await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY}${policyID}`, {type: CONST.POLICY.TYPE.PERSONAL});
         });
 
-        // When the expense thread is opened.
+        // When the expense thread is opened
         renderMoneyRequestView(threadReport);
         await waitForBatchedUpdatesWithAct();
 
-        // Then the Category row is omitted, because the report-type fallback only applies when the policy is missing.
+        // Then the Category row is omitted, because the fallback only applies when the policy is missing
         expect(screen.queryByLabelText(fieldLabel('common.category'))).not.toBeOnTheScreen();
     });
 
-    it('does not show the Category row for a personal IOU when policy is missing', async () => {
-        // Given a personal 1:1 IOU request.
+    it('does not show the Category row for a personal IOU when the policy is missing', async () => {
+        // Given a personal 1:1 IOU request with a category and no policy in Onyx
         const threadReport = {...LHNTestUtils.getFakeReport(), parentReportID: expenseReportID, parentReportActionID};
         await setupTestData();
         await act(async () => {
@@ -584,11 +612,11 @@ describe('MoneyRequestView edit fields', () => {
             await Onyx.set(`${ONYXKEYS.COLLECTION.POLICY}${policyID}`, null);
         });
 
-        // When the personal expense is opened.
+        // When the personal expense is opened
         renderMoneyRequestView(threadReport);
         await waitForBatchedUpdatesWithAct();
 
-        // Then the Category row is omitted because personal IOUs never show categories.
+        // Then the Category row is omitted, because only expense reports belong to a workspace
         expect(screen.queryByLabelText(fieldLabel('common.category'))).not.toBeOnTheScreen();
     });
 
