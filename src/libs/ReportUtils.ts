@@ -12694,9 +12694,11 @@ function navigateToLinkedReportAction(
         const routeBelowParams = routeBelow?.params as {reportID?: string} | undefined;
 
         // A one-expense report shows its transaction thread's comments inline. The server's transactionCount keeps a partly loaded multi-expense report from matching.
+        // Only SEARCH_REPORT can be pointed at the thread: Spend > Reports and Home open the report in the money request report page, which can't show a thread.
         const isAncestorShownInRouteBelow =
             routeBelowParams?.reportID === ancestor.report.reportID ||
-            (!!ancestor.report.reportID &&
+            (routeBelow?.name === SCREENS.RIGHT_MODAL.SEARCH_REPORT &&
+                !!ancestor.report.reportID &&
                 routeBelowParams?.reportID === getDisplayedReportID(ancestor.report.reportID, isOffline) &&
                 isOneTransactionReport(getReport(routeBelowParams.reportID, deprecatedAllReports)));
 

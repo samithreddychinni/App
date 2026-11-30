@@ -230,6 +230,64 @@ describe('navigateToLinkedReportAction', () => {
         );
     });
 
+    it('should navigate to SEARCH_REPORT when the one-expense report below is the money request report page from Spend > Reports', () => {
+        // Given a one-expense report opened from Spend > Reports, which uses the money request report page, with the comment thread on top
+
+        mockGetRootState.mockReturnValue({
+            routes: [
+                {
+                    name: NAVIGATORS.RIGHT_MODAL_NAVIGATOR,
+                    state: {
+                        key: 'rhp-state-key',
+                        index: 1,
+                        routes: [
+                            {
+                                key: 'expense-report-route-key',
+                                name: SCREENS.RIGHT_MODAL.SEARCH_MONEY_REQUEST_REPORT,
+                                params: {reportID: EXPENSE_REPORT_ID},
+                            },
+                            {
+                                key: 'thread-route-key',
+                                name: SCREENS.RIGHT_MODAL.SEARCH_REPORT,
+                                params: {reportID: COMMENT_THREAD_ID},
+                            },
+                        ],
+                    },
+                },
+            ],
+            key: 'root-key',
+            routeNames: [],
+            routesCount: 1,
+            stale: false,
+            type: 'stack',
+        });
+
+        // When the user taps the parent comment
+
+        navigateToLinkedReportAction(
+            {
+                report: transactionThread,
+                reportAction: parentCommentAction,
+                shouldDisplayNewMarker: false,
+            },
+            true,
+            true,
+            false,
+        );
+
+        // Then a new screen is pushed as today, because the money request report page cannot be pointed at the transaction thread
+
+        expect(mockSetParams).not.toHaveBeenCalled();
+        expect(mockGoBack).not.toHaveBeenCalled();
+        expect(mockNavigate).toHaveBeenCalledWith(
+            ROUTES.SEARCH_REPORT.getRoute({
+                reportID: TRANSACTION_THREAD_ID,
+                reportActionID: ACTION_ID,
+                backTo: SCREENS.RIGHT_MODAL.SEARCH_REPORT,
+            }),
+        );
+    });
+
     it('should pop thread and setParams on route below when route below matches ancestor reportID directly', () => {
         // Given the RHP shows the parent chat itself below the comment thread
         mockGetRootState.mockReturnValue({
