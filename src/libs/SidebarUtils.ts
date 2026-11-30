@@ -141,6 +141,7 @@ type MiniReport = {
     displayName: string;
     sortKey: string;
     lastVisibleActionCreated?: string;
+    isPinned?: boolean;
 };
 
 type ShouldDisplayReportInLHNParams = {
@@ -557,14 +558,15 @@ function categorizeReportsForLHN(
 
         const reportID = report.reportID;
         const displayName = getReportName(report, reportAttributes?.[report.reportID]?.reportName);
+        const isPinned = !!report.isPinned;
         const miniReport: MiniReport = {
             reportID,
             displayName,
             sortKey: buildSortKey(displayName),
             lastVisibleActionCreated: report.lastVisibleActionCreated,
+            isPinned,
         };
 
-        const isPinned = !!report.isPinned;
         const requiresAttention = !!report?.requiresAttention;
 
         if (isPinned || requiresAttention) {
@@ -643,7 +645,7 @@ function sortCategorizedReports(
     const sortIfNeeded = <T>(arr: T[], compareFn: (a: T, b: T) => number): T[] => (arr.length < 2 ? arr : arr.sort(compareFn));
 
     // Sort each group of reports accordingly
-    const sortedPinnedAndGBRReports = sortIfNeeded(pinnedAndGBRReports, compareDisplayNames);
+    const sortedPinnedAndGBRReports = sortIfNeeded(pinnedAndGBRReports, (a, b) => Number(!!b.isPinned) - Number(!!a.isPinned) || compareDisplayNames(a, b));
     const sortedErrorReports = sortIfNeeded(errorReports, compareDisplayNames);
     const sortedDraftReports = sortIfNeeded(draftReports, compareDisplayNames);
 
@@ -703,7 +705,7 @@ function sortReportsToDisplayInLHN(
     const isInFocusMode = priorityMode === CONST.PRIORITY_MODE.GSD;
     const isInDefaultMode = !isInFocusMode;
     // The LHN is split into five distinct groups, and each group is sorted a little differently. The groups will ALWAYS be in this order:
-    // 1. Pinned/GBR - Always sorted by reportDisplayName
+    // 1. Pinned/GBR - Pinned first, then GBR, each sorted by reportDisplayName
     // 2. Error reports - Always sorted by reportDisplayName
     // 3. Drafts - Always sorted by reportDisplayName
     // 4. Non-archived reports and settled IOUs

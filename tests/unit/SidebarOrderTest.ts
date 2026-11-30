@@ -912,7 +912,7 @@ describe('Sidebar', () => {
                     .then(() => LHNTestUtils.getDefaultRenderedSidebarLinks(currentReportId))
                     .then(() => waitForBatchedUpdatesWithAct())
 
-                    // Then the reports are ordered by Pinned / GBR > Draft > Rest
+                    // Then the reports are ordered by Pinned > GBR > Draft > Rest
                     // there is a pencil icon
                     // there is a pinned icon
                     .then(() => {
@@ -921,8 +921,8 @@ describe('Sidebar', () => {
                         expect(displayNames).toHaveLength(4);
                         expect(screen.queryAllByTestId('Pin Icon', {includeHiddenElements: true})).toHaveLength(1);
                         expect(screen.queryAllByTestId('Pencil Icon', {includeHiddenElements: true})).toHaveLength(1);
-                        expect(displayNames.at(0)).toHaveTextContent('Email Four');
-                        expect(displayNames.at(1)).toHaveTextContent('Email Two');
+                        expect(displayNames.at(0)).toHaveTextContent('Email Two');
+                        expect(displayNames.at(1)).toHaveTextContent('Email Four');
                         expect(displayNames.at(2)).toHaveTextContent('Email Three');
                         expect(displayNames.at(3)).toHaveTextContent('Email Five');
                     })
