@@ -314,7 +314,7 @@ function MoneyRequestView({
     const [reportPolicyType] = useOnyx(`${ONYXKEYS.COLLECTION.POLICY}${moneyRequestReport?.policyID}`, {selector: policyTypeSelector});
     // Collect/Control (group) policies are always tied to an expense chat, so a group policy type means this is a policy expense chat.
     const isPolicyExpenseChat = isGroupPolicyByType(reportPolicyType);
-    // A deleted workspace is removed from Onyx, but its expense reports keep type 'expense'. Their stored category, tag and billable values are still shown, read-only,
+    // A deleted workspace is removed from Onyx, but its expense reports keep type 'expense'. Their stored category, tag and billable values are still shown,
     // while checks that need the live workspace (merchant error, reimbursable, commuter exclusion, violations) keep using isPolicyExpenseChat.
     const isDeletedWorkspaceExpense = !reportPolicyType && isExpenseReport(moneyRequestReport);
 

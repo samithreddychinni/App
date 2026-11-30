@@ -504,19 +504,15 @@ describe('MoneyRequestView edit fields', () => {
         expect(screen.queryByTestId('menu-item-Location')).not.toBeOnTheScreen();
     });
 
-    // Mirrors Onyx after DeleteWorkspace succeeds: the policy and its category and tag lists are gone, and the reports are closed and archived but the expense report keeps type 'expense'.
+    // Mirrors Onyx after DeleteWorkspace succeeds: the policy and its category and tag lists are gone, and the expense report keeps type 'expense'.
     const renderDeletedWorkspaceExpense = async (transactionOverrides: Partial<Transaction> = {}) => {
         const threadReport = {...LHNTestUtils.getFakeReport(), parentReportID: expenseReportID, parentReportActionID};
-        const archived = {private_isArchived: new Date().toString()};
         await setupTestData();
         await act(async () => {
             await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`, transactionOverrides);
-            await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${expenseReportID}`, {stateNum: CONST.REPORT.STATE_NUM.APPROVED, statusNum: CONST.REPORT.STATUS_NUM.CLOSED});
             await Onyx.set(`${ONYXKEYS.COLLECTION.POLICY}${policyID}`, null);
             await Onyx.set(`${ONYXKEYS.COLLECTION.POLICY_CATEGORIES}${policyID}`, null);
             await Onyx.set(`${ONYXKEYS.COLLECTION.POLICY_TAGS}${policyID}`, null);
-            await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT_NAME_VALUE_PAIRS}${threadReport.reportID}`, archived);
-            await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT_NAME_VALUE_PAIRS}${expenseReportID}`, archived);
         });
         await waitForBatchedUpdatesWithAct();
 
@@ -576,11 +572,11 @@ describe('MoneyRequestView edit fields', () => {
     });
 
     it('does not show a missing merchant error after the workspace is deleted', async () => {
-        // Given an expense with no merchant whose workspace was deleted, so nobody can edit it anymore
+        // Given an expense with no merchant whose workspace was deleted
         // When the expense thread is opened
         await renderDeletedWorkspaceExpense({merchant: '', category: 'Advertising'});
 
-        // Then no merchant error is shown, because that workspace rule has no live workspace and the error could never be fixed
+        // Then no merchant error is shown, because that rule belongs to a workspace that no longer exists
         expect(screen.queryByText('common.error.missingMerchantName')).not.toBeOnTheScreen();
         expect(screen.queryByText('common.error.enterMerchant')).not.toBeOnTheScreen();
     });
