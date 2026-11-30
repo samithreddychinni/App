@@ -697,6 +697,8 @@ describe('actions/PolicyTax', () => {
                                     expect(taxRates?.foreignTaxDefault).toBe(foreignTaxDefault);
                                     expect(deletedTax?.pendingAction).toBe(CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE);
                                     expect(deletedTax?.errors).toBeFalsy();
+                                    // The rate must stay enabled while pending delete, or the default tax pickers drop it (#95231)
+                                    expect(deletedTax?.isDisabled).toBeFalsy();
                                     resolve();
                                 },
                             });
@@ -749,6 +751,8 @@ describe('actions/PolicyTax', () => {
                                     expect(taxRates?.foreignTaxDefault).toBe(firstTaxID);
                                     expect(deletedTax?.pendingAction).toBe(CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE);
                                     expect(deletedTax?.errors).toBeFalsy();
+                                    // The rate must stay enabled while pending delete, or the default tax pickers drop it (#95231)
+                                    expect(deletedTax?.isDisabled).toBeFalsy();
                                     resolve();
                                 },
                             });
@@ -794,6 +798,8 @@ describe('actions/PolicyTax', () => {
                                     expect(taxRates?.foreignTaxDefault).toBe(foreignTaxDefault);
                                     expect(deletedTax?.pendingAction).toBe(CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE);
                                     expect(deletedTax?.errors).toBeFalsy();
+                                    // The rate must stay enabled while pending delete, or the default tax pickers drop it (#95231)
+                                    expect(deletedTax?.isDisabled).toBeFalsy();
                                     resolve();
                                 },
                             });
