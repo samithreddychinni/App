@@ -179,7 +179,7 @@ function WorkspaceTaxesPage({
                 // are internal ids that would mean nothing in the column. This matches what WorkspaceEditTaxPage shows.
                 taxCode: isTaxCodeCustomized(key, policy) ? key : '',
                 defaultLabel: getDefaultLabel(key),
-                enabled: !value.isDisabled,
+                enabled: !value.isDisabled && !isDeleting,
                 disabled: isDeleting || !canDisableOrDeleteTaxRateUtil(policy, key),
                 isLocked: !canDisableOrDeleteTaxRate,
                 isSwitchDisabled: !canDisableOrDeleteTaxRate || isDeleting,
