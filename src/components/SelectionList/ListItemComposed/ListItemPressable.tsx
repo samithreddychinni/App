@@ -140,8 +140,8 @@ function ListItemPressable<TItem extends ListItem>({
                         e?.stopPropagation(); // Preventing the click action
                         return;
                     }
-                    // The list's Enter shortcut stands aside while a row with such a role is focused, so the row presses itself.
-                    if (shouldPreventEnterKeySubmit && !isRoleHandlingOwnEnter(role) && e && 'key' in e && e.key === CONST.KEYBOARD_SHORTCUTS.ENTER.shortcutKey) {
+                    // Enter was already handled on keydown, by selectRowOnEnterKey or by the list's shortcut. Only a row whose role presses itself while the list's shortcut stands aside is pressed here.
+                    if ((!shouldPreventEnterKeySubmit || !isRoleHandlingOwnEnter(role)) && e && 'key' in e && e.key === CONST.KEYBOARD_SHORTCUTS.ENTER.shortcutKey) {
                         return;
                     }
                     onSelectRow(item, undefined, e);
