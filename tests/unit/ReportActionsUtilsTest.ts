@@ -535,13 +535,19 @@ describe('ReportActionsUtils', () => {
             ...mockIOUAction,
             pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE,
             message: [{deleted: '2025-11-27 09:06:16.568', type: 'COMMENT', text: ''}],
-            originalMessage: {...originalMessage, IOUTransactionID: IOUExpenseTransactionID},
+            originalMessage: {
+                ...originalMessage,
+                IOUTransactionID: IOUExpenseTransactionID,
+            },
             childReportID: 'pendingDeleteChildReportID',
         };
 
         const unlinkedAction = {
             ...mockIOUAction,
-            originalMessage: {...originalMessage, IOUTransactionID: IOUExpenseTransactionID},
+            originalMessage: {
+                ...originalMessage,
+                IOUTransactionID: IOUExpenseTransactionID,
+            },
         };
 
         const payAction = {
@@ -681,7 +687,10 @@ describe('ReportActionsUtils', () => {
 
         const unlinkedCreateAction = {
             ...mockIOUAction,
-            originalMessage: {...originalMessage, IOUTransactionID: IOUExpenseTransactionID},
+            originalMessage: {
+                ...originalMessage,
+                IOUTransactionID: IOUExpenseTransactionID,
+            },
         };
 
         const linkedDeleteAction = {
@@ -720,7 +729,10 @@ describe('ReportActionsUtils', () => {
             ...mockIOUAction,
             pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE,
             message: [{deleted: '2025-11-27 09:06:16.568', type: 'COMMENT', text: ''}],
-            originalMessage: {...originalMessage, IOUTransactionID: IOUExpenseTransactionID},
+            originalMessage: {
+                ...originalMessage,
+                IOUTransactionID: IOUExpenseTransactionID,
+            },
         };
 
         it('should return the childReportID for a valid single IOU action', () => {
@@ -730,7 +742,11 @@ describe('ReportActionsUtils', () => {
 
         it('should return the childReportID for a bill with one expense', () => {
             // Given a bill with one expense, which should look like a one-expense report
-            const billReport = {...mockedReports[IOUReportID], type: CONST.REPORT.UNSUPPORTED_TYPE.BILL, transactionCount: 1};
+            const billReport = {
+                ...mockedReports[IOUReportID],
+                type: CONST.REPORT.UNSUPPORTED_TYPE.BILL,
+                transactionCount: 1,
+            };
 
             // When we look for the bill's only expense thread
             const result = getOneTransactionThreadReportID(billReport, mockedReports[mockChatReportID], [linkedCreateAction], false, [IOUTransactionID]);
@@ -742,7 +758,11 @@ describe('ReportActionsUtils', () => {
         it.each([0, 2, undefined])('should return undefined for a bill whose expense count from the server is %s', (transactionCount) => {
             // Given a bill whose loaded actions show one expense, but whose count from the server isn't one,
             // because the other actions haven't loaded or the count is unknown
-            const billReport = {...mockedReports[IOUReportID], type: CONST.REPORT.UNSUPPORTED_TYPE.BILL, transactionCount};
+            const billReport = {
+                ...mockedReports[IOUReportID],
+                type: CONST.REPORT.UNSUPPORTED_TYPE.BILL,
+                transactionCount,
+            };
 
             // When we look for the bill's only expense thread
             const result = getOneTransactionThreadReportID(billReport, mockedReports[mockChatReportID], [linkedCreateAction], false, [IOUTransactionID]);
@@ -873,7 +893,13 @@ describe('ReportActionsUtils', () => {
                     reportID: '1',
                     actionName: CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_FIELD,
                     originalMessage: {},
-                    message: [{html: 'updated the Approval Mode from "Submit and Approve" to "Submit and Close"', type: 'Action type', text: 'Action text'}],
+                    message: [
+                        {
+                            html: 'updated the Approval Mode from "Submit and Approve" to "Submit and Close"',
+                            type: 'Action type',
+                            text: 'Action text',
+                        },
+                    ],
                 },
                 {
                     created: '2022-11-08 22:27:06.825',
@@ -883,7 +909,13 @@ describe('ReportActionsUtils', () => {
                     originalMessage: {
                         paymentType: 'ACH',
                     },
-                    message: [{html: 'Waiting for the bank account', type: 'Action type', text: 'Action text'}],
+                    message: [
+                        {
+                            html: 'Waiting for the bank account',
+                            type: 'Action type',
+                            text: 'Action text',
+                        },
+                    ],
                 },
                 {
                     created: '2022-11-06 22:27:08.825',
@@ -894,7 +926,13 @@ describe('ReportActionsUtils', () => {
                         html: 'Hello world',
                         whisperedTo: [],
                     },
-                    message: [{html: 'I have changed the task', type: 'Action type', text: 'Action text'}],
+                    message: [
+                        {
+                            html: 'I have changed the task',
+                            type: 'Action type',
+                            text: 'Action text',
+                        },
+                    ],
                 },
             ];
 
@@ -1281,8 +1319,12 @@ describe('ReportActionsUtils', () => {
 
         beforeEach(() => {
             const updates: ReportActionsCollectionDataSet = {
-                [`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${deletedIOUReportID}`]: {[deletedIOUReportAction.reportActionID]: deletedIOUReportAction},
-                [`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${activeIOUReportID}`]: {[activeIOUReportAction.reportActionID]: activeIOUReportAction},
+                [`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${deletedIOUReportID}`]: {
+                    [deletedIOUReportAction.reportActionID]: deletedIOUReportAction,
+                },
+                [`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${activeIOUReportID}`]: {
+                    [activeIOUReportAction.reportActionID]: activeIOUReportAction,
+                },
             };
             return Onyx.multiSet(updates).then(waitForBatchedUpdates);
         });
@@ -1397,7 +1439,10 @@ describe('ReportActionsUtils', () => {
                             [`${ONYXKEYS.COLLECTION.REPORT}${report.reportID}`]: report,
                         };
                         const actionDataSet: ReportActionsCollectionDataSet = {
-                            [`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${report.reportID}`]: {[action.reportActionID]: action, [action2.reportActionID]: action2},
+                            [`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${report.reportID}`]: {
+                                [action.reportActionID]: action,
+                                [action2.reportActionID]: action2,
+                            },
                         };
                         return Onyx.multiSet({...reportDataSet, ...actionDataSet});
                     })
@@ -1453,7 +1498,10 @@ describe('ReportActionsUtils', () => {
             };
 
             // Given a report whose newest action is a whisper targeted at a single account
-            await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${reportID}`, {[comment.reportActionID]: comment, [whisper.reportActionID]: whisper});
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${reportID}`, {
+                [comment.reportActionID]: comment,
+                [whisper.reportActionID]: whisper,
+            });
             await waitForBatchedUpdates();
 
             // When the user is the one the whisper targets, the whisper is the last visible action
@@ -1485,12 +1533,22 @@ describe('ReportActionsUtils', () => {
             reportActionID: 'visibleMessageWhisper',
             reportID: REPORT_ID,
             actionName: CONST.REPORT.ACTIONS.TYPE.MODIFIED_EXPENSE,
-            message: [{type: 'COMMENT', html: 'changed the amount', text: 'changed the amount', whisperedTo: [WHISPER_TARGET_ACCOUNT_ID]}],
+            message: [
+                {
+                    type: 'COMMENT',
+                    html: 'changed the amount',
+                    text: 'changed the amount',
+                    whisperedTo: [WHISPER_TARGET_ACCOUNT_ID],
+                },
+            ],
             originalMessage: {whisperedTo: [WHISPER_TARGET_ACCOUNT_ID]},
         };
 
         beforeEach(async () => {
-            await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${REPORT_ID}`, {[comment.reportActionID]: comment, [whisper.reportActionID]: whisper});
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${REPORT_ID}`, {
+                [comment.reportActionID]: comment,
+                [whisper.reportActionID]: whisper,
+            });
             await waitForBatchedUpdates();
         });
 
@@ -1538,7 +1596,10 @@ describe('ReportActionsUtils', () => {
             action.pendingAction = CONST.RED_BRICK_ROAD_PENDING_ACTION.ADD;
 
             expect(ReportActionsUtils.getExportIntegrationActionFragments(translateLocal, action)).toEqual([
-                {text: `started exporting this report to ${CONST.EXPORT_LABELS.INTUIT_ENTERPRISE_SUITE}...`, url: ''},
+                {
+                    text: `started exporting this report to ${CONST.EXPORT_LABELS.INTUIT_ENTERPRISE_SUITE}...`,
+                    url: '',
+                },
             ]);
         });
 
@@ -1559,9 +1620,15 @@ describe('ReportActionsUtils', () => {
             );
 
             expect(fragments).toEqual([
-                {text: `exported to ${CONST.POLICY.CONNECTIONS.NAME_USER_FRIENDLY.xero}`, url: ''},
+                {
+                    text: `exported to ${CONST.POLICY.CONNECTIONS.NAME_USER_FRIENDLY.xero}`,
+                    url: '',
+                },
                 {text: 'and successfully created a record for', url: ''},
-                {text: 'company card expenses', url: 'https://go.xero.com/Bank/BankAccounts.aspx'},
+                {
+                    text: 'company card expenses',
+                    url: 'https://go.xero.com/Bank/BankAccounts.aspx',
+                },
             ]);
         });
 
@@ -1571,7 +1638,10 @@ describe('ReportActionsUtils', () => {
             expect(fragments).toEqual([
                 {text: `exported to ${CONST.EXPORT_LABELS.QBO}`, url: ''},
                 {text: 'and successfully created a record for', url: ''},
-                {text: 'company card expenses', url: 'https://qbo.intuit.com/app/expenses'},
+                {
+                    text: 'company card expenses',
+                    url: 'https://qbo.intuit.com/app/expenses',
+                },
             ]);
         });
 
@@ -1589,7 +1659,10 @@ describe('ReportActionsUtils', () => {
             expect(fragments).toEqual([
                 {text: `exported to ${CONST.EXPORT_LABELS.DIGITS}`, url: ''},
                 {text: 'and successfully created a record for', url: ''},
-                {text: 'company card expenses', url: 'https://my.digits.com/@acme/transactions/ledger'},
+                {
+                    text: 'company card expenses',
+                    url: 'https://my.digits.com/@acme/transactions/ledger',
+                },
             ]);
         });
 
@@ -1602,7 +1675,10 @@ describe('ReportActionsUtils', () => {
 
             // Then both expense types remain visible without links to an unrelated accounting system
             expect(fragments).toEqual([
-                {text: `exported to ${CONST.EXPORT_LABELS.BUSINESS_CENTRAL}`, url: ''},
+                {
+                    text: `exported to ${CONST.EXPORT_LABELS.BUSINESS_CENTRAL}`,
+                    url: '',
+                },
                 {text: 'and successfully created a record for', url: ''},
                 {text: 'out-of-pocket expenses', url: ''},
                 {text: 'and', url: ''},
@@ -1618,7 +1694,10 @@ describe('ReportActionsUtils', () => {
             const fragments = ReportActionsUtils.getExportIntegrationActionFragments(translateLocal, action);
 
             // Then the link text owns the sentence-ending period, because nothing else follows it
-            expect(fragments.at(-1)).toEqual({text: 'out-of-pocket expenses.', url: 'https://system.netsuite.com/1'});
+            expect(fragments.at(-1)).toEqual({
+                text: 'out-of-pocket expenses.',
+                url: 'https://system.netsuite.com/1',
+            });
         });
 
         it('omits the trailing period when the caller appends its own punctuation', () => {
@@ -1677,7 +1756,13 @@ describe('ReportActionsUtils', () => {
             const expectedFragments = ReportActionsUtils.getReportActionMessageFragments(translateLocal, action);
 
             // Then it should return the correct message fragments
-            expect(expectedFragments).toEqual([{text: expectedMessage, html: `<muted-text>${expectedMessage}</muted-text>`, type: 'COMMENT'}]);
+            expect(expectedFragments).toEqual([
+                {
+                    text: expectedMessage,
+                    html: `<muted-text>${expectedMessage}</muted-text>`,
+                    type: 'COMMENT',
+                },
+            ]);
         });
 
         it('should return the correct fragment for DEW_SUBMIT_FAILED with harvesting', () => {
@@ -1810,7 +1895,12 @@ describe('ReportActionsUtils', () => {
                 actionName: CONST.REPORT.ACTIONS.TYPE.CLOSED,
                 reportActionID: 'support-ticket-closed-action',
                 created: '2026-10-05 12:00:00.000',
-                message: [{text: 'Daniel resolved this support ticket.', type: CONST.REPORT.MESSAGE.TYPE.TEXT}],
+                message: [
+                    {
+                        text: 'Daniel resolved this support ticket.',
+                        type: CONST.REPORT.MESSAGE.TYPE.TEXT,
+                    },
+                ],
                 originalMessage: {
                     policyName: '',
                     reason: CONST.REPORT.ARCHIVE_REASON.DEFAULT,
@@ -1818,7 +1908,11 @@ describe('ReportActionsUtils', () => {
             };
 
             expect(ReportActionsUtils.getReportActionMessageFragments(translateLocal, action, true)).toEqual([
-                {text: 'Daniel resolved this support ticket.', html: '<muted-text>Daniel resolved this support ticket.</muted-text>', type: 'COMMENT'},
+                {
+                    text: 'Daniel resolved this support ticket.',
+                    html: '<muted-text>Daniel resolved this support ticket.</muted-text>',
+                    type: 'COMMENT',
+                },
             ]);
         });
     });
@@ -1832,14 +1926,22 @@ describe('ReportActionsUtils', () => {
                 actionName: CONST.REPORT.ACTIONS.TYPE.CONCIERGE_AUTO_SELECT_DISTANCE_RATE,
                 reportActionID: 'concierge-auto-select-distance-rate-1',
                 created: '2026-09-10 12:00:00.000',
-                message: [{type: CONST.REPORT.MESSAGE.TYPE.COMMENT, text: backendText, html: backendText}],
+                message: [
+                    {
+                        type: CONST.REPORT.MESSAGE.TYPE.COMMENT,
+                        text: backendText,
+                        html: backendText,
+                    },
+                ],
                 originalMessage,
             };
         }
 
         it('should name the workspace the report moved to', () => {
             // Given an action for a report whose workspace changed
-            const action = buildConciergeAutoSelectDistanceRateAction({policyName: "Hal's Burgers"});
+            const action = buildConciergeAutoSelectDistanceRateAction({
+                policyName: "Hal's Burgers",
+            });
 
             // When building the message
             const message = ReportActionsUtils.getConciergeAutoSelectDistanceRateMessage(translateLocal, action);
@@ -1850,7 +1952,9 @@ describe('ReportActionsUtils', () => {
 
         it('should not escape a workspace name that contains markup', () => {
             // Given a workspace name that looks like markup
-            const action = buildConciergeAutoSelectDistanceRateAction({policyName: '<strong>Ops</strong>'});
+            const action = buildConciergeAutoSelectDistanceRateAction({
+                policyName: '<strong>Ops</strong>',
+            });
 
             // When building the message
             const message = ReportActionsUtils.getConciergeAutoSelectDistanceRateMessage(translateLocal, action);
@@ -1873,19 +1977,29 @@ describe('ReportActionsUtils', () => {
 
         it('should be used for the message fragments of the action', () => {
             // Given a CONCIERGE_AUTO_SELECT_DISTANCE_RATE action
-            const action = buildConciergeAutoSelectDistanceRateAction({policyName: "Hal's Burgers"});
+            const action = buildConciergeAutoSelectDistanceRateAction({
+                policyName: "Hal's Burgers",
+            });
 
             // When getting the message fragments of the action
             const fragments = ReportActionsUtils.getReportActionMessageFragments(translateLocal, action);
 
             // Then the text fragment should be the message as-is, and the html fragment should carry its encoded form
             const message = ReportActionsUtils.getConciergeAutoSelectDistanceRateMessage(translateLocal, action);
-            expect(fragments).toEqual([{text: message, html: `<muted-text>${Str.htmlEncode(message)}</muted-text>`, type: 'COMMENT'}]);
+            expect(fragments).toEqual([
+                {
+                    text: message,
+                    html: `<muted-text>${Str.htmlEncode(message)}</muted-text>`,
+                    type: 'COMMENT',
+                },
+            ]);
         });
 
         it('should keep a workspace name containing an HTML entity literal on the html fragment', () => {
             // Given a workspace name that contains an entity-shaped substring, which workspace name validation allows because it only rejects angle-bracket tags
-            const action = buildConciergeAutoSelectDistanceRateAction({policyName: 'R&D &copy;'});
+            const action = buildConciergeAutoSelectDistanceRateAction({
+                policyName: 'R&D &copy;',
+            });
 
             // When getting the message fragments of the action
             const fragments = ReportActionsUtils.getReportActionMessageFragments(translateLocal, action);
@@ -1900,7 +2014,9 @@ describe('ReportActionsUtils', () => {
 
         it('should be visible in the report', () => {
             // Given a CONCIERGE_AUTO_SELECT_DISTANCE_RATE action
-            const action = buildConciergeAutoSelectDistanceRateAction({policyName: "Hal's Burgers"});
+            const action = buildConciergeAutoSelectDistanceRateAction({
+                policyName: "Hal's Burgers",
+            });
 
             // Then the action should not be filtered out as an unsupported action type
             expect(ReportActionsUtils.shouldReportActionBeVisible(action, action.reportActionID, true)).toBe(true);
@@ -1929,7 +2045,11 @@ describe('ReportActionsUtils', () => {
 
         it('should append the reclaimable tax amount and tax rate name when the log has tax details', () => {
             // Given an added rate log for a UK fuel-band rate, whose reclaimable share is the 14p fuel rate out of the 55p rate
-            const action = buildAddCustomUnitRateAction({...fuelBandRateMessage, taxClaimablePercentage: 14 / 55, taxRateName: 'Standard VAT (20%)'});
+            const action = buildAddCustomUnitRateAction({
+                ...fuelBandRateMessage,
+                taxClaimablePercentage: 14 / 55,
+                taxRateName: 'Standard VAT (20%)',
+            });
 
             // When building the message
             const message = ReportActionsUtils.getWorkspaceCustomUnitRateAddedMessage(translateLocal, undefined, action);
@@ -1960,7 +2080,10 @@ describe('ReportActionsUtils', () => {
 
         it('should not append tax details when the log has no tax rate name', () => {
             // Given an added rate log with a reclaimable share but no tax rate name
-            const action = buildAddCustomUnitRateAction({...fuelBandRateMessage, taxClaimablePercentage: 14 / 55});
+            const action = buildAddCustomUnitRateAction({
+                ...fuelBandRateMessage,
+                taxClaimablePercentage: 14 / 55,
+            });
 
             // When building the message
             const message = ReportActionsUtils.getWorkspaceCustomUnitRateAddedMessage(translateLocal, undefined, action);
@@ -1977,7 +2100,11 @@ describe('ReportActionsUtils', () => {
                 reportActionID: '1',
                 created: '2024-01-01 00:00:00.000',
                 actionName: CONST.REPORT.ACTIONS.TYPE.CHANGE_FIELD,
-                originalMessage: {fieldName: 'Project', oldValue: 'Apollo', newValue: ''},
+                originalMessage: {
+                    fieldName: 'Project',
+                    oldValue: 'Apollo',
+                    newValue: '',
+                },
             };
 
             // When the message is built
@@ -2009,7 +2136,11 @@ describe('ReportActionsUtils', () => {
                 reportActionID: '1',
                 created: '2024-01-01 00:00:00.000',
                 actionName: CONST.REPORT.ACTIONS.TYPE.CHANGE_FIELD,
-                originalMessage: {fieldName: 'Project', oldValue: '', newValue: 'Apollo'},
+                originalMessage: {
+                    fieldName: 'Project',
+                    oldValue: '',
+                    newValue: 'Apollo',
+                },
             };
 
             // When the message is built
@@ -2025,7 +2156,11 @@ describe('ReportActionsUtils', () => {
                 reportActionID: '1',
                 created: '2024-01-01 00:00:00.000',
                 actionName: CONST.REPORT.ACTIONS.TYPE.CHANGE_FIELD,
-                originalMessage: {fieldName: 'Project', oldValue: 'Apollo', newValue: 'Gemini'},
+                originalMessage: {
+                    fieldName: 'Project',
+                    oldValue: 'Apollo',
+                    newValue: 'Gemini',
+                },
             };
 
             // When the message is built
@@ -2046,7 +2181,11 @@ describe('ReportActionsUtils', () => {
 
             const message = ReportActionsUtils.getMessageOfOldDotReportAction(translateLocal, action);
 
-            expect(message).toBe(translateLocal('report.actions.type.reimbursementACHBounceWithReason', {returnReason}));
+            expect(message).toBe(
+                translateLocal('report.actions.type.reimbursementACHBounceWithReason', {
+                    returnReason,
+                }),
+            );
         });
 
         it('should return the default ACH bounce message when return reason is missing', () => {
@@ -2157,7 +2296,10 @@ describe('ReportActionsUtils', () => {
                 reportActionID: '1',
                 created: '2026-08-10 00:00:00.000',
                 actionName: CONST.REPORT.ACTIONS.TYPE.REIMBURSEMENT_DELAYED,
-                originalMessage: {expectedDate: '2026-08-17', previousExpectedDate: '2026-08-20'},
+                originalMessage: {
+                    expectedDate: '2026-08-17',
+                    previousExpectedDate: '2026-08-20',
+                },
             };
 
             // When the message is built
@@ -2173,7 +2315,10 @@ describe('ReportActionsUtils', () => {
                 reportActionID: '1',
                 created: '2026-08-10 00:00:00.000',
                 actionName: CONST.REPORT.ACTIONS.TYPE.REIMBURSEMENT_DELAYED,
-                originalMessage: {expectedDate: '2026-08-20', previousExpectedDate: '2026-08-17'},
+                originalMessage: {
+                    expectedDate: '2026-08-20',
+                    previousExpectedDate: '2026-08-17',
+                },
             };
 
             // When the message is built
@@ -2189,7 +2334,10 @@ describe('ReportActionsUtils', () => {
                 reportActionID: '1',
                 created: '2026-08-10 00:00:00.000',
                 actionName: CONST.REPORT.ACTIONS.TYPE.REIMBURSEMENT_DELAYED,
-                originalMessage: {expectedDate: '2026-08-17 00:00:00', previousExpectedDate: '2026-08-20 00:00:00'},
+                originalMessage: {
+                    expectedDate: '2026-08-17 00:00:00',
+                    previousExpectedDate: '2026-08-20 00:00:00',
+                },
             };
 
             // When the message is built
@@ -2367,7 +2515,11 @@ describe('ReportActionsUtils', () => {
                 reportActionID: '1',
                 created: '2026-08-10 00:00:00.000',
                 actionName: CONST.REPORT.ACTIONS.TYPE.REIMBURSEMENT_REFUNDED,
-                originalMessage: {amount: 1000, currency: 'USD', debitBankAccountLast4: '1234'},
+                originalMessage: {
+                    amount: 1000,
+                    currency: 'USD',
+                    debitBankAccountLast4: '1234',
+                },
             };
 
             // When the message is built
@@ -2456,7 +2608,13 @@ describe('ReportActionsUtils', () => {
                 actionName,
                 reportActionID: '1',
                 created: '2026-08-10',
-                message: [{type: CONST.REPORT.MESSAGE.TYPE.COMMENT, html: authText, text: authText}],
+                message: [
+                    {
+                        type: CONST.REPORT.MESSAGE.TYPE.COMMENT,
+                        html: authText,
+                        text: authText,
+                    },
+                ],
             };
 
             // When visibility is checked
@@ -2811,9 +2969,13 @@ describe('ReportActionsUtils', () => {
             expect(ReportActionsUtils.isDeletedAction(reportAction)).toBe(false);
         });
 
-        it.each<{message: ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.ACTION_DELEGATE_SUBMIT>['message']}>([
+        it.each<{
+            message: ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.ACTION_DELEGATE_SUBMIT>['message'];
+        }>([
             {message: []},
-            {message: [{html: '', text: '', type: CONST.REPORT.MESSAGE.TYPE.COMMENT}]},
+            {
+                message: [{html: '', text: '', type: CONST.REPORT.MESSAGE.TYPE.COMMENT}],
+            },
         ])('should keep delegate submit actions visible when their message is $message', ({message}) => {
             // Given a delegate submit action whose text is rendered from originalMessage rather than message
             const reportAction: ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.ACTION_DELEGATE_SUBMIT> = {
@@ -2821,7 +2983,11 @@ describe('ReportActionsUtils', () => {
                 reportActionID: '1',
                 created: '2026-11-19 12:00:00.000',
                 message,
-                originalMessage: {originalManager: '1', delegate: '2', isOnPolicy: false},
+                originalMessage: {
+                    originalManager: '1',
+                    delegate: '2',
+                    isOnPolicy: false,
+                },
             };
 
             // When the live action is checked before OpenReport supplies rendered message fragments
@@ -2854,8 +3020,19 @@ describe('ReportActionsUtils', () => {
                 actionName: CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_EMPLOYEE_DISPLAY_NAME,
                 reportActionID: '1',
                 created: '2026-10-13 12:00:03.573',
-                message: [{html: '', text: '', type: CONST.REPORT.MESSAGE.TYPE.COMMENT, whisperedTo: [590]}],
-                originalMessage: {oldValue: 'cathy@boulderdev.com', newValue: 'Cathy Miller', whisperedTo: [590]},
+                message: [
+                    {
+                        html: '',
+                        text: '',
+                        type: CONST.REPORT.MESSAGE.TYPE.COMMENT,
+                        whisperedTo: [590],
+                    },
+                ],
+                originalMessage: {
+                    oldValue: 'cathy@boulderdev.com',
+                    newValue: 'Cathy Miller',
+                    whisperedTo: [590],
+                },
             };
 
             // When checking whether it is deleted
@@ -2942,7 +3119,13 @@ describe('ReportActionsUtils', () => {
                     created: '2021-08-31 10:00:00.000',
                     reportActionID: '2',
                     actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
-                    message: [{html: legacyNotificationString, type: 'COMMENT', text: legacyNotificationString}],
+                    message: [
+                        {
+                            html: legacyNotificationString,
+                            type: 'COMMENT',
+                            text: legacyNotificationString,
+                        },
+                    ],
                 },
                 {originalMessage: legacyNotificationString},
             );
@@ -2978,7 +3161,10 @@ describe('ReportActionsUtils', () => {
                 reportActionID: '1',
                 created: '1',
             };
-            const report = {...createRandomReport(2, undefined), type: CONST.REPORT.TYPE.CHAT};
+            const report = {
+                ...createRandomReport(2, undefined),
+                type: CONST.REPORT.TYPE.CHAT,
+            };
             expect(ReportActionsUtils.getRenamedAction(translateLocal, reportAction, isExpenseReport(report), 'John')).toBe('John renamed this room to "New name" (previously "Old name")');
         });
 
@@ -2995,7 +3181,10 @@ describe('ReportActionsUtils', () => {
                 reportActionID: '1',
                 created: '1',
             };
-            const report = {...createRandomReport(2, undefined), type: CONST.REPORT.TYPE.EXPENSE};
+            const report = {
+                ...createRandomReport(2, undefined),
+                type: CONST.REPORT.TYPE.EXPENSE,
+            };
 
             expect(ReportActionsUtils.getRenamedAction(translateLocal, reportAction, isExpenseReport(report), 'John')).toBe('John renamed to "New name" (previously "Old name")');
         });
@@ -3011,12 +3200,19 @@ describe('ReportActionsUtils', () => {
             }) as ReportAction;
 
         it('names the workflow update for a reassignment a workflow change made', () => {
-            const reportAction = buildReassignApproverAction({newApproverID: 2, previousApproverID: 3, actorAccountID: 1, reasoning: 'admin@test.com changed the approval workflow'});
+            const reportAction = buildReassignApproverAction({
+                newApproverID: 2,
+                previousApproverID: 3,
+                actorAccountID: 1,
+                reasoning: 'admin@test.com changed the approval workflow',
+            });
             expect(ReportActionsUtils.getChangedApproverActionMessage(translateLocal, reportAction)).toBe('reassigned the approver to <mention-user accountID="2"/> via a workflow update');
         });
 
         it('returns an empty message when the new approver is missing', () => {
-            const reportAction = buildReassignApproverAction({previousApproverID: 3});
+            const reportAction = buildReassignApproverAction({
+                previousApproverID: 3,
+            });
             expect(ReportActionsUtils.getChangedApproverActionMessage(translateLocal, reportAction)).toBe('');
         });
 
@@ -3026,7 +3222,11 @@ describe('ReportActionsUtils', () => {
                 reportActionID: 'reroute-1',
                 actorAccountID: 1,
                 created: '2024-01-01 00:00:00.000',
-                originalMessage: {mentionedAccountIDs: [2], newApproverID: 2, previousApproverID: 3},
+                originalMessage: {
+                    mentionedAccountIDs: [2],
+                    newApproverID: 2,
+                    previousApproverID: 3,
+                },
             } as ReportAction;
             expect(ReportActionsUtils.getChangedApproverActionMessage(translateLocal, reportAction)).toBe('changed the approver to <mention-user accountID="2"/>');
         });
@@ -3037,7 +3237,12 @@ describe('ReportActionsUtils', () => {
                 reportActionID: 'reroute-2',
                 actorAccountID: 1,
                 created: '2024-01-01 00:00:00.000',
-                originalMessage: {mentionedAccountIDs: [2], newApproverID: 2, previousApproverID: 3, isReassignment: true},
+                originalMessage: {
+                    mentionedAccountIDs: [2],
+                    newApproverID: 2,
+                    previousApproverID: 3,
+                    isReassignment: true,
+                },
             } as ReportAction;
             expect(ReportActionsUtils.getChangedApproverActionMessage(translateLocal, reportAction)).toBe(
                 'changed the approver to <mention-user accountID="2"/>, skipped <mention-user accountID="3"/>',
@@ -3050,7 +3255,12 @@ describe('ReportActionsUtils', () => {
                 reportActionID: 'reroute-3',
                 actorAccountID: 1,
                 created: '2024-01-01 00:00:00.000',
-                originalMessage: {mentionedAccountIDs: [2], newApproverID: 2, previousApproverID: 0, isReassignment: true},
+                originalMessage: {
+                    mentionedAccountIDs: [2],
+                    newApproverID: 2,
+                    previousApproverID: 0,
+                    isReassignment: true,
+                },
             } as ReportAction;
             expect(ReportActionsUtils.getChangedApproverActionMessage(translateLocal, reportAction)).toBe('changed the approver to <mention-user accountID="2"/>');
         });
@@ -3124,7 +3334,12 @@ describe('ReportActionsUtils', () => {
             actionName: CONST.REPORT.ACTIONS.TYPE.AUTO_PAY_FEE_DISCLOSURE,
             reportActionID: 'auto-pay-fee-disclosure-1',
             created: '2026-11-03 10:00:00.000',
-            originalMessage: {policyID: 'ABC123', accountID: 2, bankName: 'Bank <&> Trust', lastFour: '1234'},
+            originalMessage: {
+                policyID: 'ABC123',
+                accountID: 2,
+                bankName: 'Bank <&> Trust',
+                lastFour: '1234',
+            },
         };
         let autoPaySettingsURL: string;
 
@@ -3133,7 +3348,11 @@ describe('ReportActionsUtils', () => {
         });
 
         it('should name the admin and the bank and link to the auto-pay settings', () => {
-            const adminDetails: PersonalDetails = {accountID: 2, displayName: 'Jane Admin', login: 'jane@expensify.com'};
+            const adminDetails: PersonalDetails = {
+                accountID: 2,
+                displayName: 'Jane Admin',
+                login: 'jane@expensify.com',
+            };
 
             expect(getAutoPayFeeDisclosureMessage(translateLocal, action, adminDetails)).toBe(
                 `Global Reimbursements was enabled by Jane Admin on the Bank &lt;&amp;&gt; Trust account ending in 1234. Exact exchange rates and fees cannot be previewed prior to payment when cross-border reports are auto-paid. Review your <a href="${autoPaySettingsURL}">auto-pay settings</a> for more information on rates and fees.`,
@@ -3143,7 +3362,12 @@ describe('ReportActionsUtils', () => {
         it('should omit an empty bank name and fall back to hidden when the admin details are missing', () => {
             const actionWithoutBankName: ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.AUTO_PAY_FEE_DISCLOSURE> = {
                 ...action,
-                originalMessage: {policyID: 'ABC123', accountID: 2, bankName: '', lastFour: '1234'},
+                originalMessage: {
+                    policyID: 'ABC123',
+                    accountID: 2,
+                    bankName: '',
+                    lastFour: '1234',
+                },
             };
 
             expect(getAutoPayFeeDisclosureMessage(translateLocal, actionWithoutBankName, undefined)).toBe(
@@ -3293,7 +3517,11 @@ describe('ReportActionsUtils', () => {
 
         it('returns true for a regular action whose actor is the current user', () => {
             // Given a comment written by the current user
-            const action = {...createRandomReportAction(1), actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT, actorAccountID: currentUserAccountID} as ReportAction;
+            const action = {
+                ...createRandomReportAction(1),
+                actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
+                actorAccountID: currentUserAccountID,
+            } as ReportAction;
 
             // When checking whether the action is from the current user
             // Then it matches because actorAccountID equals currentUserAccountID
@@ -3302,7 +3530,11 @@ describe('ReportActionsUtils', () => {
 
         it('returns false for a regular action whose actor is another user', () => {
             // Given a comment written by someone else
-            const action = {...createRandomReportAction(1), actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT, actorAccountID: otherUserAccountID} as ReportAction;
+            const action = {
+                ...createRandomReportAction(1),
+                actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
+                actorAccountID: otherUserAccountID,
+            } as ReportAction;
 
             // When checking whether the action is from the current user
             // Then it does not match because actorAccountID belongs to another user
@@ -3322,7 +3554,16 @@ describe('ReportActionsUtils', () => {
             // When checking whether each preview is from the current user
             // Then childLastActorAccountID determines the result, regardless of actorAccountID
             expect(isReportActionFromCurrentUser(action, currentUserAccountID)).toBe(true);
-            expect(isReportActionFromCurrentUser({...action, childLastActorAccountID: otherUserAccountID, actorAccountID: currentUserAccountID}, currentUserAccountID)).toBe(false);
+            expect(
+                isReportActionFromCurrentUser(
+                    {
+                        ...action,
+                        childLastActorAccountID: otherUserAccountID,
+                        actorAccountID: currentUserAccountID,
+                    },
+                    currentUserAccountID,
+                ),
+            ).toBe(false);
         });
 
         it('returns false for an undefined action', () => {
@@ -3347,17 +3588,25 @@ describe('ReportActionsUtils', () => {
             }) as ReportAction;
 
         it('returns true for an account outside actionableForAccountIDs when the push is scoped', () => {
-            const decline = buildDecline({actionableForAccountIDs: [cardholderAccountID], shouldScopePushToActionableAccounts: true});
+            const decline = buildDecline({
+                actionableForAccountIDs: [cardholderAccountID],
+                shouldScopePushToActionableAccounts: true,
+            });
             expect(ReportActionsUtils.isPushScopedToOthers(decline, auditorAccountID)).toBe(true);
         });
 
         it('returns false for an account in actionableForAccountIDs', () => {
-            const decline = buildDecline({actionableForAccountIDs: [cardholderAccountID], shouldScopePushToActionableAccounts: true});
+            const decline = buildDecline({
+                actionableForAccountIDs: [cardholderAccountID],
+                shouldScopePushToActionableAccounts: true,
+            });
             expect(ReportActionsUtils.isPushScopedToOthers(decline, cardholderAccountID)).toBe(false);
         });
 
         it('returns false when the action does not ask to scope its push', () => {
-            const decline = buildDecline({actionableForAccountIDs: [cardholderAccountID]});
+            const decline = buildDecline({
+                actionableForAccountIDs: [cardholderAccountID],
+            });
             expect(ReportActionsUtils.isPushScopedToOthers(decline, auditorAccountID)).toBe(false);
         });
 
@@ -3380,7 +3629,9 @@ describe('ReportActionsUtils', () => {
             }) as ReportAction;
 
         it('returns true when currentUserAccountID is in importantForAccountIDs', () => {
-            const action = buildAction({importantForAccountIDs: [currentUserAccountID, otherAccountID]});
+            const action = buildAction({
+                importantForAccountIDs: [currentUserAccountID, otherAccountID],
+            });
             expect(ReportActionsUtils.isImportantForCurrentUser(action, currentUserAccountID)).toBe(true);
         });
 
@@ -3434,15 +3685,27 @@ describe('ReportActionsUtils', () => {
         });
 
         it('returns true when there is a visible comment action', () => {
-            expect(ReportActionsUtils.doesReportHaveVisibleActions(reportID, {[visibleComment.reportActionID]: visibleComment})).toBe(true);
+            expect(
+                ReportActionsUtils.doesReportHaveVisibleActions(reportID, {
+                    [visibleComment.reportActionID]: visibleComment,
+                }),
+            ).toBe(true);
         });
 
         it('returns false when the only action is the CREATED system message', () => {
-            expect(ReportActionsUtils.doesReportHaveVisibleActions(reportID, {[createdAction.reportActionID]: createdAction})).toBe(false);
+            expect(
+                ReportActionsUtils.doesReportHaveVisibleActions(reportID, {
+                    [createdAction.reportActionID]: createdAction,
+                }),
+            ).toBe(false);
         });
 
         it('returns false when the only action is a task system message', () => {
-            expect(ReportActionsUtils.doesReportHaveVisibleActions(reportID, {[taskCompletedAction.reportActionID]: taskCompletedAction})).toBe(false);
+            expect(
+                ReportActionsUtils.doesReportHaveVisibleActions(reportID, {
+                    [taskCompletedAction.reportActionID]: taskCompletedAction,
+                }),
+            ).toBe(false);
         });
 
         it('returns true when a visible comment coexists with system messages', () => {
@@ -3723,7 +3986,12 @@ describe('ReportActionsUtils', () => {
                 reportID,
                 created: '2025-01-01 00:00:01',
                 message: [{type: 'TEXT', style: 'normal', text: 'paid'}],
-                originalMessage: {type: CONST.IOU.REPORT_ACTION_TYPE.PAY, IOUReportID: reportID, amount: 100, currency: CONST.CURRENCY.USD},
+                originalMessage: {
+                    type: CONST.IOU.REPORT_ACTION_TYPE.PAY,
+                    IOUReportID: reportID,
+                    amount: 100,
+                    currency: CONST.CURRENCY.USD,
+                },
             } as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.IOU>;
             await Onyx.set(`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${reportID}`, {
                 [markedReimbursedAction.reportActionID]: markedReimbursedAction,
@@ -3773,7 +4041,12 @@ describe('ReportActionsUtils', () => {
                 reportID,
                 created: '2025-01-01 00:00:01',
                 message: [{type: 'TEXT', style: 'normal', text: 'paid'}],
-                originalMessage: {type: CONST.IOU.REPORT_ACTION_TYPE.PAY, IOUReportID: reportID, amount: 100, currency: CONST.CURRENCY.USD},
+                originalMessage: {
+                    type: CONST.IOU.REPORT_ACTION_TYPE.PAY,
+                    IOUReportID: reportID,
+                    amount: 100,
+                    currency: CONST.CURRENCY.USD,
+                },
             } as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.IOU>;
             const snapshotReportActions = {
                 [markedReimbursedAction.reportActionID]: markedReimbursedAction,
@@ -3808,7 +4081,12 @@ describe('ReportActionsUtils', () => {
                 reportID,
                 created: '2025-01-01 00:00:01',
                 message: [{type: 'TEXT', style: 'normal', text: 'paid'}],
-                originalMessage: {type: CONST.IOU.REPORT_ACTION_TYPE.PAY, IOUReportID: reportID, amount: 100, currency: CONST.CURRENCY.USD},
+                originalMessage: {
+                    type: CONST.IOU.REPORT_ACTION_TYPE.PAY,
+                    IOUReportID: reportID,
+                    amount: 100,
+                    currency: CONST.CURRENCY.USD,
+                },
             } as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.IOU>;
             const snapshotReportActions = {
                 [markedReimbursedAction.reportActionID]: markedReimbursedAction,
@@ -3831,7 +4109,12 @@ describe('ReportActionsUtils', () => {
                 reportID,
                 created: '2025-01-01 00:00:00',
                 message: [{type: 'TEXT', style: 'normal', text: 'paid'}],
-                originalMessage: {type: CONST.IOU.REPORT_ACTION_TYPE.PAY, IOUReportID: reportID, amount: 100, currency: CONST.CURRENCY.USD},
+                originalMessage: {
+                    type: CONST.IOU.REPORT_ACTION_TYPE.PAY,
+                    IOUReportID: reportID,
+                    amount: 100,
+                    currency: CONST.CURRENCY.USD,
+                },
             } as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.IOU>;
             const canceledAction = {
                 actionName: CONST.REPORT.ACTIONS.TYPE.REIMBURSEMENT_DEQUEUED,
@@ -3922,8 +4205,18 @@ describe('ReportActionsUtils', () => {
                 actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
                 reportActionID: '1',
                 created: '2025-09-29',
-                message: [{html: 'secret', type: 'COMMENT', text: 'secret', whisperedTo: [OTHER_USER_ACCOUNT_ID]}],
-                originalMessage: {html: 'secret', whisperedTo: [OTHER_USER_ACCOUNT_ID]},
+                message: [
+                    {
+                        html: 'secret',
+                        type: 'COMMENT',
+                        text: 'secret',
+                        whisperedTo: [OTHER_USER_ACCOUNT_ID],
+                    },
+                ],
+                originalMessage: {
+                    html: 'secret',
+                    whisperedTo: [OTHER_USER_ACCOUNT_ID],
+                },
             } as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT>;
 
             const actual = ReportActionsUtils.shouldReportActionBeVisible(reportAction, reportAction.reportActionID, true, CURRENT_USER_ACCOUNT_ID);
@@ -3936,8 +4229,18 @@ describe('ReportActionsUtils', () => {
                 actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
                 reportActionID: '1',
                 created: '2025-09-29',
-                message: [{html: 'secret', type: 'COMMENT', text: 'secret', whisperedTo: [CURRENT_USER_ACCOUNT_ID]}],
-                originalMessage: {html: 'secret', whisperedTo: [CURRENT_USER_ACCOUNT_ID]},
+                message: [
+                    {
+                        html: 'secret',
+                        type: 'COMMENT',
+                        text: 'secret',
+                        whisperedTo: [CURRENT_USER_ACCOUNT_ID],
+                    },
+                ],
+                originalMessage: {
+                    html: 'secret',
+                    whisperedTo: [CURRENT_USER_ACCOUNT_ID],
+                },
             } as ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT>;
 
             const actual = ReportActionsUtils.shouldReportActionBeVisible(reportAction, reportAction.reportActionID, true, CURRENT_USER_ACCOUNT_ID);
@@ -4089,7 +4392,13 @@ describe('ReportActionsUtils', () => {
             const actual = ReportActionsUtils.getPolicyChangeLogUpdateEmployee(translateLocal, action, convertToDisplayString);
 
             // Then it describes the approver change, because the user's role did not change
-            expect(actual).toBe(translateLocal('workspaceActions.changedSubmitsToApprover', {members: email, approver: newApprover, previousApprover}));
+            expect(actual).toBe(
+                translateLocal('workspaceActions.changedSubmitsToApprover', {
+                    members: email,
+                    approver: newApprover,
+                    previousApprover,
+                }),
+            );
         });
 
         it('should show a default approver message when submitsTo is cleared', () => {
@@ -4113,7 +4422,12 @@ describe('ReportActionsUtils', () => {
             const actual = ReportActionsUtils.getPolicyChangeLogUpdateEmployee(translateLocal, action, convertToDisplayString);
 
             // Then it says reports now go to the default approver, because an empty submitsTo means the member uses the default approver
-            expect(actual).toBe(translateLocal('workspaceActions.changedSubmitsToDefault', {members: email, previousApprover}));
+            expect(actual).toBe(
+                translateLocal('workspaceActions.changedSubmitsToDefault', {
+                    members: email,
+                    previousApprover,
+                }),
+            );
         });
 
         it('should show a stopped forwarding message when forwardsTo is cleared', () => {
@@ -4137,7 +4451,12 @@ describe('ReportActionsUtils', () => {
             const actual = ReportActionsUtils.getPolicyChangeLogUpdateEmployee(translateLocal, action, convertToDisplayString);
 
             // Then it says forwarding stopped, because there is no new forwardsTo approver
-            expect(actual).toBe(translateLocal('workspaceActions.removedForwardsTo', {approver: email, previousForwardsTo}));
+            expect(actual).toBe(
+                translateLocal('workspaceActions.removedForwardsTo', {
+                    approver: email,
+                    previousForwardsTo,
+                }),
+            );
         });
 
         it('should fall back to the server message for a field without dedicated copy', () => {
@@ -4146,13 +4465,23 @@ describe('ReportActionsUtils', () => {
             const action: ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_EMPLOYEE> = {
                 ...createRandomReportAction(0),
                 actionName: CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_EMPLOYEE,
-                message: [{type: CONST.REPORT.MESSAGE.TYPE.COMMENT, html: serverText, text: serverText}],
+                message: [
+                    {
+                        type: CONST.REPORT.MESSAGE.TYPE.COMMENT,
+                        html: serverText,
+                        text: serverText,
+                    },
+                ],
                 previousMessage: [],
                 originalMessage: {
                     email: 'employee@example.com',
                     fields: [
                         {field: 'someNewField', newValue: 'new', oldValue: 'old'},
-                        {field: CONST.POLICY_CHANGE_LOG_EMPLOYEE_FIELDS.ROLE, newValue: CONST.POLICY.ROLE.ADMIN, oldValue: CONST.POLICY.ROLE.USER},
+                        {
+                            field: CONST.POLICY_CHANGE_LOG_EMPLOYEE_FIELDS.ROLE,
+                            newValue: CONST.POLICY.ROLE.ADMIN,
+                            oldValue: CONST.POLICY.ROLE.USER,
+                        },
                     ],
                 },
             };
@@ -4177,7 +4506,13 @@ describe('ReportActionsUtils', () => {
                     currency: CONST.CURRENCY.EUR,
                     limit: 200000,
                     previousLimit: 100000,
-                    fields: [{field: CONST.POLICY_CHANGE_LOG_EMPLOYEE_FIELDS.APPROVAL_LIMIT, newValue: 200000, oldValue: 100000}],
+                    fields: [
+                        {
+                            field: CONST.POLICY_CHANGE_LOG_EMPLOYEE_FIELDS.APPROVAL_LIMIT,
+                            newValue: 200000,
+                            oldValue: 100000,
+                        },
+                    ],
                 },
             };
 
@@ -4200,11 +4535,23 @@ describe('ReportActionsUtils', () => {
             const action: ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_EMPLOYEE> = {
                 ...createRandomReportAction(0),
                 actionName: CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_EMPLOYEE,
-                message: [{type: CONST.REPORT.MESSAGE.TYPE.COMMENT, html: serverText, text: serverText}],
+                message: [
+                    {
+                        type: CONST.REPORT.MESSAGE.TYPE.COMMENT,
+                        html: serverText,
+                        text: serverText,
+                    },
+                ],
                 previousMessage: [],
                 originalMessage: {
                     email: 'approver@example.com',
-                    fields: [{field: CONST.POLICY_CHANGE_LOG_EMPLOYEE_FIELDS.APPROVAL_LIMIT, newValue: 200000, oldValue: 100000}],
+                    fields: [
+                        {
+                            field: CONST.POLICY_CHANGE_LOG_EMPLOYEE_FIELDS.APPROVAL_LIMIT,
+                            newValue: 200000,
+                            oldValue: 100000,
+                        },
+                    ],
                 },
             };
 
@@ -4230,7 +4577,13 @@ describe('ReportActionsUtils', () => {
                     currency: CONST.CURRENCY.USD,
                     limit: 100000,
                     previousLimit: 100000,
-                    fields: [{field: CONST.POLICY_CHANGE_LOG_EMPLOYEE_FIELDS.OVER_LIMIT_FORWARDS_TO, newValue: newApprover, oldValue: previousApprover}],
+                    fields: [
+                        {
+                            field: CONST.POLICY_CHANGE_LOG_EMPLOYEE_FIELDS.OVER_LIMIT_FORWARDS_TO,
+                            newValue: newApprover,
+                            oldValue: previousApprover,
+                        },
+                    ],
                 },
             };
 
@@ -4263,8 +4616,16 @@ describe('ReportActionsUtils', () => {
                     limit: 0,
                     previousLimit: 200000,
                     fields: [
-                        {field: CONST.POLICY_CHANGE_LOG_EMPLOYEE_FIELDS.APPROVAL_LIMIT, newValue: '', oldValue: 200000},
-                        {field: CONST.POLICY_CHANGE_LOG_EMPLOYEE_FIELDS.OVER_LIMIT_FORWARDS_TO, newValue: '', oldValue: previousApprover},
+                        {
+                            field: CONST.POLICY_CHANGE_LOG_EMPLOYEE_FIELDS.APPROVAL_LIMIT,
+                            newValue: '',
+                            oldValue: 200000,
+                        },
+                        {
+                            field: CONST.POLICY_CHANGE_LOG_EMPLOYEE_FIELDS.OVER_LIMIT_FORWARDS_TO,
+                            newValue: '',
+                            oldValue: previousApprover,
+                        },
                     ],
                 },
             };
@@ -4274,7 +4635,11 @@ describe('ReportActionsUtils', () => {
 
             // Then the cleared limit is folded into a single message, because the removed over-limit approver already names the previous limit
             expect(actual).toBe(
-                translateLocal('workspaceActions.removedOverLimitForwardsTo', {member: email, previousApprover, previousLimit: convertToDisplayString(200000, CONST.CURRENCY.USD)}),
+                translateLocal('workspaceActions.removedOverLimitForwardsTo', {
+                    member: email,
+                    previousApprover,
+                    previousLimit: convertToDisplayString(200000, CONST.CURRENCY.USD),
+                }),
             );
         });
 
@@ -4293,8 +4658,16 @@ describe('ReportActionsUtils', () => {
                     limit: 100000,
                     previousLimit: 0,
                     fields: [
-                        {field: CONST.POLICY_CHANGE_LOG_EMPLOYEE_FIELDS.APPROVAL_LIMIT, newValue: 100000, oldValue: ''},
-                        {field: CONST.POLICY_CHANGE_LOG_EMPLOYEE_FIELDS.OVER_LIMIT_FORWARDS_TO, newValue: newApprover, oldValue: ''},
+                        {
+                            field: CONST.POLICY_CHANGE_LOG_EMPLOYEE_FIELDS.APPROVAL_LIMIT,
+                            newValue: 100000,
+                            oldValue: '',
+                        },
+                        {
+                            field: CONST.POLICY_CHANGE_LOG_EMPLOYEE_FIELDS.OVER_LIMIT_FORWARDS_TO,
+                            newValue: newApprover,
+                            oldValue: '',
+                        },
                     ],
                 },
             };
@@ -4304,7 +4677,11 @@ describe('ReportActionsUtils', () => {
 
             // Then it shows a single "set" message with the new limit saved on the action
             expect(actual).toBe(
-                translateLocal('workspaceActions.changedOverLimitForwardsTo', {member: email, approver: newApprover, limit: convertToDisplayString(100000, CONST.CURRENCY.USD)}),
+                translateLocal('workspaceActions.changedOverLimitForwardsTo', {
+                    member: email,
+                    approver: newApprover,
+                    limit: convertToDisplayString(100000, CONST.CURRENCY.USD),
+                }),
             );
         });
 
@@ -4314,11 +4691,23 @@ describe('ReportActionsUtils', () => {
             const action: ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_EMPLOYEE> = {
                 ...createRandomReportAction(0),
                 actionName: CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_EMPLOYEE,
-                message: [{type: CONST.REPORT.MESSAGE.TYPE.COMMENT, html: serverText, text: serverText}],
+                message: [
+                    {
+                        type: CONST.REPORT.MESSAGE.TYPE.COMMENT,
+                        html: serverText,
+                        text: serverText,
+                    },
+                ],
                 previousMessage: [],
                 originalMessage: {
                     email: 'approver@example.com',
-                    fields: [{field: CONST.POLICY_CHANGE_LOG_EMPLOYEE_FIELDS.OVER_LIMIT_FORWARDS_TO, newValue: 'new.approver@example.com', oldValue: 'old.approver@example.com'}],
+                    fields: [
+                        {
+                            field: CONST.POLICY_CHANGE_LOG_EMPLOYEE_FIELDS.OVER_LIMIT_FORWARDS_TO,
+                            newValue: 'new.approver@example.com',
+                            oldValue: 'old.approver@example.com',
+                        },
+                    ],
                 },
             };
 
@@ -4445,7 +4834,13 @@ describe('ReportActionsUtils', () => {
             const action = createMock<ReportAction>({
                 actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
                 reportActionID: '1',
-                message: [{type: CONST.REPORT.MESSAGE.TYPE.COMMENT, html: 'Hello', text: 'Hello'}],
+                message: [
+                    {
+                        type: CONST.REPORT.MESSAGE.TYPE.COMMENT,
+                        html: 'Hello',
+                        text: 'Hello',
+                    },
+                ],
                 originalMessage: {html: 'Hello', deleted: '2025-01-01 00:00:00.000'},
             });
 
@@ -4460,7 +4855,14 @@ describe('ReportActionsUtils', () => {
     describe('getFilteredReportActionsForReportView', () => {
         it('should filter out only money request actions whose parent action is deleted', () => {
             // Given an IOU action and a comment, both flagged as deleted parent actions with visible children
-            const deletedParentMessage = [{type: CONST.REPORT.MESSAGE.TYPE.COMMENT, html: '', text: '', isDeletedParentAction: true}];
+            const deletedParentMessage = [
+                {
+                    type: CONST.REPORT.MESSAGE.TYPE.COMMENT,
+                    html: '',
+                    text: '',
+                    isDeletedParentAction: true,
+                },
+            ];
             const moneyRequestAction = createMock<ReportAction>({
                 actionName: CONST.REPORT.ACTIONS.TYPE.IOU,
                 reportActionID: '1',
@@ -5306,40 +5708,76 @@ describe('ReportActionsUtils', () => {
         it('should add a DEW routed action for each DEW SUBMITTED and FORWARDED action', () => {
             // Given a report actions array with DEW SUBMITTED and FORWARDED actions
             const reportActions: ReportAction[] = [
-                {actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT, created: '', reportActionID: '1'},
+                {
+                    actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
+                    created: '',
+                    reportActionID: '1',
+                },
                 {
                     actionName: CONST.REPORT.ACTIONS.TYPE.SUBMITTED,
                     created: '',
                     reportActionID: '2',
-                    originalMessage: {workflow: CONST.POLICY.APPROVAL_MODE.DYNAMICEXTERNAL, to: 'example@gmail.com'},
+                    originalMessage: {
+                        workflow: CONST.POLICY.APPROVAL_MODE.DYNAMICEXTERNAL,
+                        to: 'example@gmail.com',
+                    },
                 },
-                {actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT, created: '', reportActionID: '3'},
+                {
+                    actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
+                    created: '',
+                    reportActionID: '3',
+                },
                 {
                     actionName: CONST.REPORT.ACTIONS.TYPE.FORWARDED,
                     created: '',
                     reportActionID: '4',
-                    originalMessage: {workflow: CONST.POLICY.APPROVAL_MODE.DYNAMICEXTERNAL, to: 'example2@gmail.com'},
+                    originalMessage: {
+                        workflow: CONST.POLICY.APPROVAL_MODE.DYNAMICEXTERNAL,
+                        to: 'example2@gmail.com',
+                    },
                 },
             ];
 
             // When extending the array with DYNAMIC_EXTERNAL_WORKFLOW_ROUTED action
             const expected: Array<Partial<ReportAction>> = [
-                {actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT, created: '', reportActionID: '1'},
+                {
+                    actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
+                    created: '',
+                    reportActionID: '1',
+                },
                 {
                     actionName: CONST.REPORT.ACTIONS.TYPE.SUBMITTED,
                     created: '',
                     reportActionID: '2',
-                    originalMessage: {workflow: CONST.POLICY.APPROVAL_MODE.DYNAMICEXTERNAL, to: 'example@gmail.com'},
+                    originalMessage: {
+                        workflow: CONST.POLICY.APPROVAL_MODE.DYNAMICEXTERNAL,
+                        to: 'example@gmail.com',
+                    },
                 },
-                {actionName: CONST.REPORT.ACTIONS.TYPE.DYNAMIC_EXTERNAL_WORKFLOW_ROUTED, reportActionID: '2DEW', originalMessage: {to: 'example@gmail.com', message: ''}},
-                {actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT, created: '', reportActionID: '3'},
+                {
+                    actionName: CONST.REPORT.ACTIONS.TYPE.DYNAMIC_EXTERNAL_WORKFLOW_ROUTED,
+                    reportActionID: '2DEW',
+                    originalMessage: {to: 'example@gmail.com', message: ''},
+                },
+                {
+                    actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
+                    created: '',
+                    reportActionID: '3',
+                },
                 {
                     actionName: CONST.REPORT.ACTIONS.TYPE.FORWARDED,
                     created: '',
                     reportActionID: '4',
-                    originalMessage: {workflow: CONST.POLICY.APPROVAL_MODE.DYNAMICEXTERNAL, to: 'example2@gmail.com'},
+                    originalMessage: {
+                        workflow: CONST.POLICY.APPROVAL_MODE.DYNAMICEXTERNAL,
+                        to: 'example2@gmail.com',
+                    },
                 },
-                {actionName: CONST.REPORT.ACTIONS.TYPE.DYNAMIC_EXTERNAL_WORKFLOW_ROUTED, reportActionID: '4DEW', originalMessage: {to: 'example2@gmail.com', message: ''}},
+                {
+                    actionName: CONST.REPORT.ACTIONS.TYPE.DYNAMIC_EXTERNAL_WORKFLOW_ROUTED,
+                    reportActionID: '4DEW',
+                    originalMessage: {to: 'example2@gmail.com', message: ''},
+                },
             ];
             const actual = ReportActionsUtils.withDEWRoutedActionsArray(reportActions);
 
@@ -5352,18 +5790,50 @@ describe('ReportActionsUtils', () => {
         it(`should not add a DEW routed action if we don't have DEW SUBMITTED or FORWARDED action`, () => {
             // Given a report actions array with no DEW SUBMITTED or FORWARDED actions
             const reportActions: ReportAction[] = [
-                {actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT, created: '', reportActionID: '1'},
-                {actionName: CONST.REPORT.ACTIONS.TYPE.SUBMITTED, created: '', reportActionID: '2'},
-                {actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT, created: '', reportActionID: '3'},
-                {actionName: CONST.REPORT.ACTIONS.TYPE.FORWARDED, created: '', reportActionID: '4'},
+                {
+                    actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
+                    created: '',
+                    reportActionID: '1',
+                },
+                {
+                    actionName: CONST.REPORT.ACTIONS.TYPE.SUBMITTED,
+                    created: '',
+                    reportActionID: '2',
+                },
+                {
+                    actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
+                    created: '',
+                    reportActionID: '3',
+                },
+                {
+                    actionName: CONST.REPORT.ACTIONS.TYPE.FORWARDED,
+                    created: '',
+                    reportActionID: '4',
+                },
             ];
 
             // When extending the array with DYNAMIC_EXTERNAL_WORKFLOW_ROUTED action
             const expected: ReportAction[] = [
-                {actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT, created: '', reportActionID: '1'},
-                {actionName: CONST.REPORT.ACTIONS.TYPE.SUBMITTED, created: '', reportActionID: '2'},
-                {actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT, created: '', reportActionID: '3'},
-                {actionName: CONST.REPORT.ACTIONS.TYPE.FORWARDED, created: '', reportActionID: '4'},
+                {
+                    actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
+                    created: '',
+                    reportActionID: '1',
+                },
+                {
+                    actionName: CONST.REPORT.ACTIONS.TYPE.SUBMITTED,
+                    created: '',
+                    reportActionID: '2',
+                },
+                {
+                    actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
+                    created: '',
+                    reportActionID: '3',
+                },
+                {
+                    actionName: CONST.REPORT.ACTIONS.TYPE.FORWARDED,
+                    created: '',
+                    reportActionID: '4',
+                },
             ];
             const actual = ReportActionsUtils.withDEWRoutedActionsArray(reportActions);
 
@@ -5375,19 +5845,33 @@ describe('ReportActionsUtils', () => {
     describe('withDEWRoutedActionsObject', () => {
         it('should add a DEW routed action for each DEW SUBMITTED and FORWARDED action', () => {
             // Given a report actions collection with DEW SUBMITTED and FORWARDED actions
-            const firstAction = {actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT, created: '', reportActionID: '1'};
+            const firstAction = {
+                actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
+                created: '',
+                reportActionID: '1',
+            };
             const secondAction = {
                 actionName: CONST.REPORT.ACTIONS.TYPE.SUBMITTED,
                 created: '',
                 reportActionID: '2',
-                originalMessage: {workflow: CONST.POLICY.APPROVAL_MODE.DYNAMICEXTERNAL, to: 'example@gmail.com'},
+                originalMessage: {
+                    workflow: CONST.POLICY.APPROVAL_MODE.DYNAMICEXTERNAL,
+                    to: 'example@gmail.com',
+                },
             };
-            const thirdAction = {actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT, created: '', reportActionID: '3'};
+            const thirdAction = {
+                actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
+                created: '',
+                reportActionID: '3',
+            };
             const fourthAction = {
                 actionName: CONST.REPORT.ACTIONS.TYPE.FORWARDED,
                 created: '',
                 reportActionID: '4',
-                originalMessage: {workflow: CONST.POLICY.APPROVAL_MODE.DYNAMICEXTERNAL, to: 'example2@gmail.com'},
+                originalMessage: {
+                    workflow: CONST.POLICY.APPROVAL_MODE.DYNAMICEXTERNAL,
+                    to: 'example2@gmail.com',
+                },
             };
             const reportActions: ReportActions = {
                 [firstAction.reportActionID]: firstAction,
@@ -5423,10 +5907,26 @@ describe('ReportActionsUtils', () => {
 
         it(`should not add a DEW routed action if we don't have DEW SUBMITTED or FORWARDED action`, () => {
             // Given a report actions collection with no DEW SUBMITTED or FORWARDED actions
-            const firstAction = {actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT, created: '', reportActionID: '1'};
-            const secondAction = {actionName: CONST.REPORT.ACTIONS.TYPE.SUBMITTED, created: '', reportActionID: '2'};
-            const thirdAction = {actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT, created: '', reportActionID: '3'};
-            const fourthAction = {actionName: CONST.REPORT.ACTIONS.TYPE.FORWARDED, created: '', reportActionID: '4'};
+            const firstAction = {
+                actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
+                created: '',
+                reportActionID: '1',
+            };
+            const secondAction = {
+                actionName: CONST.REPORT.ACTIONS.TYPE.SUBMITTED,
+                created: '',
+                reportActionID: '2',
+            };
+            const thirdAction = {
+                actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
+                created: '',
+                reportActionID: '3',
+            };
+            const fourthAction = {
+                actionName: CONST.REPORT.ACTIONS.TYPE.FORWARDED,
+                created: '',
+                reportActionID: '4',
+            };
             const reportActions: ReportActions = {
                 [firstAction.reportActionID]: firstAction,
                 [secondAction.reportActionID]: secondAction,
@@ -5651,16 +6151,33 @@ describe('ReportActionsUtils', () => {
     });
 
     describe('getOverLimitForwardsToUpdateMessage', () => {
-        const member = {email: 'member@example.com', name: 'Member', accountID: 100};
-        const approver = {email: 'approver@example.com', name: 'Approver', accountID: 200};
-        const previousApprover = {email: 'oldapprover@example.com', name: 'Old Approver', accountID: 300};
+        const member = {
+            email: 'member@example.com',
+            name: 'Member',
+            accountID: 100,
+        };
+        const approver = {
+            email: 'approver@example.com',
+            name: 'Approver',
+            accountID: 200,
+        };
+        const previousApprover = {
+            email: 'oldapprover@example.com',
+            name: 'Old Approver',
+            accountID: 300,
+        };
 
         it('should return set message when overLimitForwardsTo is set for the first time', () => {
             const action = {
                 actionName: CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_OVER_LIMIT_FORWARDS_TO,
                 reportActionID: '1',
                 created: '',
-                originalMessage: {member, overLimitForwardsTo: approver, limit: 10000, currency: 'USD'},
+                originalMessage: {
+                    member,
+                    overLimitForwardsTo: approver,
+                    limit: 10000,
+                    currency: 'USD',
+                },
             } as ReportAction;
             const result = getOverLimitForwardsToUpdateMessage(translateLocal, action, convertToDisplayString);
             expect(result).toBe('set the approval workflow for member@example.com to forward reports over $100.00 to approver@example.com');
@@ -5671,7 +6188,14 @@ describe('ReportActionsUtils', () => {
                 actionName: CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_OVER_LIMIT_FORWARDS_TO,
                 reportActionID: '1',
                 created: '',
-                originalMessage: {member, overLimitForwardsTo: approver, previousOverLimitForwardsTo: previousApprover, limit: 10000, previousLimit: 10000, currency: 'USD'},
+                originalMessage: {
+                    member,
+                    overLimitForwardsTo: approver,
+                    previousOverLimitForwardsTo: previousApprover,
+                    limit: 10000,
+                    previousLimit: 10000,
+                    currency: 'USD',
+                },
             } as ReportAction;
             const result = getOverLimitForwardsToUpdateMessage(translateLocal, action, convertToDisplayString);
             expect(result).toBe(
@@ -5684,7 +6208,14 @@ describe('ReportActionsUtils', () => {
                 actionName: CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_OVER_LIMIT_FORWARDS_TO,
                 reportActionID: '1',
                 created: '',
-                originalMessage: {member, overLimitForwardsTo: approver, previousOverLimitForwardsTo: previousApprover, limit: 20000, previousLimit: 10000, currency: 'USD'},
+                originalMessage: {
+                    member,
+                    overLimitForwardsTo: approver,
+                    previousOverLimitForwardsTo: previousApprover,
+                    limit: 20000,
+                    previousLimit: 10000,
+                    currency: 'USD',
+                },
             } as ReportAction;
             const result = getOverLimitForwardsToUpdateMessage(translateLocal, action, convertToDisplayString);
             expect(result).toBe(
@@ -5697,7 +6228,12 @@ describe('ReportActionsUtils', () => {
                 actionName: CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_OVER_LIMIT_FORWARDS_TO,
                 reportActionID: '1',
                 created: '',
-                originalMessage: {member, previousOverLimitForwardsTo: previousApprover, previousLimit: 10000, currency: 'USD'},
+                originalMessage: {
+                    member,
+                    previousOverLimitForwardsTo: previousApprover,
+                    previousLimit: 10000,
+                    currency: 'USD',
+                },
             } as ReportAction;
             const result = getOverLimitForwardsToUpdateMessage(translateLocal, action, convertToDisplayString);
             expect(result).toBe('changed the approval workflow for member@example.com to stop forwarding reports over $100.00 (previously forwarded to oldapprover@example.com)');
@@ -5708,7 +6244,13 @@ describe('ReportActionsUtils', () => {
                 actionName: CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_OVER_LIMIT_FORWARDS_TO,
                 reportActionID: '1',
                 created: '',
-                originalMessage: {member, overLimitForwardsTo: approver, limit: 20000, previousLimit: 10000, currency: 'USD'},
+                originalMessage: {
+                    member,
+                    overLimitForwardsTo: approver,
+                    limit: 20000,
+                    previousLimit: 10000,
+                    currency: 'USD',
+                },
             } as ReportAction;
             const translate: LocalizedTranslate = jest.fn().mockReturnValue('translated');
 
@@ -5731,7 +6273,11 @@ describe('ReportActionsUtils', () => {
                 reportActionID: '1',
                 created: '',
                 originalMessage: {
-                    member: {email: 'member@example.com', name: 'Member', accountID: 100},
+                    member: {
+                        email: 'member@example.com',
+                        name: 'Member',
+                        accountID: 100,
+                    },
                     limit: 20000,
                     previousLimit: 10000,
                     currency: 'USD',
@@ -5748,7 +6294,11 @@ describe('ReportActionsUtils', () => {
                 created: '',
                 message: [{type: 'COMMENT', text: 'fallback text'}],
                 originalMessage: {
-                    member: {email: 'member@example.com', name: 'Member', accountID: 100},
+                    member: {
+                        email: 'member@example.com',
+                        name: 'Member',
+                        accountID: 100,
+                    },
                     currency: 'USD',
                 },
             } as ReportAction;
@@ -5881,13 +6431,69 @@ describe('ReportActionsUtils', () => {
             expect(result).toBe('set the monthly report submission date to "Last Friday"');
         });
 
+        it('should display the second semi-monthly date update instead of the server message', () => {
+            // Given a change to the second semi-monthly date
+            const action = {
+                actionName: CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_FIELD,
+                reportActionID: '1',
+                created: '',
+                message: [
+                    {
+                        type: 'COMMENT',
+                        text: 'updated the second semi-monthly report submission date from "the last day of the month" to "12th"',
+                    },
+                ],
+                originalMessage: {
+                    updatedField: CONST.POLICY.COLLECTION_KEYS.AUTOREPORTING_OFFSET_SECOND_SEMI_MONTHLY,
+                    oldValue: CONST.POLICY.AUTO_REPORTING_OFFSET.LAST_DAY_OF_MONTH,
+                    newValue: 12,
+                },
+            } as ReportAction;
+
+            // When building the admin log message
+            const result = getWorkspaceUpdateFieldMessage(translateLocal, action);
+
+            // Then App wording is used and both dates are formatted
+            expect(result).toBe('updated the second semi-monthly report submission date to "12th" (previously "Last day of the month")');
+        });
+
+        it('should use set wording when the second semi-monthly offset is set for the first time', () => {
+            // Given a newly configured second semi-monthly date
+            const action = {
+                actionName: CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_FIELD,
+                reportActionID: '1',
+                created: '',
+                message: [
+                    {
+                        type: 'COMMENT',
+                        text: 'set autoReportingOffsetSecondSemiMonthly to "lastDayOfMonth"',
+                    },
+                ],
+                originalMessage: {
+                    updatedField: CONST.POLICY.COLLECTION_KEYS.AUTOREPORTING_OFFSET_SECOND_SEMI_MONTHLY,
+                    newValue: CONST.POLICY.AUTO_REPORTING_OFFSET.LAST_DAY_OF_MONTH,
+                },
+            } as ReportAction;
+
+            // When building the admin log message
+            const result = getWorkspaceUpdateFieldMessage(translateLocal, action);
+
+            // Then App set wording is used instead of server fallback
+            expect(result).toBe('set the second semi-monthly report submission date to "Last day of the month"');
+        });
+
         it('should return the App message when the workspace timezone changes', () => {
             // Given a timezone update whose server text would otherwise be shown as is
             const action = {
                 actionName: CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_FIELD,
                 reportActionID: '1',
                 created: '',
-                message: [{type: 'COMMENT', text: 'updated timeZone from "America/New_York" to "Asia/Kolkata"'}],
+                message: [
+                    {
+                        type: 'COMMENT',
+                        text: 'updated timeZone from "America/New_York" to "Asia/Kolkata"',
+                    },
+                ],
                 originalMessage: {
                     updatedField: CONST.POLICY.COLLECTION_KEYS.TIME_ZONE,
                     oldValue: 'America/New_York',
@@ -6277,7 +6883,13 @@ describe('ReportActionsUtils', () => {
                 reportActionID: '1',
                 created: '',
                 originalMessage,
-                message: [{type: CONST.REPORT.MESSAGE.TYPE.COMMENT, text: 'fallback message', html: 'fallback message'}],
+                message: [
+                    {
+                        type: CONST.REPORT.MESSAGE.TYPE.COMMENT,
+                        text: 'fallback message',
+                        html: 'fallback message',
+                    },
+                ],
             }) as ReportAction;
 
         it('falls back to the report action text for another action type', () => {
@@ -6293,7 +6905,11 @@ describe('ReportActionsUtils', () => {
         });
 
         it('uses the member name when available', () => {
-            const action = buildAction({name: 'Member One', newValue: true, oldValue: false});
+            const action = buildAction({
+                name: 'Member One',
+                newValue: true,
+                oldValue: false,
+            });
 
             expect(getUpdatedMemberWorkArrangementMessage(translateLocal, action)).toBe(
                 translateLocal('workspaceActions.updatedMemberWorkArrangement', {
@@ -6330,8 +6946,20 @@ describe('ReportActionsUtils', () => {
     });
 
     describe('office location change logs', () => {
-        const headquartersAddress: CompanyAddress = {addressStreet: '88 Kearny St', city: 'San Francisco', state: 'CA', zipCode: '94108', country: 'US'};
-        const newJerseyAddress: CompanyAddress = {addressStreet: '900 Asbury Ave\nSuite 2', city: 'Ocean City', state: 'NJ', zipCode: '08226', country: 'US'};
+        const headquartersAddress: CompanyAddress = {
+            addressStreet: '88 Kearny St',
+            city: 'San Francisco',
+            state: 'CA',
+            zipCode: '94108',
+            country: 'US',
+        };
+        const newJerseyAddress: CompanyAddress = {
+            addressStreet: '900 Asbury Ave\nSuite 2',
+            city: 'Ocean City',
+            state: 'NJ',
+            zipCode: '08226',
+            country: 'US',
+        };
 
         it('names the added office and its address', () => {
             // Given an office added to the workspace
@@ -6339,7 +6967,12 @@ describe('ReportActionsUtils', () => {
                 actionName: CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.ADD_OFFICE_LOCATION,
                 reportActionID: '1',
                 created: '',
-                originalMessage: {officeID: 'OFFICE1', name: 'Headquarters', address: headquartersAddress, isDefault: true},
+                originalMessage: {
+                    officeID: 'OFFICE1',
+                    name: 'Headquarters',
+                    address: headquartersAddress,
+                    isDefault: true,
+                },
             };
 
             // When the change log is rendered
@@ -6348,16 +6981,44 @@ describe('ReportActionsUtils', () => {
         });
 
         it.each([
-            ['a rename', {updatedField: CONST.POLICY.OFFICE_LOCATION_FIELD.NAME, name: 'HQ', newValue: 'HQ', oldValue: 'Headquarters'}, 'renamed the office location "Headquarters" to "HQ"'],
+            [
+                'a rename',
+                {
+                    updatedField: CONST.POLICY.OFFICE_LOCATION_FIELD.NAME,
+                    name: 'HQ',
+                    newValue: 'HQ',
+                    oldValue: 'Headquarters',
+                },
+                'renamed the office location "Headquarters" to "HQ"',
+            ],
             [
                 'an address change',
-                {updatedField: CONST.POLICY.OFFICE_LOCATION_FIELD.ADDRESS, name: 'HQ', newAddress: newJerseyAddress, oldAddress: headquartersAddress},
+                {
+                    updatedField: CONST.POLICY.OFFICE_LOCATION_FIELD.ADDRESS,
+                    name: 'HQ',
+                    newAddress: newJerseyAddress,
+                    oldAddress: headquartersAddress,
+                },
                 'changed the address of the office location "HQ" to "900 Asbury Ave, Suite 2, Ocean City, NJ 08226" (previously "88 Kearny St, San Francisco, CA 94108")',
             ],
-            ['a new primary office', {updatedField: CONST.POLICY.OFFICE_LOCATION_FIELD.IS_DEFAULT, name: 'HQ', newValue: true, oldValue: false}, 'set the office location "HQ" as primary'],
+            [
+                'a new primary office',
+                {
+                    updatedField: CONST.POLICY.OFFICE_LOCATION_FIELD.IS_DEFAULT,
+                    name: 'HQ',
+                    newValue: true,
+                    oldValue: false,
+                },
+                'set the office location "HQ" as primary',
+            ],
             [
                 'the company address becoming primary',
-                {updatedField: CONST.POLICY.OFFICE_LOCATION_FIELD.IS_DEFAULT, name: 'HQ', newValue: false, oldValue: true},
+                {
+                    updatedField: CONST.POLICY.OFFICE_LOCATION_FIELD.IS_DEFAULT,
+                    name: 'HQ',
+                    newValue: false,
+                    oldValue: true,
+                },
                 'set the company address as primary',
             ],
         ])('describes %s', (_description, originalMessage, expected) => {
@@ -6391,22 +7052,49 @@ describe('ReportActionsUtils', () => {
         it.each([
             [
                 'an office assigned to a member who followed the primary office',
-                {name: 'Bob Smith', email: 'bob@smith.com', officeID: 'OFFICE2', officeName: 'New Jersey Office', oldOfficeID: '', oldOfficeName: ''},
+                {
+                    name: 'Bob Smith',
+                    email: 'bob@smith.com',
+                    officeID: 'OFFICE2',
+                    officeName: 'New Jersey Office',
+                    oldOfficeID: '',
+                    oldOfficeName: '',
+                },
                 `changed Bob Smith's office location to "New Jersey Office" (previously the primary office)`,
             ],
             [
                 'a member moved from the company address to an office',
-                {name: 'Bob Smith', email: 'bob@smith.com', officeID: 'OFFICE1', officeName: 'Headquarters', oldOfficeID: CONST.POLICY.COMPANY_ADDRESS_OFFICE_ID, oldOfficeName: ''},
+                {
+                    name: 'Bob Smith',
+                    email: 'bob@smith.com',
+                    officeID: 'OFFICE1',
+                    officeName: 'Headquarters',
+                    oldOfficeID: CONST.POLICY.COMPANY_ADDRESS_OFFICE_ID,
+                    oldOfficeName: '',
+                },
                 `changed Bob Smith's office location to "Headquarters" (previously the company address)`,
             ],
             [
                 'a cleared assignment',
-                {name: 'Bob Smith', email: 'bob@smith.com', officeID: '', officeName: '', oldOfficeID: 'OFFICE1', oldOfficeName: 'Headquarters'},
+                {
+                    name: 'Bob Smith',
+                    email: 'bob@smith.com',
+                    officeID: '',
+                    officeName: '',
+                    oldOfficeID: 'OFFICE1',
+                    oldOfficeName: 'Headquarters',
+                },
                 `changed Bob Smith's office location to the primary office (previously "Headquarters")`,
             ],
             [
                 'a member without a name moved off an office that was removed since',
-                {email: 'bob@smith.com', officeID: CONST.POLICY.COMPANY_ADDRESS_OFFICE_ID, officeName: '', oldOfficeID: 'OFFICE9', oldOfficeName: ''},
+                {
+                    email: 'bob@smith.com',
+                    officeID: CONST.POLICY.COMPANY_ADDRESS_OFFICE_ID,
+                    officeName: '',
+                    oldOfficeID: 'OFFICE9',
+                    oldOfficeName: '',
+                },
                 `changed bob@smith.com's office location to the company address (previously the primary office)`,
             ],
         ])('describes %s', (_description, originalMessage, expected) => {
@@ -6538,7 +7226,9 @@ describe('ReportActionsUtils', () => {
                 forceReimbursable: CONST.COMPANY_CARDS.FEED_REIMBURSABLE.FORCE_YES,
             };
             // Server data can contain unknown rules despite the static type, so exercise the fallback with an unknown previous rule
-            Object.assign(originalMessage, {previousForceReimbursable: 'unexpected_value'});
+            Object.assign(originalMessage, {
+                previousForceReimbursable: 'unexpected_value',
+            });
             const action = {
                 actionName: CONST.REPORT.ACTIONS.TYPE.POLICY_CHANGE_LOG.UPDATE_CARD_FEED_REIMBURSABLE,
                 reportActionID: '1',
@@ -7419,7 +8109,10 @@ describe('ReportActionsUtils', () => {
                 actorAccountID: 9999,
             };
             const iouReport: Report = {...createRandomReport(0, undefined)};
-            const report: Report = {...createRandomReport(3, undefined), reportID: 'harvest-report-shouldUseRealActor'};
+            const report: Report = {
+                ...createRandomReport(3, undefined),
+                reportID: 'harvest-report-shouldUseRealActor',
+            };
 
             await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT_NAME_VALUE_PAIRS}${iouReport.reportID}`, {
                 origin: 'harvest',
@@ -7438,7 +8131,11 @@ describe('ReportActionsUtils', () => {
             [CONST.REPORT.TYPE.INVOICE, true, CONST.REPORT.ACTIONS.TYPE.CREATED, undefined, CONST.ACCOUNT_ID.CONCIERGE],
         ] as const)('credits the bill creator for %s %s action %s with processor %s', (type, isInvoiceLinkedToBill, actionName, processorAccountID, expectedAccountID) => {
             // Given bill intake saved the action with the receiver's or vendor's token.
-            const reportAction: ReportAction = {...createRandomReportAction(0), actionName, actorAccountID: 9999};
+            const reportAction: ReportAction = {
+                ...createRandomReportAction(0),
+                actionName,
+                actorAccountID: 9999,
+            };
             const iouReport: Report = {...createRandomReport(0, undefined), type};
 
             // When the history resolves the actor with the creation processor, which is missing for emailed invoices.
@@ -7450,8 +8147,15 @@ describe('ReportActionsUtils', () => {
 
         it('keeps the stored actor on an invoice that is not linked to a bill', () => {
             // Given an ordinary invoice submission, which bill intake did not create.
-            const reportAction: ReportAction = {...createRandomReportAction(0), actionName: CONST.REPORT.ACTIONS.TYPE.SUBMITTED, actorAccountID: 9999};
-            const iouReport: Report = {...createRandomReport(0, undefined), type: CONST.REPORT.TYPE.INVOICE};
+            const reportAction: ReportAction = {
+                ...createRandomReportAction(0),
+                actionName: CONST.REPORT.ACTIONS.TYPE.SUBMITTED,
+                actorAccountID: 9999,
+            };
+            const iouReport: Report = {
+                ...createRandomReport(0, undefined),
+                type: CONST.REPORT.TYPE.INVOICE,
+            };
 
             // When the history resolves the actor without a linked bill.
             const actorAccountID = getReportActionActorAccountID(reportAction, iouReport, undefined, undefined, false, {isInvoiceLinkedToBill: false, processorAccountID: 456});
@@ -7814,7 +8518,13 @@ describe('ReportActionsUtils', () => {
             const result = ReportActionsUtils.getReimbursedMessage(translateLocal, undefined, action, 2, undefined, undefined, convertToDisplayString, 2);
 
             // Then the message reports the credited amount instead of the report total and names both accounts
-            expect(result).toBe(translateLocal('iou.reimbursedCrossBorder', {amount: '$80.50', debitBankAccount: '9999', creditBankAccount: '5678'}));
+            expect(result).toBe(
+                translateLocal('iou.reimbursedCrossBorder', {
+                    amount: '$80.50',
+                    debitBankAccount: '9999',
+                    creditBankAccount: '5678',
+                }),
+            );
         });
 
         it('uses the standard wording when a credited amount arrives without its currency', () => {
@@ -8116,44 +8826,83 @@ describe('ReportActionsUtils', () => {
             }) as ReportAction;
 
         it('should return true when a has a later timestamp than b', () => {
-            const a = makeAction({created: '2024-01-02 00:00:00.000', reportActionID: '1'});
-            const b = makeAction({created: '2024-01-01 00:00:00.000', reportActionID: '2'});
+            const a = makeAction({
+                created: '2024-01-02 00:00:00.000',
+                reportActionID: '1',
+            });
+            const b = makeAction({
+                created: '2024-01-01 00:00:00.000',
+                reportActionID: '2',
+            });
             expect(isNewerReportAction(a, b)).toBeTruthy();
         });
 
         it('should return false when a has an earlier timestamp than b', () => {
-            const a = makeAction({created: '2024-01-01 00:00:00.000', reportActionID: '1'});
-            const b = makeAction({created: '2024-01-02 00:00:00.000', reportActionID: '2'});
+            const a = makeAction({
+                created: '2024-01-01 00:00:00.000',
+                reportActionID: '1',
+            });
+            const b = makeAction({
+                created: '2024-01-02 00:00:00.000',
+                reportActionID: '2',
+            });
             expect(isNewerReportAction(a, b)).toBeFalsy();
         });
 
         it('should treat CREATED action as always oldest', () => {
-            const created = makeAction({actionName: CONST.REPORT.ACTIONS.TYPE.CREATED, created: '2024-12-31 00:00:00.000', reportActionID: '1'});
-            const comment = makeAction({created: '2024-01-01 00:00:00.000', reportActionID: '2'});
+            const created = makeAction({
+                actionName: CONST.REPORT.ACTIONS.TYPE.CREATED,
+                created: '2024-12-31 00:00:00.000',
+                reportActionID: '1',
+            });
+            const comment = makeAction({
+                created: '2024-01-01 00:00:00.000',
+                reportActionID: '2',
+            });
 
             expect(isNewerReportAction(created, comment)).toBeFalsy();
             expect(isNewerReportAction(comment, created)).toBeTruthy();
         });
 
         it('should treat undefined created as oldest', () => {
-            const withUndefined = makeAction({created: undefined, reportActionID: '1'});
-            const withDate = makeAction({created: '2024-01-01 00:00:00.000', reportActionID: '2'});
+            const withUndefined = makeAction({
+                created: undefined,
+                reportActionID: '1',
+            });
+            const withDate = makeAction({
+                created: '2024-01-01 00:00:00.000',
+                reportActionID: '2',
+            });
 
             expect(isNewerReportAction(withUndefined, withDate)).toBeFalsy();
             expect(isNewerReportAction(withDate, withUndefined)).toBeTruthy();
         });
 
         it('should prefer REPORT_PREVIEW over other actions when timestamps match', () => {
-            const preview = makeAction({actionName: CONST.REPORT.ACTIONS.TYPE.REPORT_PREVIEW, created: '2024-01-01 00:00:00.000', reportActionID: '1'});
-            const comment = makeAction({actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT, created: '2024-01-01 00:00:00.000', reportActionID: '2'});
+            const preview = makeAction({
+                actionName: CONST.REPORT.ACTIONS.TYPE.REPORT_PREVIEW,
+                created: '2024-01-01 00:00:00.000',
+                reportActionID: '1',
+            });
+            const comment = makeAction({
+                actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
+                created: '2024-01-01 00:00:00.000',
+                reportActionID: '2',
+            });
 
             expect(isNewerReportAction(preview, comment)).toBeTruthy();
             expect(isNewerReportAction(comment, preview)).toBeFalsy();
         });
 
         it('should fall back to reportActionID comparison when timestamps and action types match', () => {
-            const higher = makeAction({created: '2024-01-01 00:00:00.000', reportActionID: '200'});
-            const lower = makeAction({created: '2024-01-01 00:00:00.000', reportActionID: '100'});
+            const higher = makeAction({
+                created: '2024-01-01 00:00:00.000',
+                reportActionID: '200',
+            });
+            const lower = makeAction({
+                created: '2024-01-01 00:00:00.000',
+                reportActionID: '100',
+            });
 
             expect(isNewerReportAction(higher, lower)).toBeTruthy();
             expect(isNewerReportAction(lower, higher)).toBeFalsy();
@@ -8346,19 +9095,35 @@ describe('ReportActionsUtils', () => {
 
         it('returns true when same actor and within 5 minutes', () => {
             const actions = [
-                getFakeReportAction(accountID, {actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT}),
-                getFakeReportAction(accountID, {actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT}),
+                getFakeReportAction(accountID, {
+                    actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
+                }),
+                getFakeReportAction(accountID, {
+                    actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
+                }),
             ];
             expect(isConsecutiveActionMadeByPreviousActor(actions, 0, false)).toBe(true);
         });
 
         it('skips pending-delete actions when online', () => {
-            const actions = [getFakeReportAction(accountID), getFakeReportAction(accountID, {pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE}), getFakeReportAction(accountID)];
+            const actions = [
+                getFakeReportAction(accountID),
+                getFakeReportAction(accountID, {
+                    pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE,
+                }),
+                getFakeReportAction(accountID),
+            ];
             expect(isConsecutiveActionMadeByPreviousActor(actions, 0, false)).toBe(true);
         });
 
         it('does not skip pending-delete actions when offline', () => {
-            const actions = [getFakeReportAction(accountID), getFakeReportAction(2, {pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE}), getFakeReportAction(accountID)];
+            const actions = [
+                getFakeReportAction(accountID),
+                getFakeReportAction(2, {
+                    pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE,
+                }),
+                getFakeReportAction(accountID),
+            ];
             expect(isConsecutiveActionMadeByPreviousActor(actions, 0, true)).toBe(false);
         });
     });
@@ -8377,19 +9142,35 @@ describe('ReportActionsUtils', () => {
 
         it('returns true when same actor and within 5 minutes', () => {
             const actions = [
-                getFakeReportAction(accountID, {actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT}),
-                getFakeReportAction(accountID, {actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT}),
+                getFakeReportAction(accountID, {
+                    actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
+                }),
+                getFakeReportAction(accountID, {
+                    actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
+                }),
             ];
             expect(hasNextActionMadeBySameActor(actions, 1, false)).toBe(true);
         });
 
         it('skips pending-delete actions when online', () => {
-            const actions = [getFakeReportAction(accountID), getFakeReportAction(accountID, {pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE}), getFakeReportAction(accountID)];
+            const actions = [
+                getFakeReportAction(accountID),
+                getFakeReportAction(accountID, {
+                    pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE,
+                }),
+                getFakeReportAction(accountID),
+            ];
             expect(hasNextActionMadeBySameActor(actions, 2, false)).toBe(true);
         });
 
         it('does not skip pending-delete actions when offline', () => {
-            const actions = [getFakeReportAction(accountID), getFakeReportAction(2, {pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE}), getFakeReportAction(accountID)];
+            const actions = [
+                getFakeReportAction(accountID),
+                getFakeReportAction(2, {
+                    pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE,
+                }),
+                getFakeReportAction(accountID),
+            ];
             expect(hasNextActionMadeBySameActor(actions, 2, true)).toBe(false);
         });
     });
@@ -8399,7 +9180,16 @@ describe('ReportActionsUtils', () => {
 
         function makeChronosAction(text: string, overrides: Parameters<typeof getFakeReportAction>[1] = {}) {
             return getFakeReportAction(accountID, {
-                message: [{html: text, isDeletedParentAction: false, isEdited: false, text, type: 'TEXT', whisperedTo: []}],
+                message: [
+                    {
+                        html: text,
+                        isDeletedParentAction: false,
+                        isEdited: false,
+                        text,
+                        type: 'TEXT',
+                        whisperedTo: [],
+                    },
+                ],
                 ...overrides,
             });
         }
@@ -8430,17 +9220,35 @@ describe('ReportActionsUtils', () => {
         });
 
         it('skips pending-delete previous action when online', () => {
-            const actions = [makeChronosAction('started'), makeChronosAction('stopped', {pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE}), makeChronosAction('started')];
+            const actions = [
+                makeChronosAction('started'),
+                makeChronosAction('stopped', {
+                    pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE,
+                }),
+                makeChronosAction('started'),
+            ];
             expect(isConsecutiveChronosAutomaticTimerAction(actions, 0, true, false)).toBe(true);
         });
 
         it('does not skip pending-delete previous action when offline', () => {
-            const actions = [makeChronosAction('hello'), makeChronosAction('stopped', {pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE}), makeChronosAction('started')];
+            const actions = [
+                makeChronosAction('hello'),
+                makeChronosAction('stopped', {
+                    pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE,
+                }),
+                makeChronosAction('started'),
+            ];
             expect(isConsecutiveChronosAutomaticTimerAction(actions, 0, true, true)).toBe(false);
         });
 
         it('includes pending-delete timer action as previous when offline', () => {
-            const actions = [makeChronosAction('started'), makeChronosAction('stopped', {pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE}), makeChronosAction('started')];
+            const actions = [
+                makeChronosAction('started'),
+                makeChronosAction('stopped', {
+                    pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE,
+                }),
+                makeChronosAction('started'),
+            ];
             expect(isConsecutiveChronosAutomaticTimerAction(actions, 0, true, true)).toBe(true);
         });
     });
@@ -8487,12 +9295,16 @@ describe('ReportActionsUtils', () => {
         });
 
         it('returns true when online and reportAction has pendingAction DELETE', () => {
-            const reportAction = getFakeReportAction(1, {pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE});
+            const reportAction = getFakeReportAction(1, {
+                pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE,
+            });
             expect(shouldHideNewMarker(reportAction, false)).toBe(true);
         });
 
         it('returns false when offline and reportAction has pendingAction DELETE', () => {
-            const reportAction = getFakeReportAction(1, {pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE});
+            const reportAction = getFakeReportAction(1, {
+                pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE,
+            });
             expect(shouldHideNewMarker(reportAction, true)).toBe(false);
         });
 
@@ -8541,7 +9353,9 @@ describe('ReportActionsUtils', () => {
         });
 
         it('returns false when online and message has pendingAction DELETE (shouldHideNewMarker = true)', () => {
-            const message = makeAction({pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE});
+            const message = makeAction({
+                pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE,
+            });
             expect(
                 shouldDisplayNewMarkerOnReportAction({
                     ...baseParams,
@@ -8552,7 +9366,9 @@ describe('ReportActionsUtils', () => {
         });
 
         it('returns true when offline and message has pendingAction DELETE (shouldHideNewMarker = false)', () => {
-            const message = makeAction({pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE});
+            const message = makeAction({
+                pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE,
+            });
             expect(
                 shouldDisplayNewMarkerOnReportAction({
                     ...baseParams,
@@ -8587,7 +9403,10 @@ describe('ReportActionsUtils', () => {
         });
 
         it('returns false when message is from current user and is new', () => {
-            const message = makeAction({actorAccountID: currentUserAccountID, reportActionID: 'new-action-id'});
+            const message = makeAction({
+                actorAccountID: currentUserAccountID,
+                reportActionID: 'new-action-id',
+            });
             expect(
                 shouldDisplayNewMarkerOnReportAction({
                     ...baseParams,
@@ -8599,7 +9418,11 @@ describe('ReportActionsUtils', () => {
         });
 
         it('returns false when message is from current user and was previously optimistic (now confirmed)', () => {
-            const message = makeAction({actorAccountID: currentUserAccountID, reportActionID: 'confirmed-action-id', pendingAction: null});
+            const message = makeAction({
+                actorAccountID: currentUserAccountID,
+                reportActionID: 'confirmed-action-id',
+                pendingAction: null,
+            });
             const prevSortedVisibleReportActionsObjects = {
                 [message.reportActionID]: makeAction({
                     actorAccountID: currentUserAccountID,
@@ -8620,9 +9443,15 @@ describe('ReportActionsUtils', () => {
         it('returns false for a self-authored already-present action on a cold open when no marker exists and it was not explicitly marked unread (Expensify/App#91940 guard)', () => {
             // A persisted self-authored action (e.g. a reimbursable toggle) that reads as unread must not anchor
             // the marker on a cold open. An explicit mark-as-unread is handled separately, by the tests below.
-            const message = makeAction({actorAccountID: currentUserAccountID, reportActionID: 'existing-action-id'});
+            const message = makeAction({
+                actorAccountID: currentUserAccountID,
+                reportActionID: 'existing-action-id',
+            });
             const prevSortedVisibleReportActionsObjects = {
-                [message.reportActionID]: makeAction({actorAccountID: currentUserAccountID, reportActionID: 'existing-action-id'}),
+                [message.reportActionID]: makeAction({
+                    actorAccountID: currentUserAccountID,
+                    reportActionID: 'existing-action-id',
+                }),
             };
             expect(
                 shouldDisplayNewMarkerOnReportAction({
@@ -8636,9 +9465,15 @@ describe('ReportActionsUtils', () => {
         });
 
         it('returns true when message is from current user, already present, and marker is being relocated after deletion', () => {
-            const message = makeAction({actorAccountID: currentUserAccountID, reportActionID: 'existing-action-id'});
+            const message = makeAction({
+                actorAccountID: currentUserAccountID,
+                reportActionID: 'existing-action-id',
+            });
             const prevSortedVisibleReportActionsObjects = {
-                [message.reportActionID]: makeAction({actorAccountID: currentUserAccountID, reportActionID: 'existing-action-id'}),
+                [message.reportActionID]: makeAction({
+                    actorAccountID: currentUserAccountID,
+                    reportActionID: 'existing-action-id',
+                }),
             };
             expect(
                 shouldDisplayNewMarkerOnReportAction({
@@ -8654,11 +9489,20 @@ describe('ReportActionsUtils', () => {
         it('does not move the marker from one self-authored action to a different self-authored action while the previous anchor is still present', () => {
             // The previous anchor is still present, so `isDifferentUnread` stops this action stealing the marker
             // off it (the Expensify/App#91940 hop) even though it reads as unread.
-            const message = makeAction({actorAccountID: currentUserAccountID, reportActionID: 'self-action-b'});
-            const prevMarkedAction = makeAction({actorAccountID: currentUserAccountID, reportActionID: 'self-action-a'});
+            const message = makeAction({
+                actorAccountID: currentUserAccountID,
+                reportActionID: 'self-action-b',
+            });
+            const prevMarkedAction = makeAction({
+                actorAccountID: currentUserAccountID,
+                reportActionID: 'self-action-a',
+            });
             const prevSortedVisibleReportActionsObjects = {
                 [prevMarkedAction.reportActionID]: prevMarkedAction,
-                [message.reportActionID]: makeAction({actorAccountID: currentUserAccountID, reportActionID: 'self-action-b'}),
+                [message.reportActionID]: makeAction({
+                    actorAccountID: currentUserAccountID,
+                    reportActionID: 'self-action-b',
+                }),
             };
             expect(
                 shouldDisplayNewMarkerOnReportAction({
@@ -8674,11 +9518,20 @@ describe('ReportActionsUtils', () => {
 
         it('moves the marker to another self-authored action once the previous anchor has been deleted', () => {
             // The previous anchor was deleted, so the marker must be free to relocate to the next unread message.
-            const message = makeAction({actorAccountID: currentUserAccountID, reportActionID: 'self-action-b'});
-            const prevMarkedAction = makeAction({actorAccountID: currentUserAccountID, reportActionID: 'self-action-a'});
+            const message = makeAction({
+                actorAccountID: currentUserAccountID,
+                reportActionID: 'self-action-b',
+            });
+            const prevMarkedAction = makeAction({
+                actorAccountID: currentUserAccountID,
+                reportActionID: 'self-action-a',
+            });
             const prevSortedVisibleReportActionsObjects = {
                 [prevMarkedAction.reportActionID]: prevMarkedAction,
-                [message.reportActionID]: makeAction({actorAccountID: currentUserAccountID, reportActionID: 'self-action-b'}),
+                [message.reportActionID]: makeAction({
+                    actorAccountID: currentUserAccountID,
+                    reportActionID: 'self-action-b',
+                }),
             };
             expect(
                 shouldDisplayNewMarkerOnReportAction({
@@ -8694,9 +9547,15 @@ describe('ReportActionsUtils', () => {
 
         it('keeps the marker on the same self-authored action it was previously anchored on', () => {
             // The action being evaluated is the previous anchor, so `isDifferentUnread` is false and it keeps the marker.
-            const message = makeAction({actorAccountID: currentUserAccountID, reportActionID: 'self-action-a'});
+            const message = makeAction({
+                actorAccountID: currentUserAccountID,
+                reportActionID: 'self-action-a',
+            });
             const prevSortedVisibleReportActionsObjects = {
-                [message.reportActionID]: makeAction({actorAccountID: currentUserAccountID, reportActionID: 'self-action-a'}),
+                [message.reportActionID]: makeAction({
+                    actorAccountID: currentUserAccountID,
+                    reportActionID: 'self-action-a',
+                }),
             };
             expect(
                 shouldDisplayNewMarkerOnReportAction({
@@ -8739,7 +9598,9 @@ describe('ReportActionsUtils', () => {
         it('returns true for an already-present unread message from another user regardless of scroll threshold', () => {
             const message = makeAction({reportActionID: 'other-existing-id'});
             const prevSortedVisibleReportActionsObjects = {
-                [message.reportActionID]: makeAction({reportActionID: 'other-existing-id'}),
+                [message.reportActionID]: makeAction({
+                    reportActionID: 'other-existing-id',
+                }),
             };
             expect(
                 shouldDisplayNewMarkerOnReportAction({
@@ -8755,7 +9616,12 @@ describe('ReportActionsUtils', () => {
         it('anchors the marker on the explicitly marked-unread action even after its confirmed created drifts before unreadMarkerTime', () => {
             // The offline→online case: the confirmed `created` lands before unreadMarkerTime, so the timestamp
             // check reads the action as "read" and only the stable id can still anchor the marker.
-            const message = makeAction({actorAccountID: currentUserAccountID, reportActionID: 'marked-action-id', pendingAction: null, created: '2023-01-01 09:00:00.000'});
+            const message = makeAction({
+                actorAccountID: currentUserAccountID,
+                reportActionID: 'marked-action-id',
+                pendingAction: null,
+                created: '2023-01-01 09:00:00.000',
+            });
             const prevSortedVisibleReportActionsObjects = {
                 [message.reportActionID]: makeAction({
                     actorAccountID: currentUserAccountID,
@@ -8777,7 +9643,11 @@ describe('ReportActionsUtils', () => {
         it('does not anchor the marker on a just-sent self-message when no action is marked unread', () => {
             // Same confirmed self-message, but with nothing marked unread the just-sent suppression still applies,
             // keeping the #91443 fix intact.
-            const message = makeAction({actorAccountID: currentUserAccountID, reportActionID: 'confirmed-action-id', pendingAction: null});
+            const message = makeAction({
+                actorAccountID: currentUserAccountID,
+                reportActionID: 'confirmed-action-id',
+                pendingAction: null,
+            });
             const prevSortedVisibleReportActionsObjects = {
                 [message.reportActionID]: makeAction({
                     actorAccountID: currentUserAccountID,
@@ -8799,7 +9669,11 @@ describe('ReportActionsUtils', () => {
         it('keeps the marker on the explicitly marked-unread action even when a newer message is present', () => {
             // The marked action is the oldest unread by construction (lastReadTime = its created - 1ms), so a
             // newer message arriving after the mark must not steal the marker off it.
-            const message = makeAction({actorAccountID: currentUserAccountID, reportActionID: 'marked-action-id', created: '2023-01-01 11:00:00.000'});
+            const message = makeAction({
+                actorAccountID: currentUserAccountID,
+                reportActionID: 'marked-action-id',
+                created: '2023-01-01 11:00:00.000',
+            });
             const nextMessage = makeAction({created: '2023-01-01 11:30:00.000'});
             expect(
                 shouldDisplayNewMarkerOnReportAction({
@@ -8814,7 +9688,11 @@ describe('ReportActionsUtils', () => {
 
         it('returns false for any action that is not the marked one while a manual mark is active (sole anchor)', () => {
             // The marked action is the sole anchor, so even an unread message from another user is suppressed.
-            const message = makeAction({actorAccountID: 99, reportActionID: 'other-action-id', created: '2023-01-01 11:00:00.000'});
+            const message = makeAction({
+                actorAccountID: 99,
+                reportActionID: 'other-action-id',
+                created: '2023-01-01 11:00:00.000',
+            });
             expect(
                 shouldDisplayNewMarkerOnReportAction({
                     ...baseParams,
@@ -8827,7 +9705,11 @@ describe('ReportActionsUtils', () => {
 
         it('returns false for the earliest-received-offline message while a different action is marked unread', () => {
             // The manual mark takes precedence over the earliest-received-offline branch.
-            const message = makeAction({actorAccountID: 99, reportActionID: 'offline-action-id', created: '2023-01-01 11:00:00.000'});
+            const message = makeAction({
+                actorAccountID: 99,
+                reportActionID: 'offline-action-id',
+                created: '2023-01-01 11:00:00.000',
+            });
             expect(
                 shouldDisplayNewMarkerOnReportAction({
                     ...baseParams,
@@ -8863,45 +9745,106 @@ describe('ReportActionsUtils', () => {
         };
 
         it.each([
-            {actionName: CONST.REPORT.ACTIONS.TYPE.EXPORTED_TO_INTEGRATION, originalMessage: {label: CONST.EXPORT_LABELS.NETSUITE, lastModified: '2023-01-01 11:00:00.000'}, expected: null},
             {
                 actionName: CONST.REPORT.ACTIONS.TYPE.EXPORTED_TO_INTEGRATION,
-                originalMessage: {label: CONST.EXPORT_LABELS.QBO, lastModified: '2023-01-01 11:00:00.000'},
+                originalMessage: {
+                    label: CONST.EXPORT_LABELS.NETSUITE,
+                    lastModified: '2023-01-01 11:00:00.000',
+                },
+                expected: null,
+            },
+            {
+                actionName: CONST.REPORT.ACTIONS.TYPE.EXPORTED_TO_INTEGRATION,
+                originalMessage: {
+                    label: CONST.EXPORT_LABELS.QBO,
+                    lastModified: '2023-01-01 11:00:00.000',
+                },
                 expected: 'system-action',
             },
-            {actionName: CONST.REPORT.ACTIONS.TYPE.REIMBURSED, originalMessage: {actionableForAccountIDs: [currentUserAccountID]}, expected: 'system-action'},
-            {actionName: CONST.REPORT.ACTIONS.TYPE.REIMBURSED, originalMessage: {actionableForAccountIDs: [99]}, expected: null},
-            {actionName: CONST.REPORT.ACTIONS.TYPE.REIMBURSED, originalMessage: {}, expected: 'system-action'},
+            {
+                actionName: CONST.REPORT.ACTIONS.TYPE.REIMBURSED,
+                originalMessage: {actionableForAccountIDs: [currentUserAccountID]},
+                expected: 'system-action',
+            },
+            {
+                actionName: CONST.REPORT.ACTIONS.TYPE.REIMBURSED,
+                originalMessage: {actionableForAccountIDs: [99]},
+                expected: null,
+            },
+            {
+                actionName: CONST.REPORT.ACTIONS.TYPE.REIMBURSED,
+                originalMessage: {},
+                expected: 'system-action',
+            },
         ])('limits automatic markers for $actionName with $originalMessage', ({actionName, originalMessage, expected}) => {
             // Given an unread system action, including legacy reimbursements without recipient metadata
-            const action = makeAction({reportActionID: 'system-action', actionName, originalMessage});
+            const action = makeAction({
+                reportActionID: 'system-action',
+                actionName,
+                originalMessage,
+            });
 
             // When scanning online or offline in either list direction
             for (const isOffline of [false, true]) {
                 for (const isReversed of [false, true]) {
                     // Then only NetSuite exports and reimbursements targeted to someone else are suppressed
-                    expect(getUnreadMarkerReportAction({...baseScanParams, visibleReportActions: [action], isOffline, isReversed})).toEqual([expected, expected ? 0 : -1]);
+                    expect(
+                        getUnreadMarkerReportAction({
+                            ...baseScanParams,
+                            visibleReportActions: [action],
+                            isOffline,
+                            isReversed,
+                        }),
+                    ).toEqual([expected, expected ? 0 : -1]);
                 }
             }
         });
 
         it.each([
-            {actionName: CONST.REPORT.ACTIONS.TYPE.EXPORTED_TO_INTEGRATION, originalMessage: {label: CONST.EXPORT_LABELS.NETSUITE, lastModified: '2023-01-01 11:00:00.000'}},
-            {actionName: CONST.REPORT.ACTIONS.TYPE.REIMBURSED, originalMessage: {actionableForAccountIDs: [99]}},
+            {
+                actionName: CONST.REPORT.ACTIONS.TYPE.EXPORTED_TO_INTEGRATION,
+                originalMessage: {
+                    label: CONST.EXPORT_LABELS.NETSUITE,
+                    lastModified: '2023-01-01 11:00:00.000',
+                },
+            },
+            {
+                actionName: CONST.REPORT.ACTIONS.TYPE.REIMBURSED,
+                originalMessage: {actionableForAccountIDs: [99]},
+            },
         ])('skips informational $actionName without hiding a real unread message', ({actionName, originalMessage}) => {
             // Given a real unread comment next to a filtered informational action
-            const comment = makeAction({reportActionID: 'comment', created: '2023-01-01 12:00:00.000'});
-            const informational = makeAction({reportActionID: 'informational', actionName, originalMessage});
-            const read = makeAction({reportActionID: 'read', created: '2023-01-01 09:00:00.000'});
+            const comment = makeAction({
+                reportActionID: 'comment',
+                created: '2023-01-01 12:00:00.000',
+            });
+            const informational = makeAction({
+                reportActionID: 'informational',
+                actionName,
+                originalMessage,
+            });
+            const read = makeAction({
+                reportActionID: 'read',
+                created: '2023-01-01 09:00:00.000',
+            });
 
             // When the informational action falls before or after the comment in either list direction
             for (const informationalIsNewer of [false, true]) {
-                const filtered = {...informational, created: informationalIsNewer ? '2023-01-01 13:00:00.000' : informational.created};
+                const filtered = {
+                    ...informational,
+                    created: informationalIsNewer ? '2023-01-01 13:00:00.000' : informational.created,
+                };
                 const newestFirst = informationalIsNewer ? [filtered, comment, read] : [comment, filtered, read];
                 for (const isReversed of [false, true]) {
                     const actions = isReversed ? [...newestFirst].reverse() : newestFirst;
                     // Then the real comment keeps the divider at its original list index
-                    expect(getUnreadMarkerReportAction({...baseScanParams, visibleReportActions: actions, isReversed})).toEqual(['comment', actions.indexOf(comment)]);
+                    expect(
+                        getUnreadMarkerReportAction({
+                            ...baseScanParams,
+                            visibleReportActions: actions,
+                            isReversed,
+                        }),
+                    ).toEqual(['comment', actions.indexOf(comment)]);
                 }
             }
         });
@@ -8911,15 +9854,21 @@ describe('ReportActionsUtils', () => {
             const action = makeAction({
                 reportActionID: 'manual-export',
                 actionName: CONST.REPORT.ACTIONS.TYPE.EXPORTED_TO_INTEGRATION,
-                originalMessage: {label: CONST.EXPORT_LABELS.NETSUITE, lastModified: '2023-01-01 11:00:00.000'},
+                originalMessage: {
+                    label: CONST.EXPORT_LABELS.NETSUITE,
+                    lastModified: '2023-01-01 11:00:00.000',
+                },
             });
 
             // When scanning with the manual anchor main already stores
             // Then automatic filtering must not change that explicit message-level command
-            expect(getUnreadMarkerReportAction({...baseScanParams, visibleReportActions: [action], manuallyMarkedUnreadReportActionID: action.reportActionID})).toEqual([
-                action.reportActionID,
-                0,
-            ]);
+            expect(
+                getUnreadMarkerReportAction({
+                    ...baseScanParams,
+                    visibleReportActions: [action],
+                    manuallyMarkedUnreadReportActionID: action.reportActionID,
+                }),
+            ).toEqual([action.reportActionID, 0]);
         });
 
         it('short-circuits to [null, -1] for an anonymous user', () => {
@@ -8944,7 +9893,13 @@ describe('ReportActionsUtils', () => {
         });
 
         it('returns the [reportActionID, index] of the first qualifying unread action in a forward scan', () => {
-            const visibleReportActions = [makeAction({reportActionID: 'newest'}), makeAction({reportActionID: 'older', created: '2023-01-01 09:00:00.000'})];
+            const visibleReportActions = [
+                makeAction({reportActionID: 'newest'}),
+                makeAction({
+                    reportActionID: 'older',
+                    created: '2023-01-01 09:00:00.000',
+                }),
+            ];
             expect(
                 getUnreadMarkerReportAction({
                     ...baseScanParams,
@@ -8975,7 +9930,13 @@ describe('ReportActionsUtils', () => {
         });
 
         it('scans from high index to low when isReversed is true', () => {
-            const visibleReportActions = [makeAction({reportActionID: 'read-older', created: '2023-01-01 09:00:00.000'}), makeAction({reportActionID: 'unread-newer'})];
+            const visibleReportActions = [
+                makeAction({
+                    reportActionID: 'read-older',
+                    created: '2023-01-01 09:00:00.000',
+                }),
+                makeAction({reportActionID: 'unread-newer'}),
+            ];
             expect(
                 getUnreadMarkerReportAction({
                     ...baseScanParams,
@@ -8987,7 +9948,13 @@ describe('ReportActionsUtils', () => {
 
         it.each([null, 'older-unread'])('keeps older unread actions before the offline boundary with manual anchor %s', (manuallyMarkedUnreadReportActionID) => {
             // Given an older unread action before the remembered offline row in an oldest-first list
-            const visibleReportActions = [makeAction({reportActionID: 'older-unread'}), makeAction({reportActionID: 'offline-newer', created: '2023-01-01 12:00:00.000'})];
+            const visibleReportActions = [
+                makeAction({reportActionID: 'older-unread'}),
+                makeAction({
+                    reportActionID: 'offline-newer',
+                    created: '2023-01-01 12:00:00.000',
+                }),
+            ];
 
             // When either the timestamp or an explicit manual anchor selects that older action
             expect(
@@ -9003,7 +9970,13 @@ describe('ReportActionsUtils', () => {
 
         it('still marks the first offline row when earlier visible actions are already read', () => {
             // Given a remembered offline message and a read older row
-            const visibleReportActions = [makeAction({reportActionID: 'read-older'}), makeAction({reportActionID: 'offline-anchor', created: '2023-01-01 12:00:00.000'})];
+            const visibleReportActions = [
+                makeAction({reportActionID: 'read-older'}),
+                makeAction({
+                    reportActionID: 'offline-anchor',
+                    created: '2023-01-01 12:00:00.000',
+                }),
+            ];
 
             // Then scanning all visible rows still preserves the existing offline marker rule
             expect(
@@ -9018,8 +9991,14 @@ describe('ReportActionsUtils', () => {
         });
 
         it("clears the marker entirely when the only unread action is the current user's own new message", () => {
-            const ownNew = makeAction({reportActionID: 'own-new', actorAccountID: currentUserAccountID});
-            const olderRead = makeAction({reportActionID: 'older-read', created: '2023-01-01 09:00:00.000'});
+            const ownNew = makeAction({
+                reportActionID: 'own-new',
+                actorAccountID: currentUserAccountID,
+            });
+            const olderRead = makeAction({
+                reportActionID: 'older-read',
+                created: '2023-01-01 09:00:00.000',
+            });
             expect(
                 getUnreadMarkerReportAction({
                     ...baseScanParams,
@@ -9044,7 +10023,12 @@ describe('ReportActionsUtils', () => {
 
         it('shows the bank name when the feed has no custom name', () => {
             // Given a warning for a feed without a custom name, so Auth sends the internal feed name as the feed name
-            const action = buildConsentExpiringAction({policyID: 'pol123', bank: amexFeed, feedName: amexFeed, warningDaysBeforeExpiry: 14});
+            const action = buildConsentExpiringAction({
+                policyID: 'pol123',
+                bank: amexFeed,
+                feedName: amexFeed,
+                warningDaysBeforeExpiry: 14,
+            });
 
             // When the warning message is built
             const result = ReportActionsUtils.getCompanyCardConsentExpiringMessage(translateLocal, action);
@@ -9057,7 +10041,12 @@ describe('ReportActionsUtils', () => {
         it('warns one month ahead for a Capital One feed without a custom name', () => {
             // Given a one-month warning for a Capital One feed without a custom name, so Auth sends the internal feed name as the feed name
             const capitalOneFeed = CONST.COMPANY_CARD.FEED_BANK_NAME.CAPITAL_ONE;
-            const action = buildConsentExpiringAction({policyID: 'pol123', bank: capitalOneFeed, feedName: capitalOneFeed, warningDaysBeforeExpiry: 30});
+            const action = buildConsentExpiringAction({
+                policyID: 'pol123',
+                bank: capitalOneFeed,
+                feedName: capitalOneFeed,
+                warningDaysBeforeExpiry: 30,
+            });
 
             // When the warning message is built
             const result = ReportActionsUtils.getCompanyCardConsentExpiringMessage(translateLocal, action);
@@ -9068,7 +10057,12 @@ describe('ReportActionsUtils', () => {
 
         it('keeps the custom feed name', () => {
             // Given a warning for a feed the admin renamed
-            const action = buildConsentExpiringAction({policyID: 'pol123', bank: amexFeed, feedName: 'Travel cards', warningDaysBeforeExpiry: 14});
+            const action = buildConsentExpiringAction({
+                policyID: 'pol123',
+                bank: amexFeed,
+                feedName: 'Travel cards',
+                warningDaysBeforeExpiry: 14,
+            });
 
             // When the warning message is built
             const result = ReportActionsUtils.getCompanyCardConsentExpiringMessage(translateLocal, action);
@@ -9079,7 +10073,13 @@ describe('ReportActionsUtils', () => {
 
         it('mentions the admin who can renew consent', () => {
             // Given a warning addressed to the admin who can renew consent
-            const action = buildConsentExpiringAction({policyID: 'pol123', bank: amexFeed, feedName: 'Travel cards', warningDaysBeforeExpiry: 7, mentionedAccountIDs: [12]});
+            const action = buildConsentExpiringAction({
+                policyID: 'pol123',
+                bank: amexFeed,
+                feedName: 'Travel cards',
+                warningDaysBeforeExpiry: 7,
+                mentionedAccountIDs: [12],
+            });
 
             // When the warning message is built
             const result = ReportActionsUtils.getCompanyCardConsentExpiringMessage(translateLocal, action);
@@ -9090,7 +10090,12 @@ describe('ReportActionsUtils', () => {
 
         it('addresses the room when no admin is mentioned', () => {
             // Given a warning with no admin to mention
-            const action = buildConsentExpiringAction({policyID: 'pol123', bank: amexFeed, feedName: 'Travel cards', warningDaysBeforeExpiry: 7});
+            const action = buildConsentExpiringAction({
+                policyID: 'pol123',
+                bank: amexFeed,
+                feedName: 'Travel cards',
+                warningDaysBeforeExpiry: 7,
+            });
 
             // When the warning message is built
             const result = ReportActionsUtils.getCompanyCardConsentExpiringMessage(translateLocal, action);
@@ -9235,7 +10240,9 @@ describe('ReportActionsUtils', () => {
         });
 
         it('returns the humanAgentAccountID when the Concierge action carries one', () => {
-            const action = makeConciergeAction({humanAgentAccountID: HUMAN_AGENT_ACCOUNT_ID});
+            const action = makeConciergeAction({
+                humanAgentAccountID: HUMAN_AGENT_ACCOUNT_ID,
+            });
             expect(getHumanAgentAccountIDFromReportAction(action)).toBe(HUMAN_AGENT_ACCOUNT_ID);
         });
     });
@@ -9273,27 +10280,37 @@ describe('ReportActionsUtils', () => {
         });
 
         it('returns the agent firstName (not the full displayName) when available', () => {
-            const action = makeConciergeAction({humanAgentAccountID: HUMAN_AGENT_ACCOUNT_ID});
+            const action = makeConciergeAction({
+                humanAgentAccountID: HUMAN_AGENT_ACCOUNT_ID,
+            });
             expect(getHumanAgentFirstName(action, makePersonalDetails('Pat', 'Pat Agent'))).toBe('Pat');
         });
 
         it('returns undefined when personalDetails has no entry for the agent', () => {
-            const action = makeConciergeAction({humanAgentAccountID: HUMAN_AGENT_ACCOUNT_ID});
+            const action = makeConciergeAction({
+                humanAgentAccountID: HUMAN_AGENT_ACCOUNT_ID,
+            });
             expect(getHumanAgentFirstName(action, {})).toBeUndefined();
         });
 
         it('returns undefined when personalDetails are not loaded yet', () => {
-            const action = makeConciergeAction({humanAgentAccountID: HUMAN_AGENT_ACCOUNT_ID});
+            const action = makeConciergeAction({
+                humanAgentAccountID: HUMAN_AGENT_ACCOUNT_ID,
+            });
             expect(getHumanAgentFirstName(action, undefined)).toBeUndefined();
         });
 
         it('returns undefined when the agent firstName is an empty string so the generic fallback can be used', () => {
-            const action = makeConciergeAction({humanAgentAccountID: HUMAN_AGENT_ACCOUNT_ID});
+            const action = makeConciergeAction({
+                humanAgentAccountID: HUMAN_AGENT_ACCOUNT_ID,
+            });
             expect(getHumanAgentFirstName(action, makePersonalDetails(''))).toBeUndefined();
         });
 
         it('returns undefined when the agent firstName is only whitespace so the generic fallback can be used', () => {
-            const action = makeConciergeAction({humanAgentAccountID: HUMAN_AGENT_ACCOUNT_ID});
+            const action = makeConciergeAction({
+                humanAgentAccountID: HUMAN_AGENT_ACCOUNT_ID,
+            });
             expect(getHumanAgentFirstName(action, makePersonalDetails('   '))).toBeUndefined();
         });
     });
@@ -9303,7 +10320,15 @@ describe('ReportActionsUtils', () => {
             reportActionID: id,
             actionName,
             created,
-            message: [{type: 'TEXT', html: '', text: '', isEdited: false, isDeletedParentAction: false}],
+            message: [
+                {
+                    type: 'TEXT',
+                    html: '',
+                    text: '',
+                    isEdited: false,
+                    isDeletedParentAction: false,
+                },
+            ],
             ...overrides,
         });
 
@@ -9426,11 +10451,17 @@ describe('ReportActionsUtils', () => {
         }
 
         it('returns undefined and not flagged when the action is null', () => {
-            expect(getModerationFlagState(null)).toEqual({latestDecision: undefined, hasBeenFlagged: false});
+            expect(getModerationFlagState(null)).toEqual({
+                latestDecision: undefined,
+                hasBeenFlagged: false,
+            });
         });
 
         it('returns undefined and not flagged when the action is undefined', () => {
-            expect(getModerationFlagState(undefined)).toEqual({latestDecision: undefined, hasBeenFlagged: false});
+            expect(getModerationFlagState(undefined)).toEqual({
+                latestDecision: undefined,
+                hasBeenFlagged: false,
+            });
         });
 
         it('returns undefined and not flagged when the message has no moderation decision', () => {
@@ -9477,7 +10508,10 @@ describe('ReportActionsUtils', () => {
                 ...makeActionWithDecision(CONST.MODERATION.MODERATOR_DECISION_HIDDEN),
                 actionName: CONST.REPORT.ACTIONS.TYPE.IOU,
             } as ReportAction;
-            expect(getModerationFlagState(action)).toEqual({latestDecision: undefined, hasBeenFlagged: false});
+            expect(getModerationFlagState(action)).toEqual({
+                latestDecision: undefined,
+                hasBeenFlagged: false,
+            });
         });
     });
 
@@ -9600,11 +10634,23 @@ describe('ReportActionsUtils', () => {
 
             beforeEach(async () => {
                 const personalDetails: PersonalDetailsList = {
-                    [BOB_ACCOUNT_ID]: {accountID: BOB_ACCOUNT_ID, displayName: 'Bob Sterling', login: 'bob@example.com'},
-                    [CATHY_ACCOUNT_ID]: {accountID: CATHY_ACCOUNT_ID, displayName: 'Cathy Parker', login: 'cathy@example.com'},
+                    [BOB_ACCOUNT_ID]: {
+                        accountID: BOB_ACCOUNT_ID,
+                        displayName: 'Bob Sterling',
+                        login: 'bob@example.com',
+                    },
+                    [CATHY_ACCOUNT_ID]: {
+                        accountID: CATHY_ACCOUNT_ID,
+                        displayName: 'Cathy Parker',
+                        login: 'cathy@example.com',
+                    },
                 };
                 for (const accountID of MANY_ACCOUNT_IDS) {
-                    personalDetails[accountID] = {accountID, displayName: `Member ${accountID}`, login: `member${accountID}@example.com`};
+                    personalDetails[accountID] = {
+                        accountID,
+                        displayName: `Member ${accountID}`,
+                        login: `member${accountID}@example.com`,
+                    };
                 }
                 await Onyx.set(ONYXKEYS.PERSONAL_DETAILS_LIST, personalDetails);
                 await waitForBatchedUpdates();
@@ -9743,7 +10789,11 @@ describe('ReportActionsUtils', () => {
                     reason: CONST.POLICY.CATEGORY_VISIBILITY.REASON.SET_BY_ADMIN,
                 });
                 const subscribedPersonalDetails: PersonalDetailsList = {
-                    [BOB_ACCOUNT_ID]: {accountID: BOB_ACCOUNT_ID, displayName: 'Robert Sterling', login: 'bob@example.com'},
+                    [BOB_ACCOUNT_ID]: {
+                        accountID: BOB_ACCOUNT_ID,
+                        displayName: 'Robert Sterling',
+                        login: 'bob@example.com',
+                    },
                 };
 
                 // When the message is built with those details
@@ -9825,23 +10875,33 @@ describe('ReportActionsUtils', () => {
         });
 
         it('skips Concierge whispers and deleted Concierge comments', () => {
-            const whisper = conciergeComment('400', '2026-09-05 00:00:00.000', {originalMessage: {html: 'w', whisperedTo: [1]}} as Partial<ReportAction>);
-            const deleted = conciergeComment('350', '2026-09-04 00:00:00.000', {message: [{type: 'COMMENT', html: '', text: ''}]} as Partial<ReportAction>);
+            const whisper = conciergeComment('400', '2026-09-05 00:00:00.000', {
+                originalMessage: {html: 'w', whisperedTo: [1]},
+            } as Partial<ReportAction>);
+            const deleted = conciergeComment('350', '2026-09-04 00:00:00.000', {
+                message: [{type: 'COMMENT', html: '', text: ''}],
+            } as Partial<ReportAction>);
             const real = conciergeComment('200', '2026-09-02 00:00:00.000');
             const sorted = [whisper, deleted, real];
             expect(ReportActionsUtils.getLatestConciergeFeedbackActionID(sorted, persisted(sorted))).toBe('200');
         });
 
         it('ignores non-Concierge authors and non-comment actions', () => {
-            const userComment = conciergeComment('500', '2026-09-06 00:00:00.000', {actorAccountID: 12345});
-            const created = conciergeComment('450', '2026-09-05 00:00:00.000', {actionName: CONST.REPORT.ACTIONS.TYPE.CREATED});
+            const userComment = conciergeComment('500', '2026-09-06 00:00:00.000', {
+                actorAccountID: 12345,
+            });
+            const created = conciergeComment('450', '2026-09-05 00:00:00.000', {
+                actionName: CONST.REPORT.ACTIONS.TYPE.CREATED,
+            });
             const real = conciergeComment('200', '2026-09-02 00:00:00.000');
             const sorted = [userComment, created, real];
             expect(ReportActionsUtils.getLatestConciergeFeedbackActionID(sorted, persisted(sorted))).toBe('200');
         });
 
         it('skips a Concierge comment that failed to save', () => {
-            const failed = conciergeComment('600', '2026-09-07 00:00:00.000', {errors: {someError: 'error'}});
+            const failed = conciergeComment('600', '2026-09-07 00:00:00.000', {
+                errors: {someError: 'error'},
+            });
             const real = conciergeComment('200', '2026-09-02 00:00:00.000');
             const sorted = [failed, real];
             expect(ReportActionsUtils.getLatestConciergeFeedbackActionID(sorted, persisted(sorted))).toBe('200');
@@ -9850,17 +10910,32 @@ describe('ReportActionsUtils', () => {
         it('picks the newest Concierge comment out of a report actions collection', () => {
             const older = conciergeComment('100', '2026-09-01 00:00:00.000');
             const newer = conciergeComment('200', '2026-09-02 00:00:00.000');
-            const userComment = conciergeComment('300', '2026-09-03 00:00:00.000', {actorAccountID: 12345});
-            const collection = {[older.reportActionID]: older, [newer.reportActionID]: newer, [userComment.reportActionID]: userComment};
+            const userComment = conciergeComment('300', '2026-09-03 00:00:00.000', {
+                actorAccountID: 12345,
+            });
+            const collection = {
+                [older.reportActionID]: older,
+                [newer.reportActionID]: newer,
+                [userComment.reportActionID]: userComment,
+            };
 
             expect(ReportActionsUtils.getLatestConciergeFeedbackActionIDFromReportActions(collection)).toBe('200');
         });
 
         it('returns undefined when the collection holds no Concierge comment to rate', () => {
-            const whisper = conciergeComment('400', '2026-09-05 00:00:00.000', {originalMessage: {html: 'w', whisperedTo: [1]}});
-            const failed = conciergeComment('500', '2026-09-06 00:00:00.000', {errors: {someError: 'error'}});
+            const whisper = conciergeComment('400', '2026-09-05 00:00:00.000', {
+                originalMessage: {html: 'w', whisperedTo: [1]},
+            });
+            const failed = conciergeComment('500', '2026-09-06 00:00:00.000', {
+                errors: {someError: 'error'},
+            });
 
-            expect(ReportActionsUtils.getLatestConciergeFeedbackActionIDFromReportActions({[whisper.reportActionID]: whisper, [failed.reportActionID]: failed})).toBeUndefined();
+            expect(
+                ReportActionsUtils.getLatestConciergeFeedbackActionIDFromReportActions({
+                    [whisper.reportActionID]: whisper,
+                    [failed.reportActionID]: failed,
+                }),
+            ).toBeUndefined();
             expect(ReportActionsUtils.getLatestConciergeFeedbackActionIDFromReportActions(undefined)).toBeUndefined();
         });
 
@@ -9873,12 +10948,22 @@ describe('ReportActionsUtils', () => {
             const firstAgentAccountID = 1001;
             const secondAgentAccountID = 1002;
             const sorted = [
-                conciergeComment('700', '2026-09-07 00:00:00.000', {actorAccountID: 12345}),
-                conciergeComment('600', '2026-09-06 00:00:00.000', {actorAccountID: firstAgentAccountID}),
+                conciergeComment('700', '2026-09-07 00:00:00.000', {
+                    actorAccountID: 12345,
+                }),
+                conciergeComment('600', '2026-09-06 00:00:00.000', {
+                    actorAccountID: firstAgentAccountID,
+                }),
                 conciergeComment('500', '2026-09-05 00:00:00.000'),
-                conciergeComment('400', '2026-09-04 00:00:00.000', {actorAccountID: secondAgentAccountID}),
-                conciergeComment('300', '2026-09-03 00:00:00.000', {actorAccountID: firstAgentAccountID}),
-                conciergeComment('200', '2026-09-02 00:00:00.000', {actorAccountID: secondAgentAccountID}),
+                conciergeComment('400', '2026-09-04 00:00:00.000', {
+                    actorAccountID: secondAgentAccountID,
+                }),
+                conciergeComment('300', '2026-09-03 00:00:00.000', {
+                    actorAccountID: firstAgentAccountID,
+                }),
+                conciergeComment('200', '2026-09-02 00:00:00.000', {
+                    actorAccountID: secondAgentAccountID,
+                }),
                 conciergeComment('100', '2026-09-01 00:00:00.000'),
             ];
 
@@ -9948,7 +11033,13 @@ describe('ReportActionsUtils', () => {
                 reportActionID: '1',
                 actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
                 created: '2026-09-21 10:00:00.000',
-                message: [{type: 'COMMENT', html: '<a href="https://example.com/a.csv">a.csv</a>', text: 'a.csv'}],
+                message: [
+                    {
+                        type: 'COMMENT',
+                        html: '<a href="https://example.com/a.csv">a.csv</a>',
+                        text: 'a.csv',
+                    },
+                ],
             } as ReportAction;
 
             // When the text is read
@@ -9962,7 +11053,13 @@ describe('ReportActionsUtils', () => {
                 reportActionID: '1',
                 actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
                 created: '2026-09-21 10:00:00.000',
-                message: [{type: 'COMMENT', html: 'see <a href="https://example.com/file.csv" data-attachment-id="456">the file</a>', text: 'see the file'}],
+                message: [
+                    {
+                        type: 'COMMENT',
+                        html: 'see <a href="https://example.com/file.csv" data-attachment-id="456">the file</a>',
+                        text: 'see the file',
+                    },
+                ],
             } as ReportAction;
 
             // When the text for the chat list row is read
@@ -9976,7 +11073,13 @@ describe('ReportActionsUtils', () => {
                 reportActionID: '123',
                 actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
                 created: '2026-09-21 10:00:00.000',
-                message: [{type: 'COMMENT', html: '<a href="https://www.expensify.com/chat-attachments/123/w_abc.csv">renamed.csv</a><br />notes', text: 'renamed.csv\nnotes'}],
+                message: [
+                    {
+                        type: 'COMMENT',
+                        html: '<a href="https://www.expensify.com/chat-attachments/123/w_abc.csv">renamed.csv</a><br />notes',
+                        text: 'renamed.csv\nnotes',
+                    },
+                ],
             } as ReportAction;
 
             // When the text for the chat list row is read
@@ -10040,7 +11143,10 @@ describe('ReportActionsUtils', () => {
 
         it('links to the workspace Overview page in the rendered message only', () => {
             // Given a change log that carries the workspace it happened in
-            const action = {...buildRulesDocumentAction(false), originalMessage: {isReplacement: false, policyID: 'ABC123'}} as ReportAction;
+            const action = {
+                ...buildRulesDocumentAction(false),
+                originalMessage: {isReplacement: false, policyID: 'ABC123'},
+            } as ReportAction;
 
             // When the room renders its message fragments
             const [fragment] = ReportActionsUtils.getReportActionMessageFragments(translateLocal, action);
@@ -10086,7 +11192,9 @@ describe('ReportActionsUtils', () => {
         describe('isDeletedReportPreviewWithError', () => {
             it('matches a deleted preview carrying the mirrored failure', () => {
                 // Given a preview whose expense report was deleted while it still holds the mirrored pay failure
-                const action = buildReportPreview(true, {[PAY_FAILURE_KEY]: PAY_FAILURE_MESSAGE});
+                const action = buildReportPreview(true, {
+                    [PAY_FAILURE_KEY]: PAY_FAILURE_MESSAGE,
+                });
 
                 // When callers ask whether this is the deleted-preview case
                 const result = ReportActionsUtils.isDeletedReportPreviewWithError(action);
@@ -10097,7 +11205,9 @@ describe('ReportActionsUtils', () => {
 
             it('does not match while the preview is still live', () => {
                 // Given the same mirrored failure on a preview whose expense report still exists
-                const action = buildReportPreview(false, {[PAY_FAILURE_KEY]: PAY_FAILURE_MESSAGE});
+                const action = buildReportPreview(false, {
+                    [PAY_FAILURE_KEY]: PAY_FAILURE_MESSAGE,
+                });
 
                 // When callers ask whether this is the deleted-preview case
                 const result = ReportActionsUtils.isDeletedReportPreviewWithError(action);
@@ -10108,7 +11218,9 @@ describe('ReportActionsUtils', () => {
 
             it('does not match a deleted preview whose errors are ordinary', () => {
                 // Given a deleted preview carrying a microsecond-keyed error rather than the mirror
-                const action = buildReportPreview(true, {[OTHER_ERROR_KEY]: OTHER_ERROR_MESSAGE});
+                const action = buildReportPreview(true, {
+                    [OTHER_ERROR_KEY]: OTHER_ERROR_MESSAGE,
+                });
 
                 // When callers ask whether this is the deleted-preview case
                 const result = ReportActionsUtils.isDeletedReportPreviewWithError(action);
@@ -10121,7 +11233,9 @@ describe('ReportActionsUtils', () => {
         describe('getVisibleReportActionErrors', () => {
             it('hides the mirror while the preview is live', () => {
                 // Given a live preview holding only the mirrored copy of the failure
-                const action = buildReportPreview(false, {[PAY_FAILURE_KEY]: PAY_FAILURE_MESSAGE});
+                const action = buildReportPreview(false, {
+                    [PAY_FAILURE_KEY]: PAY_FAILURE_MESSAGE,
+                });
 
                 // When a consumer asks for the errors it should act on
                 const result = ReportActionsUtils.getVisibleReportActionErrors(action);
@@ -10146,7 +11260,9 @@ describe('ReportActionsUtils', () => {
 
             it('exposes the mirror once the preview is deleted', () => {
                 // Given the expense report was deleted, taking the pay action and its inline error with it
-                const action = buildReportPreview(true, {[PAY_FAILURE_KEY]: PAY_FAILURE_MESSAGE});
+                const action = buildReportPreview(true, {
+                    [PAY_FAILURE_KEY]: PAY_FAILURE_MESSAGE,
+                });
 
                 // When a consumer asks for the errors it should act on
                 const result = ReportActionsUtils.getVisibleReportActionErrors(action);
@@ -10160,21 +11276,27 @@ describe('ReportActionsUtils', () => {
                 const action = {
                     ...createRandomReportAction(90003),
                     actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
-                    errors: {[PAY_FAILURE_KEY]: 'Unexpected error. Please try again later.'},
+                    errors: {
+                        [PAY_FAILURE_KEY]: 'Unexpected error. Please try again later.',
+                    },
                 } as ReportAction;
 
                 // When a consumer asks for the errors it should act on
                 const result = ReportActionsUtils.getVisibleReportActionErrors(action);
 
                 // Then nothing is hidden, because the marker key only ever means a pay failure on a preview
-                expect(result).toEqual({[PAY_FAILURE_KEY]: 'Unexpected error. Please try again later.'});
+                expect(result).toEqual({
+                    [PAY_FAILURE_KEY]: 'Unexpected error. Please try again later.',
+                });
             });
         });
 
         describe('shouldReportActionBeVisible', () => {
             it('keeps a deleted preview on screen while it carries the mirrored failure', () => {
                 // Given a deleted preview holding the mirrored pay failure
-                const action = buildReportPreview(true, {[PAY_FAILURE_KEY]: PAY_FAILURE_MESSAGE});
+                const action = buildReportPreview(true, {
+                    [PAY_FAILURE_KEY]: PAY_FAILURE_MESSAGE,
+                });
 
                 // When the report decides what to render
                 const result = ReportActionsUtils.shouldReportActionBeVisible(action, action.reportActionID, true);
@@ -10197,7 +11319,11 @@ describe('ReportActionsUtils', () => {
     });
 
     describe('getReportActionBefore and isCurrentActionUnread', () => {
-        const buildAction = (reportActionID: string, created: string): ReportAction => ({reportActionID, created, actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT});
+        const buildAction = (reportActionID: string, created: string): ReportAction => ({
+            reportActionID,
+            created,
+            actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
+        });
         const firstAction = buildAction('first', '2026-01-01 00:00:01.000');
         const secondAction = buildAction('second', '2026-01-01 00:00:02.000');
         const thirdAction = buildAction('third', '2026-01-01 00:00:03.000');
@@ -10247,7 +11373,10 @@ describe('ReportActionsUtils', () => {
 
         it('describes a new hotel booking with the hotel name and check-in date', () => {
             // Given a new hotel booking whose name Spotnana sent in all caps
-            const action = buildTravelUpdateAction({start: {date: '2026-12-01', longName: 'HILTON GARDEN INN'}, end: {date: '2026-12-03', longName: 'HILTON GARDEN INN'}});
+            const action = buildTravelUpdateAction({
+                start: {date: '2026-12-01', longName: 'HILTON GARDEN INN'},
+                end: {date: '2026-12-03', longName: 'HILTON GARDEN INN'},
+            });
             // When the trip room message is built
             // Then it names the hotel in normal capitalization with the check-in date, so the traveler can tell which stay was booked
             expect(ReportActionsUtils.getTravelUpdateMessage(translateLocal, action, formatDate)).toBe('Your hotel reservation at Hilton Garden Inn (check-in 2026-12-01) has been booked.');
@@ -10255,7 +11384,10 @@ describe('ReportActionsUtils', () => {
 
         it('describes a new car booking with the vendor and pick-up date', () => {
             // Given a new car rental booking with its vendor
-            const action = buildTravelUpdateAction({type: CONST.RESERVATION_TYPE.CAR, vendor: 'Hertz'});
+            const action = buildTravelUpdateAction({
+                type: CONST.RESERVATION_TYPE.CAR,
+                vendor: 'Hertz',
+            });
             // When the trip room message is built
             // Then it names the vendor and pick-up date, so the traveler can tell which rental was booked
             expect(ReportActionsUtils.getTravelUpdateMessage(translateLocal, action, formatDate)).toBe('Your Hertz car rental (pick-up 2026-12-01) has been booked.');
@@ -10283,7 +11415,9 @@ describe('ReportActionsUtils', () => {
 
         it('falls back to a generic booked message when the rail stations are missing', () => {
             // Given a new rail booking that arrived without station names
-            const action = buildTravelUpdateAction({type: CONST.RESERVATION_TYPE.TRAIN});
+            const action = buildTravelUpdateAction({
+                type: CONST.RESERVATION_TYPE.TRAIN,
+            });
             // When the trip room message is built
             // Then it falls back to the generic booked copy rather than showing an empty route
             expect(ReportActionsUtils.getTravelUpdateMessage(translateLocal, action, formatDate)).toBe('Your train reservation has been booked.');
@@ -10291,7 +11425,9 @@ describe('ReportActionsUtils', () => {
 
         it('falls back to a generic booked message for other reservation types', () => {
             // Given a new booking for a type without its own booked copy
-            const action = buildTravelUpdateAction({type: CONST.RESERVATION_TYPE.FLIGHT});
+            const action = buildTravelUpdateAction({
+                type: CONST.RESERVATION_TYPE.FLIGHT,
+            });
             // When the trip room message is built
             // Then it still reads as a booking instead of falling through to the generic "was updated" copy
             expect(ReportActionsUtils.getTravelUpdateMessage(translateLocal, action, formatDate)).toBe('Your flight reservation has been booked.');
