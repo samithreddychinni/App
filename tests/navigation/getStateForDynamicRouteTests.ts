@@ -15,6 +15,13 @@ jest.mock('@libs/Navigation/linkingConfig/config', () => {
                 path: actualDynamicRoutes.TWO_FACTOR_AUTH_ROOT.path,
                 routeNames: ['Root'],
             },
+            AgentEditNavigator: {
+                path: actualDynamicRoutes.AGENT_EDIT.path,
+                routeNames: ['AgentEditWrapper', 'AgentEditScreen'],
+                parse: {
+                    accountID: Number,
+                },
+            },
         },
     };
 });
@@ -22,6 +29,7 @@ jest.mock('@libs/Navigation/linkingConfig/config', () => {
 const KEY_TEST = 'VERIFY_ACCOUNT';
 const KEY_SINGLE = 'TWO_FACTOR_AUTH_ROOT';
 const KEY_UNKNOWN = 'TWO_FACTOR_AUTH_VERIFY';
+const KEY_AGENT_EDIT = 'AGENT_EDIT';
 
 describe('getStateForDynamicRoute', () => {
     it('should build correctly nested state for multi-level route', () => {
@@ -164,6 +172,22 @@ describe('getStateForDynamicRoute', () => {
             const rootRoute = result.routes.at(0);
             const leafRoute = rootRoute && 'state' in rootRoute && rootRoute.state ? rootRoute.state.routes.at(0) : undefined;
             expect(leafRoute && 'params' in leafRoute ? leafRoute.params : undefined).toEqual({reportID: '12345', country: 'US'});
+        });
+    });
+
+    describe('routeConfig.parse handling', () => {
+        it('parses string parameters into numbers when parse function is defined in routeConfig', () => {
+            // Given the agent editor route, whose config parses accountID as a number, and an accountID read from the URL as a string
+            const path = `/settings/agents/12345/edit`;
+            const parentParams = {accountID: '12345'};
+
+            // When the state for the dynamic route is built
+            const result = getStateForDynamicRoute(path, KEY_AGENT_EDIT, parentParams);
+
+            // Then accountID is a number, like the param of the open editor, so goBack can match the existing route instead of stacking a new one
+            const rootRoute = result.routes.at(0);
+            const leafRoute = rootRoute && 'state' in rootRoute && rootRoute.state ? rootRoute.state.routes.at(0) : undefined;
+            expect(leafRoute && 'params' in leafRoute ? leafRoute.params : undefined).toEqual({accountID: 12345});
         });
     });
 });
