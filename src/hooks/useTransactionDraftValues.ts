@@ -6,7 +6,8 @@ import useOnyx from './useOnyx';
 function useTransactionDraftValues(): Array<Transaction | null | undefined> {
     const [drafts] = useOnyx(ONYXKEYS.COLLECTION.TRANSACTION_DRAFT);
 
-    return Object.values(drafts ?? {});
+    // A draft always has a transactionID. A value without one is a partial write left in a removed draft key, not an expense to submit.
+    return Object.values(drafts ?? {}).filter((draft) => !!draft?.transactionID);
 }
 
 export default useTransactionDraftValues;
