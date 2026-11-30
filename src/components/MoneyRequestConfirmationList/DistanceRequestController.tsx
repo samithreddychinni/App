@@ -266,6 +266,7 @@ function DistanceRequestController({
             }
         }
         setCustomUnitRateID(transactionID, rateToUse, transaction, policy, false, personalPolicy?.outputCurrency);
+        clearFormErrors(['iou.error.invalidRate']);
     }, [
         customUnitRateID,
         transactionID,
@@ -278,6 +279,7 @@ function DistanceRequestController({
         selectedParticipants,
         defaultMileageRateCustomUnitRateID,
         personalPolicy?.outputCurrency,
+        clearFormErrors,
     ]);
 
     useEffect(() => {

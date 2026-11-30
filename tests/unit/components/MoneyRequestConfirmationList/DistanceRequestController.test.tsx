@@ -3,10 +3,12 @@ import {render} from '@testing-library/react-native';
 import DistanceRequestController from '@components/MoneyRequestConfirmationList/DistanceRequestController';
 import type useDistanceRequestState from '@components/MoneyRequestConfirmationList/hooks/useDistanceRequestState';
 
+import {setCustomUnitRateID} from '@libs/actions/IOU/MoneyRequest';
 import DistanceRequestUtils from '@libs/DistanceRequestUtils';
 
 import CONST from '@src/CONST';
 import type {Policy, Transaction} from '@src/types/onyx';
+import type {Participant} from '@src/types/onyx/IOU';
 
 import React from 'react';
 
@@ -153,11 +155,17 @@ describe('DistanceRequestController', () => {
             isPolicyExpenseChat,
             setFormError,
             clearFormErrors,
+            customUnitRateID = 'rateFromAnotherWorkspace',
+            selectedParticipants = [],
+            defaultRate,
         }: {
             policy: Policy | undefined;
             isPolicyExpenseChat: boolean;
             setFormError: jest.Mock;
             clearFormErrors: jest.Mock;
+            customUnitRateID?: string;
+            selectedParticipants?: Participant[];
+            defaultRate?: string;
         }) =>
             render(
                 <DistanceRequestController
@@ -169,9 +177,9 @@ describe('DistanceRequestController', () => {
                     isMovingTransactionFromTrackExpense={false}
                     isReadOnly={false}
                     isTypeSplit={false}
-                    customUnitRateID="rateFromAnotherWorkspace"
+                    customUnitRateID={customUnitRateID}
                     currentUserAccountID={1}
-                    selectedParticipants={[]}
+                    selectedParticipants={selectedParticipants}
                     selectedParticipantsProp={[]}
                     setFormError={setFormError}
                     clearFormErrors={clearFormErrors}
@@ -185,7 +193,7 @@ describe('DistanceRequestController', () => {
                         shouldCalculateDistanceAmount: false,
                         isDistanceRequestWithPendingRoute: false,
                         hasRoute: true,
-                        defaultRate: undefined,
+                        defaultRate,
                     })}
                 />,
             );
@@ -209,6 +217,26 @@ describe('DistanceRequestController', () => {
             renderController({policy: undefined, isPolicyExpenseChat: false, setFormError: jest.fn(), clearFormErrors});
 
             expect(clearFormErrors).toHaveBeenCalledWith([RATE_ERROR]);
+        });
+
+        it('clears the rate error once the workspace rates load and replace the placeholder rate', () => {
+            // Given a workspace expense still on the P2P placeholder rate, which confirm rejected with the rate error
+            const clearFormErrors = jest.fn();
+
+            // When the workspace rates have loaded and the controller replaces the placeholder with a workspace rate
+            renderController({
+                policy: policyWithUnrelatedRate,
+                isPolicyExpenseChat: true,
+                setFormError: jest.fn(),
+                clearFormErrors,
+                customUnitRateID: CONST.CUSTOM_UNITS.FAKE_P2P_ID,
+                selectedParticipants: [{policyID: policyWithUnrelatedRate.id}],
+                defaultRate: 'rateB',
+            });
+
+            // Then the error is cleared too, because confirm does nothing while any form error is set
+            expect(setCustomUnitRateID).toHaveBeenCalledWith('txn1', 'rateB', transaction, policyWithUnrelatedRate, false, undefined);
+            expect(clearFormErrors).toHaveBeenLastCalledWith([RATE_ERROR]);
         });
     });
 });
