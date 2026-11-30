@@ -13,6 +13,7 @@ import {buildDateFormValues} from '@pages/Insights/insightsQueries';
 
 import CONST from '@src/CONST';
 
+import {endOfYear} from 'date-fns';
 import React from 'react';
 
 import type {InsightsControlProps} from './insightsControls';
@@ -36,6 +37,9 @@ function InsightsDateControl({value, onChange}: InsightsControlProps<InsightsFil
             closeOverlay={closeOverlay}
             setPopoverWidth={setPopoverWidth}
             applySentryLabel={CONST.SENTRY_LABEL.INSIGHTS.CONTROL_POPUP_APPLY.DATE}
+            // Read the clock each time the popover opens, so an app left open over New Year offers the new year
+            // eslint-disable-next-line react-hooks/purity
+            maxDate={endOfYear(new Date())}
         />
     );
 
