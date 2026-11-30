@@ -562,4 +562,13 @@ describe('openReportFromDeepLink before onboarding', () => {
         expect(mockedSetDeepLinkToOpenAfterOnboarding).not.toHaveBeenCalled();
         expect(mockedSetOnboardingErrorMessage).not.toHaveBeenCalled();
     });
+
+    it('leaves a signed-out magic link with exitTo to ValidateLoginPage', () => {
+        // Given a signed-out user
+        // When a magic link that carries exitTo is opened
+        openReportFromDeepLink(`${APP_URL}/v/123/ABCDEF?exitTo=r%2F456`, {}, false, undefined, undefined, undefined, undefined, 0, {}, undefined);
+
+        // Then no second sign-in waiter is queued, so handleExitToNavigation keeps the only one
+        expect(waitForUserSignIn).not.toHaveBeenCalled();
+    });
 });
