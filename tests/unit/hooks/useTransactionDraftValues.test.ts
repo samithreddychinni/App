@@ -7,10 +7,10 @@ import useTransactionDraftValues from '@hooks/useTransactionDraftValues';
 import {setMoneyRequestParticipants} from '@userActions/IOU/MoneyRequest';
 import {removeDraftTransaction, removeDraftTransactionsByIDs} from '@userActions/TransactionEdit';
 
-import {validTransactionDraftIDsSelector} from '@selectors/TransactionDraft';
-
+import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
 
+import {validTransactionDraftIDsSelector} from '@selectors/TransactionDraft';
 import Onyx from 'react-native-onyx';
 
 import createRandomTransaction from '../../utils/collections/transaction';
@@ -88,6 +88,25 @@ describe('useTransactionDraftValues', () => {
 
         await waitFor(() => {
             expect(result.current).toHaveLength(0);
+        });
+    });
+
+    it('ignores the Edit multiple placeholder draft', async () => {
+        // Given a real draft and the Edit multiple placeholder, which lives in the same draft collection
+        const draft = createRandomTransaction(1);
+        draft.transactionID = 'real';
+        await Onyx.set(`${ONYXKEYS.COLLECTION.TRANSACTION_DRAFT}real`, draft);
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION_DRAFT}${CONST.IOU.OPTIMISTIC_BULK_EDIT_TRANSACTION_ID}`, {
+            transactionID: CONST.IOU.OPTIMISTIC_BULK_EDIT_TRANSACTION_ID,
+            selectedTransactionIDs: ['1', '2'],
+        });
+
+        // When the draft values are read
+        const {result} = renderHook(() => useTransactionDraftValues());
+
+        // Then only the real draft is returned, so the placeholder is never shown or submitted as an expense
+        await waitFor(() => {
+            expect(result.current).toEqual([draft]);
         });
     });
 
