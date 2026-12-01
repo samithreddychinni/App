@@ -86,6 +86,7 @@ function ListItemPressable<TItem extends ListItem>({
             event.nativeEvent.shiftKey ||
             event.nativeEvent.metaKey ||
             event.nativeEvent.ctrlKey ||
+            event.nativeEvent.altKey ||
             item.isInteractive === false
         ) {
             return;
