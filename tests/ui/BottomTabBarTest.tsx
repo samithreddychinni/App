@@ -32,6 +32,7 @@ import React from 'react';
 import Onyx from 'react-native-onyx';
 
 import createMock from '../utils/createMock';
+import waitForBatchedUpdates from '../utils/waitForBatchedUpdates';
 
 // Configurable per-test: simulates which tab is currently focused inside TAB_NAVIGATOR.
 jest.mock('@hooks/useRootNavigationState', () => ({
@@ -301,6 +302,43 @@ describe('DebugTabView', () => {
                     },
                 },
             });
+        });
+
+        it('keeps the Inbox banner space in the sidebar layout', async () => {
+            // Given a report awaiting action, so the Inbox banner has a message to show
+            setMockFocusedTab(NAVIGATORS.REPORTS_SPLIT_NAVIGATOR);
+            await Onyx.set(`${ONYXKEYS.COLLECTION.REPORT}1`, {
+                reportID: '1',
+                reportName: 'My first report',
+                chatType: CONST.REPORT.CHAT_TYPE.SELF_DM,
+                type: CONST.REPORT.TYPE.CHAT,
+                hasOutstandingChildTask: true,
+                lastMessageText: 'Hello world!',
+            });
+
+            // When the Inbox sidebar renders its placeholder on a wide layout, where the banner is drawn over the bottom of the sidebar
+            renderWithNavigation(<DebugTabViewPlaceholder selectedTab={NAVIGATION_TABS.INBOX} />);
+
+            // Then the placeholder takes the banner's space inside the layout instead of being drawn on top of it
+            expect(await screen.findByText("There's a report awaiting action", {includeHiddenElements: true})).toBeTruthy();
+            // eslint-disable-next-line @typescript-eslint/naming-convention -- aria-hidden is the prop the placeholder sets
+            const style: unknown = screen.UNSAFE_getByProps({'aria-hidden': true}).props.style;
+            if (!Array.isArray(style)) {
+                throw new Error('Expected the placeholder style to be an array.');
+            }
+            expect(style.at(0)).toBeFalsy();
+        });
+
+        it('does not keep banner space in the Account sidebar, where the wide banner is drawn at the top', async () => {
+            // Given a login error, so the Settings banner has a message to show
+            setMockFocusedTab(NAVIGATORS.SETTINGS_SPLIT_NAVIGATOR);
+
+            // When the Account page renders its placeholder on a wide layout
+            renderWithNavigation(<DebugTabViewPlaceholder selectedTab={NAVIGATION_TABS.SETTINGS} />);
+
+            // Then no space is kept, because the wide Account banner does not cover the end of the list
+            await waitForBatchedUpdates();
+            expect(screen.queryByText("There's a problem with a contact method", {includeHiddenElements: true})).toBeNull();
         });
 
         it('positions at sidebar width for settings tab', async () => {
