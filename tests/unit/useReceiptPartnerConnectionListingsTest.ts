@@ -255,4 +255,18 @@ describe('useReceiptPartnerConnectionListings', () => {
         // Then the loader goes away once the request finishes
         expect(result.current.at(0)?.isLoading).toBe(false);
     });
+
+    it('should show Uber as loading when Connections is opened again with Uber data already stored', async () => {
+        // Given a workspace that is not connected to Uber but already has Uber data from an earlier visit
+        await Onyx.set(`${ONYXKEYS.COLLECTION.RAM_ONLY_IS_LOADING_RECEIPT_PARTNERS}${policy.id}`, true);
+
+        // When the listing is built while the page refreshes that data
+        const {result} = renderHook(() => useReceiptPartnerConnectionListings(policy));
+        await waitForBatchedUpdatesWithAct();
+
+        // Then the card shows a loader on this visit too
+        expect(result.current.at(0)?.isLoading).toBe(true);
+
+        await act(() => Onyx.set(`${ONYXKEYS.COLLECTION.RAM_ONLY_IS_LOADING_RECEIPT_PARTNERS}${policy.id}`, false));
+    });
 });

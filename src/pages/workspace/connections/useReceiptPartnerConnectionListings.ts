@@ -120,7 +120,7 @@ function useReceiptPartnerConnectionListings(policy: OnyxEntry<Policy>): Connect
                           : undefined,
                   },
             onConnect: connectUber,
-            isLoading: !policy?.receiptPartners?.uber && !isOffline && !!isLoadingReceiptPartners,
+            isLoading: !isOffline && !!isLoadingReceiptPartners,
             onConfigure: () => Navigation.navigate(ROUTES.WORKSPACE_CONNECTIONS_RECEIPT_PARTNERS.getRoute(policyID)),
         },
         ...guideListings,
