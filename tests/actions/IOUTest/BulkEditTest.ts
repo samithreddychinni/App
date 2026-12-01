@@ -3102,31 +3102,18 @@ describe('actions/IOU/BulkEdit', () => {
             canEditFieldSpy.mockRestore();
         });
 
-        it.each([
-            ['created in this edit', false],
-            ['seeded locally by an earlier offline edit', true],
-        ])('keeps one combined action for a mixed edit on a thread %s', (_label, hasEarlierSeededThread) => {
-            // Given a workspace expense whose thread is not on the server yet
-            const transactionID = `transaction-attendees-seeded-${String(hasEarlierSeededThread)}`;
-            const iouReportID = `iou-attendees-seeded-${String(hasEarlierSeededThread)}`;
-            const seededThreadID = `thread-attendees-seeded-${String(hasEarlierSeededThread)}`;
+        it('keeps one combined action for a mixed edit on a thread created in this edit', () => {
+            // Given a workspace expense that has no thread yet, so the bulk edit creates one locally
+            const transactionID = `transaction-attendees-seeded-new`;
+            const iouReportID = `iou-attendees-seeded-new`;
             const policy = {...createRandomPolicy(111, CONST.POLICY.TYPE.CORPORATE), isAttendeeTrackingEnabled: true};
             const iouReport: Report = {...createRandomReport(113, undefined), reportID: iouReportID, policyID: policy.id, type: CONST.REPORT.TYPE.EXPENSE};
             const reports: Record<string, Report> = {[`${ONYXKEYS.COLLECTION.REPORT}${iouReportID}`]: iouReport};
-            if (hasEarlierSeededThread) {
-                reports[`${ONYXKEYS.COLLECTION.REPORT}${seededThreadID}`] = {
-                    ...createRandomReport(112, undefined),
-                    reportID: seededThreadID,
-                    parentReportID: iouReportID,
-                    policyID: policy.id,
-                    ownerAccountID: CONST.POLICY.OWNER_ACCOUNT_ID_FAKE,
-                };
-            }
             const transaction: Transaction = {
                 ...createRandomTransaction(111),
                 transactionID,
                 reportID: iouReportID,
-                transactionThreadReportID: hasEarlierSeededThread ? seededThreadID : undefined,
+                transactionThreadReportID: undefined,
                 amount: -5000,
                 currency: CONST.CURRENCY.USD,
                 category: 'Travel',
@@ -3173,6 +3160,79 @@ describe('actions/IOU/BulkEdit', () => {
             const [attendeesCommand, attendeesParams] = getRequiredWriteCall(writeSpy.mock.calls, 1);
             expect(attendeesCommand).toBe('UpdateMoneyRequestAttendees');
             expect(attendeesParams).not.toHaveProperty('reportActionID');
+
+            writeSpy.mockRestore();
+            canEditFieldSpy.mockRestore();
+        });
+
+        it('gives the attendees their own action on an existing thread whose ownerAccountID is 0', () => {
+            // Given an expense whose thread already exists with ownerAccountID 0, as threads the server returns for Self DM expenses do
+            const transactionID = `transaction-attendees-seeded-owner-zero`;
+            const iouReportID = `iou-attendees-seeded-owner-zero`;
+            const seededThreadID = `thread-attendees-seeded-owner-zero`;
+            const policy = {...createRandomPolicy(111, CONST.POLICY.TYPE.CORPORATE), isAttendeeTrackingEnabled: true};
+            const iouReport: Report = {...createRandomReport(113, undefined), reportID: iouReportID, policyID: policy.id, type: CONST.REPORT.TYPE.EXPENSE};
+            const reports: Record<string, Report> = {[`${ONYXKEYS.COLLECTION.REPORT}${iouReportID}`]: iouReport};
+            reports[`${ONYXKEYS.COLLECTION.REPORT}${seededThreadID}`] = {
+                ...createRandomReport(112, undefined),
+                reportID: seededThreadID,
+                parentReportID: iouReportID,
+                policyID: policy.id,
+                ownerAccountID: CONST.POLICY.OWNER_ACCOUNT_ID_FAKE,
+            };
+            const transaction: Transaction = {
+                ...createRandomTransaction(111),
+                transactionID,
+                reportID: iouReportID,
+                transactionThreadReportID: seededThreadID,
+                amount: -5000,
+                currency: CONST.CURRENCY.USD,
+                category: 'Travel',
+                comment: {attendees: [{avatarUrl: '', displayName: 'Original Attendee', email: 'original@example.com'}]},
+            };
+            const canEditFieldSpy = jest.spyOn(require('@libs/ReportUtils'), 'canEditFieldOfMoneyRequest').mockReturnValue(true);
+            // eslint-disable-next-line rulesdir/no-multiple-api-calls -- Spying on API.write to assert both persist commands.
+            const writeSpy = jest.spyOn(API, 'write').mockImplementation(jest.fn());
+
+            // When a bulk edit changes a generic field and the attendees together, before the server answers
+            updateMultipleMoneyRequests({
+                isVendorMatchingBetaEnabled: false,
+                personalDetailsList: undefined,
+                transactionIDs: [transactionID],
+                changes: {category: 'Meals', attendees: [{avatarUrl: '', displayName: 'Alice', email: 'alice@example.com'}]},
+                policy,
+                reports,
+                transactions: {[`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`]: transaction},
+                reportActions: {},
+                policyCategories: undefined,
+                policyTags: {},
+                violations: undefined,
+                hash: undefined,
+                currentUserAccountID: RORY_ACCOUNT_ID,
+                delegateAccountID: undefined,
+                getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
+                allPolicies: {[`${ONYXKEYS.COLLECTION.POLICY}${policy.id}`]: policy},
+                rules: undefined,
+            });
+
+            // Then the generic action leaves the attendees out and the attendees get their own action, whose ID goes to the attendees command,
+            // so the server reuses it instead of adding a second attendees message
+            const modifiedExpenseActions = [0, 1]
+                .flatMap((callIndex) =>
+                    getWrittenReportActions(getRequiredOnyxUpdates(getRequiredWriteCall(writeSpy.mock.calls, callIndex)[2], 'optimisticData'), ONYXKEYS.COLLECTION.REPORT_ACTIONS),
+                )
+                .filter((action) => action.actionName === CONST.REPORT.ACTIONS.TYPE.MODIFIED_EXPENSE);
+            const messagesByActionID = new Map(modifiedExpenseActions.map((action) => [String(action.reportActionID), action.originalMessage]));
+            expect(messagesByActionID.size).toBe(2);
+            const [attendeesCommand, attendeesParams] = getRequiredWriteCall(writeSpy.mock.calls, 1);
+            expect(attendeesCommand).toBe('UpdateMoneyRequestAttendees');
+            const attendeesActionID = String(attendeesParams.reportActionID);
+            const anyAttendees: unknown = expect.anything();
+            expect(messagesByActionID.get(attendeesActionID)).toEqual(expect.objectContaining({newAttendees: anyAttendees}));
+            const genericMessage = [...messagesByActionID.entries()].find(([actionID]) => actionID !== attendeesActionID)?.[1];
+            expect(genericMessage).toEqual(expect.objectContaining({category: 'Meals'}));
+            expect(genericMessage).not.toHaveProperty('newAttendees');
 
             writeSpy.mockRestore();
             canEditFieldSpy.mockRestore();

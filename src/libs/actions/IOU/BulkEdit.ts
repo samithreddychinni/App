@@ -515,9 +515,8 @@ function updateMultipleMoneyRequests({
         const hasAttendeesUpdate = !!serializedAttendees;
         const hasGenericUpdates = Object.keys(updates).length > 0;
         // On an existing thread a mixed edit gets one MODIFIED_EXPENSE action per command, so each message shows offline and each command carries the ID of its own action.
-        // A thread seeded locally, in this edit or an earlier offline one, keeps one combined action, because UpdateMoneyRequestAttendees cannot write to a thread the server has not created.
-        const isOptimisticThread = didCreateThreadInThisIteration || transactionThread?.ownerAccountID === CONST.POLICY.OWNER_ACCOUNT_ID_FAKE;
-        const hasSeparateAttendeesAction = hasGenericUpdates && hasAttendeesUpdate && !!transactionThreadReportID && !isOptimisticThread;
+        // A thread created by this edit keeps one combined action, because UpdateMoneyRequestAttendees cannot write to a thread the server has not created yet.
+        const hasSeparateAttendeesAction = hasGenericUpdates && hasAttendeesUpdate && !!transactionThreadReportID && !didCreateThreadInThisIteration;
         const attendeesReportActionID = hasSeparateAttendeesAction ? NumberUtils.rand64() : undefined;
 
         // Pending fields for the transaction
@@ -944,7 +943,7 @@ function updateMultipleMoneyRequests({
                     threadReportID: transactionThreadReportID,
                     parentReportID: iouReport?.reportID,
                     parentActionID: reportAction?.reportActionID,
-                    isOptimisticThread,
+                    isOptimisticThread: didCreateThreadInThisIteration || transactionThread?.ownerAccountID === CONST.POLICY.OWNER_ACCOUNT_ID_FAKE,
                 },
             }),
         };
