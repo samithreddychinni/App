@@ -252,12 +252,12 @@ function DebugTabView({selectedTab, isPlaceholder = false}: Props) {
 
     // pAbsolute is only applied on wide layouts. On narrow layout the bar is placed by its parent
     // (above the bottom tab bar), so detaching it with absolute positioning breaks both the FAB
-    // and the DebugTabView's own placement.
+    // and the DebugTabView's own placement. The placeholder stays in the layout so it keeps the banner's space.
     return (
         <View
             testID={isPlaceholder ? undefined : 'DebugTabViewContainer'}
             style={[
-                shouldUseNarrowLayout ? positionStyle : {...styles.pAbsolute, ...positionStyle},
+                shouldUseNarrowLayout ? positionStyle : !isPlaceholder && {...styles.pAbsolute, ...positionStyle},
                 // Native keeps its floating buttons above a full-width bar, so only the mobile web bar needs this.
                 isMobileWebLandscape && styles.debugTabViewMobileWebLandscape,
                 isPlaceholder && styles.visibilityHidden,
