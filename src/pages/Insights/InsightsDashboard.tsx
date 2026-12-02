@@ -407,6 +407,7 @@ function InsightsDashboard({dashboardID, accessibleDashboards}: {dashboardID: In
     const {isOffline} = useNetwork();
     const isFocused = useIsFocused();
     const isDashboardVisible = useIsTabVisible(SCREENS.INSIGHTS);
+    const [spendDataSignature] = useOnyx(ONYXKEYS.DERIVED.SPEND_DATA_SIGNATURE);
     const previousRequestConditionsRef = useRef<{key: string; isFocused: boolean} | undefined>(undefined);
     const {login} = useCurrentUserPersonalDetails();
     const isSpendDashboard = dashboardID === CONST.INSIGHTS.DASHBOARD.SPEND;
@@ -552,7 +553,8 @@ function InsightsDashboard({dashboardID, accessibleDashboards}: {dashboardID: In
     // Search can replace rows without an Insights response ID. Refresh once when that happens to the chart on screen.
     const shouldRefreshHeadline = previousHash === hash && (didLoseCurrentPeriodResponseID || didLosePreviousPeriodResponseID);
     // Compare mode needs no request. Include the snapshot hashes because the dashboard hash does not cover the effective bucket or eligible charts.
-    const requestConditionsKey = [dashboardID, hash, queryGroupBy, snapshotHashes, isDashboardVisible, isFocused, isOffline].join(':');
+    // The spend signature moves when an expense changes, like a delete that runs only after the panel closes, so the charts are fetched again.
+    const requestConditionsKey = [dashboardID, hash, queryGroupBy, snapshotHashes, isDashboardVisible, isFocused, isOffline, spendDataSignature?.expenses ?? 0].join(':');
     useEffect(() => {
         const previous = previousRequestConditionsRef.current;
         previousRequestConditionsRef.current = {key: requestConditionsKey, isFocused};

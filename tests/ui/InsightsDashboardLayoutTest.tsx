@@ -168,6 +168,34 @@ describe('Insights Spend headline cache', () => {
         expect(getInsights).toHaveBeenCalledTimes(1);
     });
 
+    it('refreshes the charts when an expense changes after the dashboard loaded', () => {
+        // Given an open Spend dashboard that already requested its charts
+        const dashboardID = CONST.INSIGHTS.DASHBOARD.SPEND;
+        const filters = {...DEFAULT_INSIGHTS_FILTERS[dashboardID], groupCurrency: CONST.CURRENCY.USD};
+        let spendDataSignature = {expenses: 1, cardExpenses: 0};
+        mockLayout(false);
+        jest.spyOn(useIsTabVisibleModule, 'default').mockReturnValue(true);
+        jest.spyOn(useInsightsFiltersModule, 'default').mockReturnValue(createMock<ReturnType<typeof useInsightsFiltersModule.default>>({filters}));
+        mockOnyxValues = (key) => {
+            if (key === ONYXKEYS.COLLECTION.POLICY) {
+                return {};
+            }
+            return key === ONYXKEYS.DERIVED.SPEND_DATA_SIGNATURE ? spendDataSignature : undefined;
+        };
+        const getInsights = jest.spyOn(insightsActions, 'getInsights').mockReturnValue(undefined);
+        const {rerender} = render(getDashboard());
+        expect(getInsights).toHaveBeenCalledTimes(1);
+        getInsights.mockClear();
+
+        // When an expense is deleted after the dashboard came back into focus, which moves the spend signature
+        spendDataSignature = {expenses: 2, cardExpenses: 0};
+        rerender(getDashboard());
+        rerender(getDashboard());
+
+        // Then the charts are requested again once, since the earlier response predates the delete
+        expect(getInsights).toHaveBeenCalledTimes(1);
+    });
+
     it.each([false, true])('switches back offline after level two refreshes (legacy level one: %s)', (isLegacy) => {
         // Given level one was cached before level two loaded a higher Spend total
         const dashboardID = CONST.INSIGHTS.DASHBOARD.SPEND;
