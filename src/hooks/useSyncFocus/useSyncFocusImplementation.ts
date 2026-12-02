@@ -22,13 +22,15 @@ const useSyncFocusImplementation = (ref: RefObject<ComponentRef<typeof View> | H
     const contextValue = useContext(ScreenWrapperStatusContext);
 
     const didScreenTransitionEnd = contextValue ? contextValue.didScreenTransitionEnd : true;
+    // A covered screen (e.g. Search under the RHP) must not pull focus away from the screen on top of it.
+    const isScreenFocused = contextValue?.isScreenFocused ?? true;
 
     useLayoutEffect(() => {
         if (isFocused) {
             focusedItemRef = ref.current;
         }
 
-        if (!isFocused || !shouldSyncFocus || !didScreenTransitionEnd) {
+        if (!isFocused || !shouldSyncFocus || !didScreenTransitionEnd || !isScreenFocused) {
             return;
         }
 

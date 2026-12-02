@@ -158,6 +158,7 @@ function ScreenWrapper({
         isSafeAreaTopPaddingApplied,
         isSafeAreaBottomPaddingApplied: includeSafeAreaPaddingBottom,
         shouldEnableMaxHeight: isMaxHeightEnabled,
+        isScreenFocused: isFocused,
     };
 
     // This context allows us to disable the safe area padding offsetting the offline indicator in scrollable components like 'ScrollView', 'SelectionList' or 'FormProvider'.
