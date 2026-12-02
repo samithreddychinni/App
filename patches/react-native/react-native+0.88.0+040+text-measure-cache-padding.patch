@@ -1,0 +1,53 @@
+diff --git a/node_modules/react-native/ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h b/node_modules/react-native/ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h
+index 12469ed..254e8e4 100644
+--- a/node_modules/react-native/ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h
++++ b/node_modules/react-native/ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h
+@@ -119,7 +119,8 @@ inline bool areTextAttributesEquivalentLayoutWise(const TextAttributes &lhs, con
+ {
+   // Here we check all attributes that affect layout metrics and don't check any
+   // attributes that affect only a decorative aspect of displayed text (like
+-  // colors).
++  // colors). paddingLeft/Right and borderLeft/RightWidth count: on Android the
++  // nested-text-padding/border-width patches reserve real advance for them.
+   return std::tie(
+              lhs.fontFamily,
+              lhs.fontWeight,
+@@ -128,7 +129,11 @@ inline bool areTextAttributesEquivalentLayoutWise(const TextAttributes &lhs, con
+              lhs.fontVariationSettings,
+              lhs.allowFontScaling,
+              lhs.dynamicTypeRamp,
+-             lhs.alignment) ==
++             lhs.alignment,
++             lhs.paddingLeft,
++             lhs.paddingRight,
++             lhs.borderLeftWidth,
++             lhs.borderRightWidth) ==
+       std::tie(
+              rhs.fontFamily,
+              rhs.fontWeight,
+@@ -137,7 +142,11 @@ inline bool areTextAttributesEquivalentLayoutWise(const TextAttributes &lhs, con
+              rhs.fontVariationSettings,
+              rhs.allowFontScaling,
+              rhs.dynamicTypeRamp,
+-             rhs.alignment) &&
++             rhs.alignment,
++             rhs.paddingLeft,
++             rhs.paddingRight,
++             rhs.borderLeftWidth,
++             rhs.borderRightWidth) &&
+       floatEquality(lhs.fontSize, rhs.fontSize) && floatEquality(lhs.fontSizeMultiplier, rhs.fontSizeMultiplier) &&
+       floatEquality(lhs.letterSpacing, rhs.letterSpacing) && floatEquality(lhs.lineHeight, rhs.lineHeight) &&
+       floatEquality(lhs.maxFontSizeMultiplier, rhs.maxFontSizeMultiplier);
+@@ -167,7 +176,11 @@ inline size_t textAttributesHashLayoutWise(const TextAttributes &textAttributes)
+       textAttributes.fontVariationSettings,
+       textAttributes.allowFontScaling,
+       textAttributes.dynamicTypeRamp,
+-      textAttributes.alignment);
++      textAttributes.alignment,
++      textAttributes.paddingLeft,
++      textAttributes.paddingRight,
++      textAttributes.borderLeftWidth,
++      textAttributes.borderRightWidth);
+   return seed;
+ }
+ 

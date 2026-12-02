@@ -339,3 +339,12 @@
 - E/App issue: https://github.com/Expensify/App/issues/101427
 - PR introducing patch: https://github.com/Expensify/App/pull/101739
 - Removal: drop this patch once the adopted React Native release contains `f754dbd20a` and `eb90a8d251`.
+
+
+### [react-native+0.88.0+040+text-measure-cache-padding.patch](react-native+0.88.0+040+text-measure-cache-padding.patch)
+
+- Reason: `+030` and `+031` make `borderLeftWidth` / `borderRightWidth` and `paddingLeft` / `paddingRight` of a nested `<Text>` reserve real horizontal advance on Android (`ReactInlinePaddingSpan` spacers), but the text measurement cache key (`areTextAttributesEquivalentLayoutWise` / `textAttributesHashLayoutWise` in `TextMeasureCache.h`) only compares font attributes. When a span gains padding without its text changing, `TextLayoutManager::measure` gets a cache hit and returns the size measured without the padding. The view then lays the wider text out in the old, too narrow box: the last word wraps to a line the box has no height for, so it is clipped and overlaps the next message. This is what happens to a room mention right after "Yes" creates the room (plain `#room` becomes the padded mention chip). The process-wide cache survives navigation, so only an app restart fixed it. The patch adds those four attributes to the layout-wise equality and hash, so a padding or border change is measured again.
+- Upstream PR/issue: 🛑 (the attributes come from our own `+030` / `+031` patches)
+- E/App issue: https://github.com/Expensify/App/issues/108504
+- PR introducing patch: 🛑
+- Removal: drop together with `+030` and `+031`.
