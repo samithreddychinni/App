@@ -10,12 +10,13 @@ import {isMerchantRequired, isValidMoneyRequestAmount} from '@libs/MoneyRequestU
 import {hasEnabledOptions} from '@libs/OptionsListUtils';
 import {getLoginByAccountID} from '@libs/PersonalDetailsUtils';
 import {getTagLists, isGroupPolicy, isMultiLevelTags, resolveCurrentTaxCode} from '@libs/PolicyUtils';
-import {isMoneyRequestAction, wasActionTakenByCurrentUser} from '@libs/ReportActionsUtils';
+import {isMoneyRequestAction} from '@libs/ReportActionsUtils';
 import {
     applyRules,
     canUserPerformWriteAction,
     doesNeedRules,
     isArchivedReport,
+    isCardHeldByCurrentUser,
     isInvoiceReport,
     isIOUReport,
     resolveCanEditFieldOfMoneyRequest,
@@ -34,7 +35,6 @@ import {
     isExpenseUnreported,
     isPerDiemRequest,
     isScanning,
-    isTransactionOwner,
     isUnreportedTransactionOwnedByCurrentUser,
 } from '@libs/TransactionUtils';
 import {getMerchantError, getMerchantErrorMessage} from '@libs/ValidationUtils';
@@ -107,6 +107,9 @@ type TransactionEditPermissionsParams = {
 
     /** The current user's cards, to tell whose unreported managed card expense it is */
     cardList?: OnyxEntry<CardList>;
+
+    /** The current user's self DM actions, the other proof that an unreported card expense is theirs */
+    selfDMReportActions?: OnyxEntry<ReportActions>;
 
     parentReport: OnyxEntry<Report>;
 
@@ -445,6 +448,7 @@ function resolveTransactionEditPermissions({
     disabled,
     shouldSelectPolicyForUnreported,
     cardList,
+    selfDMReportActions,
 }: Omit<TransactionEditPermissionsParams, 'rules'>): RuleDependent<TransactionEditPermissions> {
     if (disabled || !transaction) {
         return NO_EDIT;
@@ -452,8 +456,7 @@ function resolveTransactionEditPermissions({
 
     const isUnreported = isExpenseUnreported(transaction);
     // Admins see members' unreported managed card expenses, but only the card holder can edit them
-    const isCardHolder = isTransactionOwner(transaction, cardList) || (isMoneyRequestAction(parentReportAction) && wasActionTakenByCurrentUser(parentReportAction));
-    if (isUnreported && !isUnreportedTransactionOwnedByCurrentUser(transaction, isCardHolder)) {
+    if (isUnreported && !isUnreportedTransactionOwnedByCurrentUser(transaction, isCardHeldByCurrentUser(transaction, cardList, selfDMReportActions))) {
         return NO_EDIT;
     }
 

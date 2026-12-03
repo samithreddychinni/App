@@ -323,6 +323,7 @@ import {
     isFailedScanAmountPlaceholder,
     isFetchingWaypointsFromServer,
     isManagedCardTransaction,
+    isUnreportedManagedCardTransaction,
     isManualDistanceRequest as isManualDistanceRequestTransactionUtils,
     isMapDistanceRequest,
     isOdometerDistanceRequest,
@@ -6288,9 +6289,21 @@ function canEditMoneyRequest(
     isActionlessReportedExpense = false,
     reportNameValuePairs?: OnyxCollection<ReportNameValuePairs>,
     isMovingExpense = false,
+    cardList?: OnyxEntry<CardList>,
 ): boolean {
     return applyRules(
-        resolveCanEditMoneyRequest(reportAction, linkedTransaction, isChatReportArchived, report, policy, reportActions, isActionlessReportedExpense, reportNameValuePairs, isMovingExpense),
+        resolveCanEditMoneyRequest(
+            reportAction,
+            linkedTransaction,
+            isChatReportArchived,
+            report,
+            policy,
+            reportActions,
+            isActionlessReportedExpense,
+            reportNameValuePairs,
+            isMovingExpense,
+            cardList,
+        ),
         rules,
     );
 }
@@ -6324,6 +6337,22 @@ function combineRuleDependents(first: RuleDependent<boolean>, second: RuleDepend
 }
 
 /**
+ * Whether the current user holds the expense's card: a card list entry of theirs, or their IOU action in their own self DM.
+ * An actor found anywhere else proves nothing, because moving another member's expense can record the mover on the actions it writes.
+ */
+function isCardHeldByCurrentUser(
+    transaction: OnyxEntry<Transaction>,
+    cardList: OnyxEntry<CardList>,
+    selfDMReportActions: OnyxEntry<ReportActions> = getAllReportActions(findSelfDMReportID()),
+): boolean {
+    if (isTransactionOwner(transaction, cardList)) {
+        return true;
+    }
+    const selfDMAction = transaction ? getIOUActionForTransactionID(Object.values(selfDMReportActions ?? {}), transaction.transactionID) : undefined;
+    return !!selfDMAction && wasActionTakenByCurrentUser(selfDMAction);
+}
+
+/**
  * canEditMoneyRequest without the rules, see RuleDependent. canEditMoneyRequest applies the rules to its result, so the
  * conditions live only here.
  */
@@ -6337,6 +6366,7 @@ function resolveCanEditMoneyRequest(
     isActionlessReportedExpense = false,
     reportNameValuePairs?: OnyxCollection<ReportNameValuePairs>,
     isMovingExpense = false,
+    cardList?: OnyxEntry<CardList>,
 ): RuleDependent<boolean> {
     // isDeletedAction treats a missing action as deleted, so it only applies when there is an action to check
     const isDeleted = !isActionlessReportedExpense && isDeletedAction(reportAction);
@@ -6365,14 +6395,13 @@ function resolveCanEditMoneyRequest(
         return false;
     }
 
-    const isActionRequestor = deprecatedCurrentUserAccountID === reportAction?.actorAccountID;
-
     // Domain admins can report unreported managed card transactions, but only the card holder can edit their fields
     if (linkedTransaction.reportID === CONST.REPORT.UNREPORTED_REPORT_ID && isManagedCardTransaction(linkedTransaction)) {
-        return isMovingExpense || isActionRequestor;
+        return isMovingExpense || isCardHeldByCurrentUser(linkedTransaction, cardList);
     }
 
     const moneyRequestReportID = reportAction?.reportID ?? report?.reportID ?? (isActionlessReportedExpense ? linkedTransaction.reportID : undefined);
+    const isActionRequestor = deprecatedCurrentUserAccountID === reportAction?.actorAccountID;
 
     if (!moneyRequestReportID) {
         return actionType === CONST.IOU.REPORT_ACTION_TYPE.TRACK && isActionRequestor;
@@ -6543,11 +6572,14 @@ function canEditMultipleTransactions(
         return false;
     }
 
+    const selfDMActionsKey = `${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${findSelfDMReportID(reports)}` as const;
+    const selfDMReportActions = {...(searchSnapshotData?.[selfDMActionsKey] ?? {}), ...(reportActions?.[selfDMActionsKey] ?? {})};
+
     for (const transaction of selectedTransactions) {
         const isUnreportedExpense = !transaction.reportID || transaction.reportID === CONST.REPORT.UNREPORTED_REPORT_ID;
         if (isUnreportedExpense) {
             // Admins see members' unreported managed card expenses, but only the card holder can edit them
-            if (!isUnreportedTransactionOwnedByCurrentUser(transaction, isTransactionOwner(transaction, cardList))) {
+            if (!isUnreportedTransactionOwnedByCurrentUser(transaction, isCardHeldByCurrentUser(transaction, cardList, selfDMReportActions))) {
                 return false;
             }
             continue;
@@ -6657,6 +6689,8 @@ type CanEditFieldOfMoneyRequestParams = {
     // Temporarily optional while callers are migrated in smaller PRs. Once every caller passes it, the module-level fallback in hasReportBeenForwardedSinceLastSubmit is removed as part of https://github.com/Expensify/App/issues/66419.
     reportActions?: OnyxEntry<ReportActions> | ReportAction[];
     rules: OnyxCollection<Rule>;
+    /** The current user's cards, to tell whose unreported managed card expense it is */
+    cardList?: OnyxEntry<CardList>;
 };
 
 /**
@@ -6678,6 +6712,7 @@ function resolveCanEditFieldOfMoneyRequest({
     policy,
     reportNameValuePairs,
     reportActions,
+    cardList,
 }: Omit<CanEditFieldOfMoneyRequestParams, 'rules'>): RuleDependent<boolean> {
     // A list of fields that cannot be edited by anyone, once an expense has been settled
     const restrictedFields: string[] = [
@@ -6720,6 +6755,7 @@ function resolveCanEditFieldOfMoneyRequest({
         isActionlessReportedExpense,
         reportNameValuePairs,
         fieldToEdit === CONST.EDIT_REQUEST_FIELD.REPORT,
+        cardList,
     );
     // A function still depends on the rules, so only a settled false returns early.
     if (canEditRequest === false) {
@@ -6744,6 +6780,7 @@ function resolveCanEditFieldOfMoneyRequest({
             report,
             policy,
             reportNameValuePairs,
+            cardList,
         }),
     );
 }
@@ -6760,7 +6797,8 @@ function resolveCanEditRestrictedFieldOfMoneyRequest({
     report,
     policy,
     reportNameValuePairs,
-}: Pick<CanEditFieldOfMoneyRequestParams, 'reportAction' | 'fieldToEdit' | 'outstandingReportsByPolicyID' | 'transaction' | 'report' | 'policy' | 'reportNameValuePairs'> & {
+    cardList,
+}: Pick<CanEditFieldOfMoneyRequestParams, 'reportAction' | 'fieldToEdit' | 'outstandingReportsByPolicyID' | 'transaction' | 'report' | 'policy' | 'reportNameValuePairs' | 'cardList'> & {
     moneyRequestAction: OnyxInputOrEntry<ReportAction<typeof CONST.REPORT.ACTIONS.TYPE.IOU>>;
     isActionlessReportedExpense: boolean;
     isDeleteAction: boolean;
@@ -6789,8 +6827,10 @@ function resolveCanEditRestrictedFieldOfMoneyRequest({
         return false;
     }
 
-    const canEditExpense = resolveCanCurrentUserEditExpense(reportAction, moneyRequestReport, reportPolicy);
-    const isRequestor = deprecatedCurrentUserAccountID === reportAction?.actorAccountID;
+    // The card holder is the requester of their unreported card expense even when its IOU action doesn't name them
+    const isUnreportedCardHolder = isUnreportedManagedCardTransaction(transaction) && isCardHeldByCurrentUser(transaction, cardList);
+    const canEditExpense = isUnreportedCardHolder || resolveCanCurrentUserEditExpense(reportAction, moneyRequestReport, reportPolicy);
+    const isRequestor = isUnreportedCardHolder || deprecatedCurrentUserAccountID === reportAction?.actorAccountID;
 
     if (fieldToEdit === CONST.EDIT_REQUEST_FIELD.REIMBURSABLE) {
         return canEditExpense;
@@ -16630,6 +16670,7 @@ export {
     canEditFieldOfMoneyRequest,
     canEditMultipleTransactions,
     canEditMoneyRequest,
+    isCardHeldByCurrentUser,
     resolveCanEditMoneyRequest,
     resolveCanEditFieldOfMoneyRequest,
     applyRules,

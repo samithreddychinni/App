@@ -141,6 +141,8 @@ function useTransactionInlineEdit({transactionID, hash, linkedReportAction}: Use
     // For unreported expenses (SelfDM), use active policy to show policy-specific fields like categories and tags.
     const [activePolicyID] = useOnyx(ONYXKEYS.NVP_ACTIVE_POLICY_ID);
     const [cardList] = useOnyx(ONYXKEYS.CARD_LIST);
+    // Search rows may only have the user's self DM actions in the snapshot, which this useOnyx reads
+    const [snapshotSelfDMActions] = useOnyx(`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${getNonEmptyStringOnyxID(selfDMReportID)}`);
     const reportPolicyID = effectiveParentReport?.policyID;
     const policyID = isUnreported ? activePolicyID : reportPolicyID;
 
@@ -192,6 +194,7 @@ function useTransactionInlineEdit({transactionID, hash, linkedReportAction}: Use
 
     const resolvedPermissions = resolveTransactionEditPermissions({
         cardList,
+        selfDMReportActions: isUnreported ? {...snapshotSelfDMActions, ...parentReportActions} : undefined,
         transaction,
         parentReportAction,
         parentReport: effectiveParentReport,

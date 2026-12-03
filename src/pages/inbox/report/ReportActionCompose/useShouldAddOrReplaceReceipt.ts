@@ -23,6 +23,7 @@ function useShouldAddOrReplaceReceipt(reportID: string) {
     const isTransactionThreadView = isReportTransactionThread(report);
     const [parentReportActions] = useOnyx(`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${getNonEmptyStringOnyxID(isTransactionThreadView ? report?.parentReportID : undefined)}`);
     const [rules] = useOnyx(ONYXKEYS.COLLECTION.RULE);
+    const [cardList] = useOnyx(ONYXKEYS.CARD_LIST);
 
     const filteredReportActions = getFilteredReportActionsForReportView(rawReportActions ? Object.values(rawReportActions) : []);
     const reportTransactions = getAllNonDeletedTransactions(allReportTransactions, filteredReportActions, isOffline, true);
@@ -45,6 +46,7 @@ function useShouldAddOrReplaceReceipt(reportID: string) {
             fieldToEdit: CONST.EDIT_REQUEST_FIELD.RECEIPT,
             transaction,
             rules,
+            cardList,
             reportNameValuePairs: undefined,
             reportActions: isSingleTransactionView ? rawReportActions : parentReportActions,
         }) &&

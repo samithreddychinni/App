@@ -311,6 +311,7 @@ function MoneyRequestReceiptView({
     const canEditReceipt =
         isEditable &&
         canEditFieldOfMoneyRequest({
+            cardList,
             reportAction: parentReportAction,
             reportActions: parentReportActions,
             fieldToEdit: CONST.EDIT_REQUEST_FIELD.RECEIPT,

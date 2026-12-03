@@ -473,20 +473,25 @@ describe('TransactionInlineEdit', () => {
                     await waitForBatchedUpdates();
                 });
 
-                it.each([undefined, buildTrackAction(2), buildTrackAction(CONST.DEFAULT_NUMBER_ID)])('should not let a non-holder edit any cell', (parentReportAction) => {
-                    // Given another member's card expense, where the viewer only has a partial card entry without a cardID
-                    // When resolving the cell permissions
-                    const permissions = getTransactionEditPermissions({...cardParams, parentReportAction, cardList: {[cardID]: {}} as unknown as CardList});
+                // The viewer is the actor of the last one, as after moving the expense, but it is not in their self DM
+                it.each([undefined, buildTrackAction(2), buildTrackAction(CONST.DEFAULT_NUMBER_ID), buildTrackAction(1)])(
+                    'should not let a non-holder edit any cell',
+                    (parentReportAction) => {
+                        // Given another member's card expense, where the viewer only has a partial card entry without a cardID
+                        // When resolving the cell permissions
+                        const permissions = getTransactionEditPermissions({...cardParams, parentReportAction, cardList: {[cardID]: {}} as unknown as CardList});
 
-                    // Then nothing is editable, because the server rejects those writes
-                    expect(permissions).toEqual(allFalsePermissions);
-                });
+                        // Then nothing is editable, because the server rejects those writes
+                        expect(permissions).toEqual(allFalsePermissions);
+                    },
+                );
 
                 it.each([
                     {parentReportAction: undefined, cardList: {[cardID]: {cardID}} as unknown as CardList},
-                    {parentReportAction: buildTrackAction(1), cardList: undefined},
+                    {parentReportAction: buildTrackAction(1), selfDMReportActions: {'1': buildTrackAction(1)}},
+                    {parentReportAction: buildTrackAction(CONST.DEFAULT_NUMBER_ID), cardList: {[cardID]: {cardID}} as unknown as CardList},
                 ])('should let the card holder edit', (holderParams) => {
-                    // Given the card holder, known from either their card list or their IOU action
+                    // Given the card holder, known from either their card list or their IOU action in their self DM
                     // When resolving the cell permissions
                     const permissions = getTransactionEditPermissions({...cardParams, ...holderParams});
 

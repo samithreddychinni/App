@@ -1720,6 +1720,7 @@ describe("another member's unreported managed card expense", () => {
     beforeAll(() => {
         Onyx.init({keys: ONYXKEYS});
         Onyx.merge(ONYXKEYS.SESSION, {email: currentUserEmail, accountID: currentUserAccountID});
+        Onyx.merge(ONYXKEYS.SELF_DM_REPORT_ID, 'selfDM');
         return waitForBatchedUpdates();
     });
 
@@ -1744,8 +1745,11 @@ describe("another member's unreported managed card expense", () => {
         expect(canEditField(actorAccountID, CONST.EDIT_REQUEST_FIELD.REPORT)).toBe(true);
     });
 
-    it('lets the card holder edit and move it', () => {
-        // Given the viewer is the actor of the expense's track action, and no card list is passed
+    it('lets the card holder edit and move it', async () => {
+        // Given the viewer's track action sits in their own self DM, and no card list is passed
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}selfDM`, {[buildTrackAction(currentUserAccountID).reportActionID]: buildTrackAction(currentUserAccountID)});
+        await waitForBatchedUpdates();
+
         // When checking what they may edit
         // Then they keep editing their own expense
         expect(canEditMoneyRequest(buildTrackAction(currentUserAccountID), transaction, undefined)).toBe(true);

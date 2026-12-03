@@ -19,6 +19,7 @@ import {
     getOutstandingChildRequest,
     getParsedComment,
     getTransactionDetails,
+    isCardHeldByCurrentUser,
     isExpenseReport,
     isInvoiceReport as isInvoiceReportReportUtils,
     isSelfDM,
@@ -36,7 +37,6 @@ import {
     isFailedScanAmountPlaceholder,
     isOnHold,
     isSplitChildTransaction,
-    isTransactionOwner,
     isUnreportedTransactionOwnedByCurrentUser,
     shouldShowAttendees,
 } from '@libs/TransactionUtils';
@@ -302,7 +302,8 @@ function updateMultipleMoneyRequests({
             // They are never approved or settled, so their owner can edit every bulk-editable field. Admins also see
             // members' unreported managed card expenses, which only the card holder can edit.
             if (isUnreportedExpense) {
-                return isUnreportedTransactionOwnedByCurrentUser(transaction, isTransactionOwner(transaction, cardList));
+                const selfDMReportActions = reportActions?.[`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${findSelfDMReportID(reports)}`] ?? {};
+                return isUnreportedTransactionOwnedByCurrentUser(transaction, isCardHeldByCurrentUser(transaction, cardList, selfDMReportActions));
             }
 
             return canEditFieldOfMoneyRequest({
