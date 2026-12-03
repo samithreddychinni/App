@@ -9,7 +9,9 @@ import type {CurrencyListActionsContextType} from '@hooks/useCurrencyList';
 import {useCurrencyListActions} from '@hooks/useCurrencyList';
 
 import {updateSplitExpenseAmountField} from '@libs/actions/IOU/SplitExpenseItems';
+import {updateSplitTransactions} from '@libs/actions/IOU/SplitTransactionUpdate';
 import initSplitExpense from '@libs/actions/SplitExpenses';
+import * as API from '@libs/API';
 import {getChildTransactions} from '@libs/TransactionUtils';
 
 import CONST from '@src/CONST';
@@ -22,6 +24,7 @@ import Onyx from 'react-native-onyx';
 import createRandomTransaction from '../utils/collections/transaction';
 import createMock from '../utils/createMock';
 import getOnyxValue from '../utils/getOnyxValue';
+import {translateLocal} from '../utils/TestHelper';
 import waitForBatchedUpdates from '../utils/waitForBatchedUpdates';
 import currencyList from './currencyList.json';
 
@@ -111,6 +114,38 @@ describe('initSplitExpense with search results', () => {
         expect(draft?.amount).toBe(300);
         // And the selected split is never split again as if it were a new expense
         expect(await getDraft(children[0].transactionID)).toBeUndefined();
+    });
+
+    it('keeps the splits that only the search results hold when the draft is saved', async () => {
+        // Given a cleared cache where Onyx holds only the selected split, so the other splits and the original are only in the search results
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}child1`, children[0]);
+        await openSplits({searchTransactions});
+        const draft = await getDraft(ORIGINAL_ID);
+        const write = jest.spyOn(API, 'write').mockImplementation(() => Promise.resolve());
+
+        // When the draft is saved with the transactions the split page reads
+        updateSplitTransactions({
+            ...createMock<Parameters<typeof updateSplitTransactions>[0]>({}),
+            translate: translateLocal,
+            getCurrencyDecimals: currencyListActions.getCurrencyDecimals,
+            getCurrencySymbol: currencyListActions.getCurrencySymbol,
+            allTransactionsList: {...searchTransactions, ...toCollection([children[0]])},
+            allReportsList: {[`${ONYXKEYS.COLLECTION.REPORT}${REPORT.reportID}`]: REPORT},
+            transactionData: {reportID: REPORT.reportID, originalTransactionID: ORIGINAL_ID, splitExpenses: draft?.comment?.splitExpenses ?? [], splitExpensesTotal: 300},
+            expenseReport: REPORT,
+            transactionReport: REPORT,
+            currentUserPersonalDetails: {accountID: 1, login: 'test@example.com'},
+            personalDetails: {},
+            personalDetailsByLogins: {},
+            policyRecentlyUsedCurrencies: [],
+            formatPhoneNumber: (phoneNumber) => phoneNumber,
+        });
+
+        // Then the request keeps every split, as one missing from it would be deleted
+        const sentIDs = Object.entries(write.mock.lastCall?.[1] ?? {})
+            .filter(([key]) => key.endsWith('[transactionID]'))
+            .map(([, value]) => String(value));
+        expect(sentIDs.sort()).toEqual(children.map((child) => child.transactionID));
     });
 
     it('prefers the Onyx copy of a split over the search results', async () => {
