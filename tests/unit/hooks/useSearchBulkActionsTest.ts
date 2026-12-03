@@ -2,6 +2,8 @@ import {act, renderHook, waitFor} from '@testing-library/react-native';
 
 import {ModalActions} from '@components/Modal/Global/ModalContext';
 import OnyxListItemProvider from '@components/OnyxListItemProvider';
+import type {TransactionListItemType} from '@components/Search/SearchList/ListItem/types';
+import {mapTransactionItemToSelectedEntry} from '@components/Search/selectionBuilders';
 import type {SearchQueryJSON, SelectedReports, SelectedTransactions} from '@components/Search/types';
 
 import useSearchBulkActions from '@hooks/useSearchBulkActions';
@@ -21,6 +23,7 @@ import {
     submitMoneyRequestOnSearch,
 } from '@libs/actions/Search';
 import type * as SearchActions from '@libs/actions/Search';
+import initSplitExpense from '@libs/actions/SplitExpenses';
 import Navigation from '@libs/Navigation/Navigation';
 import type * as NetworkState from '@libs/NetworkState';
 import {buildOptimisticExportIntegrationAction} from '@libs/ReportUtils';
@@ -207,9 +210,10 @@ jest.mock('@hooks/usePermissions', () => ({
     default: () => ({isBetaEnabled: (beta: string) => mockEnabledBetas.includes(beta), isBetaEnabledOrUnknown: (beta: string) => mockEnabledBetas.includes(beta)}),
 }));
 
+let mockSelfDMReport: {reportID: string; type: string; chatType: string} | undefined;
 jest.mock('@hooks/useSelfDMReport', () => ({
     __esModule: true,
-    default: () => undefined,
+    default: () => mockSelfDMReport,
 }));
 
 jest.mock('@hooks/useBulkPayOptions', () => ({
@@ -2489,5 +2493,286 @@ describe('useSearchBulkActions - Delete under Select all', () => {
         // Then nothing is queued
         expect(queueBulkDeleteExpenses).not.toHaveBeenCalled();
         expect(queueBulkDeleteReports).not.toHaveBeenCalled();
+    });
+});
+
+describe('useSearchBulkActions - an expense that is already split', () => {
+    const REPORT_ID = 'report1';
+    const ORIGINAL_ID = 'original';
+    const workspaceReport = {
+        reportID: REPORT_ID,
+        policyID: 'policy1',
+        type: CONST.REPORT.TYPE.EXPENSE,
+        ownerAccountID: CURRENT_USER_ACCOUNT_ID,
+        stateNum: CONST.REPORT.STATE_NUM.OPEN,
+        statusNum: CONST.REPORT.STATUS_NUM.OPEN,
+    };
+    type Kind = 'manual' | 'per diem' | 'distance' | 'card';
+
+    function buildExpense(transactionID: string, amount: number, kind: Kind, overrides: Partial<Transaction> = {}): Transaction {
+        const isPerDiem = kind === 'per diem';
+        return {
+            ...createRandomTransaction(1),
+            transactionID,
+            reportID: REPORT_ID,
+            amount,
+            modifiedAmount: '',
+            currency: CONST.CURRENCY.USD,
+            managedCard: kind === 'card',
+            status: CONST.TRANSACTION.STATUS.POSTED,
+            ...(isPerDiem && {iouRequestType: CONST.IOU.REQUEST_TYPE.PER_DIEM}),
+            ...(kind === 'distance' && {iouRequestType: CONST.IOU.REQUEST_TYPE.DISTANCE}),
+            comment: {
+                originalTransactionID: ORIGINAL_ID,
+                source: CONST.IOU.TYPE.SPLIT,
+                ...(isPerDiem && {customUnit: {name: CONST.CUSTOM_UNITS.NAME_PER_DIEM_INTERNATIONAL}}),
+            },
+            ...overrides,
+        };
+    }
+
+    function buildSplit(kind: Kind, count = 3, originalAmount = count * -100) {
+        const original = buildExpense(ORIGINAL_ID, originalAmount, kind, {reportID: CONST.REPORT.SPLIT_REPORT_ID});
+        original.comment = {...original.comment, originalTransactionID: undefined, source: undefined};
+        const children = Array.from({length: count}, (_, index) => buildExpense(`child${index + 1}`, -100, kind));
+        return {original, children};
+    }
+
+    const toCollection = (transactions: Transaction[]) =>
+        Object.fromEntries(transactions.map((transaction) => [`${ONYXKEYS.COLLECTION.TRANSACTION}${transaction.transactionID}`, transaction]));
+
+    function select(transaction: Transaction, overrides: Partial<SelectedTransactions[string]> = {}) {
+        return makeSelectedTransaction({
+            canSplit: true,
+            hasBeenSplit: true,
+            transaction,
+            report: workspaceReport,
+            reportID: transaction.reportID,
+            reportAction: createMock<ReportAction>({
+                reportActionID: `action-${transaction.transactionID}`,
+                actionName: CONST.REPORT.ACTIONS.TYPE.IOU,
+                actorAccountID: CURRENT_USER_ACCOUNT_ID,
+                originalMessage: {type: CONST.IOU.REPORT_ACTION_TYPE.CREATE, IOUTransactionID: transaction.transactionID},
+            }),
+            ...overrides,
+        });
+    }
+
+    async function load(onyxTransactions: Transaction[], searchTransactions: Transaction[] = onyxTransactions) {
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${REPORT_ID}`, workspaceReport);
+        for (const transaction of onyxTransactions) {
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${transaction.transactionID}`, transaction);
+        }
+        mockCurrentSearchResults = {
+            search: {type: CONST.SEARCH.DATA_TYPES.EXPENSE},
+            data: {...toCollection(searchTransactions), [`${ONYXKEYS.COLLECTION.REPORT}${REPORT_ID}`]: workspaceReport},
+        };
+        await waitForBatchedUpdates();
+    }
+
+    async function getBulkActions() {
+        const {result} = renderHook(() => useSearchBulkActions({queryJSON: baseQueryJSON}), {wrapper: OnyxListItemProvider});
+        await waitForBatchedUpdates();
+        const {headerButtonsOptions} = result.current;
+        return {
+            splitOption: headerButtonsOptions.find((option) => option.value === CONST.SEARCH.BULK_ACTION_TYPES.SPLIT),
+            hasDelete: headerButtonsOptions.some((option) => option.value === CONST.SEARCH.BULK_ACTION_TYPES.DELETE),
+        };
+    }
+
+    beforeAll(() => {
+        Onyx.init({keys: ONYXKEYS});
+    });
+
+    beforeEach(async () => {
+        jest.clearAllMocks();
+        mockIsOffline = false;
+        mockAreAllMatchingItemsSelected = false;
+        mockExcludedTransactions = {};
+        mockSelectedReports = [];
+        mockSelfDMReport = undefined;
+        mockGetExportTemplates.mockReturnValue({customTemplates: [], defaultTemplates: []});
+        await Onyx.clear();
+        await Onyx.merge(ONYXKEYS.SESSION, {accountID: CURRENT_USER_ACCOUNT_ID, email: 'test@example.com'});
+    });
+
+    afterEach(async () => {
+        mockSelfDMReport = undefined;
+        await Onyx.clear();
+    });
+
+    it.each<[Kind, boolean, boolean]>([
+        ['per diem', false, true],
+        ['manual', true, false],
+        ['distance', true, false],
+        ['card', false, false],
+    ])('offers Edit splits for one %s split among several (Delete offered: %s)', async (kind, isDeleteOffered, opensSplitPage) => {
+        // Given one of three splits selected on Spend
+        const {original, children} = buildSplit(kind);
+        await load([original, ...children]);
+        mockSelectedTransactions = {child1: select(children[0])};
+
+        // When the bulk actions are built and the split entry is picked
+        const {splitOption, hasDelete} = await getBulkActions();
+        act(() => {
+            splitOption?.onSelected?.();
+        });
+
+        // Then it edits the existing splits, and a per diem split opens on its own page without a Delete, as in the expense view
+        expect(splitOption?.text).toBe('iou.editSplits');
+        expect(hasDelete).toBe(isDeleteOffered);
+        expect(jest.mocked(initSplitExpense).mock.lastCall?.[8]?.navigateToEditSplitExpense).toBe(opensSplitPage);
+    });
+
+    it.each<Kind>(['per diem', 'manual'])('offers Edit splits when the original and the other %s splits are only in the search results', async (kind) => {
+        // Given a cleared cache where Onyx holds only the selected split
+        const {original, children} = buildSplit(kind);
+        await load([children[0]], [original, ...children]);
+        mockSelectedTransactions = {child1: select(children[0])};
+
+        // When the split entry is picked
+        const {splitOption} = await getBulkActions();
+        act(() => {
+            splitOption?.onSelected?.();
+        });
+
+        // Then the split flow is handed every split, so saving it cannot delete the ones Onyx does not hold
+        expect(splitOption?.text).toBe('iou.editSplits');
+        expect(Object.keys(jest.mocked(initSplitExpense).mock.lastCall?.[8]?.searchTransactions ?? {})).toEqual(expect.arrayContaining(Object.keys(toCollection([original, ...children]))));
+    });
+
+    it.each<Kind>(['per diem', 'manual'])('offers Split and Delete for the only %s split left', async (kind) => {
+        // Given a split whose single child accounts for the whole original expense
+        const {original, children} = buildSplit(kind, 1);
+        await load([original, ...children]);
+        mockSelectedTransactions = {child1: select(children[0])};
+
+        // When the bulk actions are built
+        const {splitOption, hasDelete} = await getBulkActions();
+
+        // Then it can be split again or deleted, as in the report and expense views
+        expect(splitOption?.text).toBe('iou.split');
+        expect(hasDelete).toBe(true);
+    });
+
+    it.each<[string, Kind, (split: ReturnType<typeof buildSplit>) => Transaction[]]>([
+        ['a per diem sibling is not loaded', 'per diem', ({original, children}) => [original, children[0], children[1]]],
+        ['a manual sibling is not loaded', 'manual', ({original, children}) => [original, children[0], children[1]]],
+        ['no per diem sibling is loaded', 'per diem', ({original, children}) => [original, children[0]]],
+        ['no manual sibling is loaded', 'manual', ({original, children}) => [original, children[0]]],
+        ['the per diem original is not loaded', 'per diem', ({children}) => children],
+        ['the manual original is not loaded', 'manual', ({children}) => children],
+        ['the split was reverted and stale splits are still listed', 'manual', ({original, children}) => [{...original, reportID: REPORT_ID}, ...children]],
+        [
+            'a manual sibling is pending deletion',
+            'manual',
+            ({original, children}) => [original, children[0], children[1], {...children[2], pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE}],
+        ],
+    ])('offers neither Edit splits nor Split when %s', async (_label, kind, getLoaded) => {
+        // Given splits that do not add up to the original, as a filtered search or a cleared cache can leave them
+        const split = buildSplit(kind);
+        await load(getLoaded(split));
+        mockSelectedTransactions = {child1: select(split.children[0])};
+
+        // When the bulk actions are built
+        const {splitOption, hasDelete} = await getBulkActions();
+
+        // Then the split flow stays closed, since saving it could delete the missing splits, and per diem keeps no Delete
+        expect(splitOption).toBeUndefined();
+        expect(hasDelete).toBe(kind !== 'per diem');
+    });
+
+    it('offers no split entry when the report the split pages need is not in Onyx', async () => {
+        // Given a complete split whose report only the search results hold
+        const {original, children} = buildSplit('manual');
+        await load([original, ...children]);
+        await Onyx.set(`${ONYXKEYS.COLLECTION.REPORT}${REPORT_ID}`, null);
+        mockSelectedTransactions = {child1: select(children[0])};
+
+        // When the bulk actions are built
+        const {splitOption} = await getBulkActions();
+
+        // Then Edit splits is not offered, since the split page would show Not Found
+        expect(splitOption).toBeUndefined();
+    });
+
+    it('offers no split entry when several splits of the expense are selected', async () => {
+        // Given every split of an expense selected
+        const {original, children} = buildSplit('per diem');
+        await load([original, ...children]);
+        mockSelectedTransactions = Object.fromEntries(children.map((child) => [child.transactionID, select(child)]));
+
+        // When the bulk actions are built
+        const {splitOption} = await getBulkActions();
+
+        // Then there is no split entry, since it works on one expense
+        expect(splitOption).toBeUndefined();
+    });
+
+    it.each([
+        ['the owner of an open report', {}, {}, CURRENT_USER_ACCOUNT_ID, CONST.POLICY.ROLE.USER, true],
+        ['an admin on a submitted report of another member', {stateNum: 1, statusNum: 1}, {ownerAccountID: 2}, 2, CONST.POLICY.ROLE.ADMIN, true],
+        ['the owner of an approved report', {stateNum: 2, statusNum: 3}, {}, CURRENT_USER_ACCOUNT_ID, CONST.POLICY.ROLE.USER, false],
+        ['an admin on a paid report', {stateNum: 2, statusNum: 4}, {}, CURRENT_USER_ACCOUNT_ID, CONST.POLICY.ROLE.ADMIN, false],
+        ['another member without a role on the report', {}, {ownerAccountID: 2}, 2, CONST.POLICY.ROLE.USER, false],
+    ])('follows the expense view permission for %s', async (_label, state, owner, actorAccountID, role, isOffered) => {
+        // Given a per diem split selected through the same builder Spend uses, so eligibility is not stubbed
+        const {original, children} = buildSplit('per diem');
+        const report = {...workspaceReport, ...state, ...owner};
+        const policy = {id: 'policy1', type: CONST.POLICY.TYPE.TEAM, role, employeeList: {'test@example.com': {email: 'test@example.com', role}}};
+        await load([original, ...children]);
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${REPORT_ID}`, report);
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY}policy1`, policy);
+        await waitForBatchedUpdates();
+        const item = createMock<TransactionListItemType>({...children[0], keyForList: 'child1', report, policy, reportAction: select(children[0]).reportAction});
+        item.reportAction = createMock<ReportAction>({...item.reportAction, actorAccountID});
+        const [key, entry] = mapTransactionItemToSelectedEntry({
+            item,
+            itemTransaction: children[0],
+            originalItemTransaction: original,
+            currentUserLogin: 'test@example.com',
+            currentUserAccountID: CURRENT_USER_ACCOUNT_ID,
+            selfDMReport: undefined,
+            allowNegativeAmount: false,
+            parentReport: undefined,
+            rules: undefined,
+        });
+        mockSelectedTransactions = {[key]: entry};
+
+        // When the bulk actions are built
+        const {splitOption} = await getBulkActions();
+
+        // Then Edit splits follows the permission to split that expense
+        expect(splitOption?.text).toBe(isOffered ? 'iou.editSplits' : undefined);
+    });
+
+    it('offers Edit splits for a per diem split in the self DM', async () => {
+        // Given an unreported per diem split, whose report is the self DM
+        const selfDMReport = {reportID: 'selfDM', type: CONST.REPORT.TYPE.CHAT, chatType: CONST.REPORT.CHAT_TYPE.SELF_DM};
+        const {original, children} = buildSplit('per diem');
+        const unreported = children.map((child) => ({...child, reportID: CONST.REPORT.UNREPORTED_REPORT_ID}));
+        await load([original, ...unreported]);
+        mockSelfDMReport = selfDMReport;
+        mockSelectedTransactions = {child1: select(unreported[0], {report: undefined})};
+
+        // When the bulk actions are built
+        const {splitOption} = await getBulkActions();
+
+        // Then Edit splits is offered
+        expect(splitOption?.text).toBe('iou.editSplits');
+    });
+
+    it('keeps Split for an expense that is not split', async () => {
+        // Given an ordinary expense
+        const expense = buildExpense('child1', -100, 'manual', {comment: {}});
+        await load([expense]);
+        mockSelectedTransactions = {child1: select(expense, {hasBeenSplit: false})};
+
+        // When the bulk actions are built
+        const {splitOption, hasDelete} = await getBulkActions();
+
+        // Then the menu is as before
+        expect(splitOption?.text).toBe('iou.split');
+        expect(hasDelete).toBe(true);
     });
 });

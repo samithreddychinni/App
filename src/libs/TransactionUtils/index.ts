@@ -1341,6 +1341,21 @@ function getChildTransactions(transactions: OnyxCollection<Transaction>, origina
 }
 
 /**
+ * Returns the splits of an original expense, but only when they add up to it. Otherwise some may not be loaded (a filtered or paginated
+ * search, a cleared cache), and saving a split draft built without them would delete them, so nothing is returned.
+ */
+function getCompleteSplitTransactions(transactions: OnyxCollection<Transaction>, originalTransactionID: string | undefined) {
+    const originalTransaction = transactions?.[`${ONYXKEYS.COLLECTION.TRANSACTION}${originalTransactionID}`];
+    // An original that left the split container was reverted, so any splits still listed for it are stale
+    if (!originalTransaction || !isSplitContainerTransaction(originalTransaction)) {
+        return [];
+    }
+    const splitTransactions = getChildTransactions(transactions, originalTransactionID);
+    const splitTotal = splitTransactions.reduce((total, splitTransaction) => total + getAmount(splitTransaction, true), 0);
+    return Math.abs(splitTotal) === Math.abs(getAmount(originalTransaction, true)) ? splitTransactions : [];
+}
+
+/**
  * Creates sections data for unreported expenses, marking transactions with DELETE pending action as disabled
  */
 function createUnreportedExpenses(transactions: Array<OnyxEntry<Transaction> | undefined>): UnreportedExpenseListItemType[] {
@@ -1766,6 +1781,7 @@ export {
     getTransactionPendingAction,
     isTransactionPendingDelete,
     getChildTransactions,
+    getCompleteSplitTransactions,
     createUnreportedExpenses,
     getEligibleTransactionsToAdd,
     isDemoTransaction,

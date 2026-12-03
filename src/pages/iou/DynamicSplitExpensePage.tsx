@@ -639,7 +639,7 @@ function DynamicSplitExpensePage({route}: DynamicSplitExpensePageProps) {
         }
         KeyboardUtils.dismiss({
             afterTransition: () => {
-                initDraftSplitExpenseDataForEdit(draftTransaction, item.transactionID, item.reportID ?? reportID);
+                initDraftSplitExpenseDataForEdit(draftTransaction, item.transactionID, item.reportID ?? reportID, undefined, transaction);
                 Navigation.navigate(createDynamicRoute(DYNAMIC_ROUTES.SPLIT_EXPENSE_EDIT.getRoute(item.reportID ?? reportID, item.transactionID)));
             },
         });

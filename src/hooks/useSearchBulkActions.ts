@@ -135,6 +135,7 @@ import playSound, {SOUNDS} from '@libs/Sound';
 import StringUtils from '@libs/StringUtils';
 import {shouldRestrictUserBillableActions} from '@libs/SubscriptionUtils';
 import {
+    getCompleteSplitTransactions,
     getDeleteConfirmationPrompt,
     getDeleteExpenseTitle,
     getOriginalTransactionWithSplitInfo,
@@ -3695,7 +3696,6 @@ function useSearchBulkActions({queryJSON}: UseSearchBulkActionsParams) {
         const isSplittable = !!firstTransactionMeta?.canSplit;
         const isAlreadySplit = !!firstTransactionMeta?.hasBeenSplit;
 
-        const canSplitTransaction = selectedTransactionsKeys.length === 1 && !isAlreadySplit && isSplittable;
         const firstOriginalTransactionID = firstTransaction?.comment?.originalTransactionID;
         const firstOriginalTransaction =
             (firstOriginalTransactionID ? currentSearchResults?.data?.[`${ONYXKEYS.COLLECTION.TRANSACTION}${firstOriginalTransactionID}`] : undefined) ??
@@ -3704,9 +3704,17 @@ function useSearchBulkActions({queryJSON}: UseSearchBulkActionsParams) {
         const {isExpenseSplit: isFirstTransactionExpenseSplit, originalTransaction: firstSourceTransaction} = getOriginalTransactionWithSplitInfo(firstTransaction, firstOriginalTransaction);
         const isFirstTransactionPerDiemSplit = selectedTransactionsKeys.length === 1 && isFirstTransactionExpenseSplit && isPerDiemRequest(firstSourceTransaction);
 
+        const isSplitChild = isAlreadySplit || isFirstTransactionExpenseSplit;
+        // An already split expense is only offered when all its splits are loaded and the report the split pages need is there
+        const loadedSplitCount =
+            selectedTransactionsKeys.length === 1 && isSplitChild && firstTransactionReport ? getCompleteSplitTransactions(allTransactions, firstOriginalTransactionID).length : 0;
+        const canEditSplits = loadedSplitCount > 1;
+        const isOnlySplitLeft = loadedSplitCount === 1;
+        const canSplitTransaction = selectedTransactionsKeys.length === 1 && isSplittable && (!isSplitChild || canEditSplits || isOnlySplitLeft);
+
         if (canSplitTransaction) {
             options.push({
-                text: translate('iou.split'),
+                text: canEditSplits ? translate('iou.editSplits') : translate('iou.split'),
                 icon: expensifyIcons.ArrowSplit,
                 value: CONST.SEARCH.BULK_ACTION_TYPES.SPLIT,
                 sentryLabel: CONST.SENTRY_LABEL.SEARCH.BULK_ACTIONS_SPLIT,
@@ -3720,6 +3728,7 @@ function useSearchBulkActions({queryJSON}: UseSearchBulkActionsParams) {
                         personalPolicy?.outputCurrency,
                         getCurrencyDecimals,
                         getCurrencySymbol,
+                        {navigateToEditSplitExpense: canEditSplits && isFirstTransactionPerDiemSplit, searchTransactions: allTransactions},
                     );
                 },
             });
@@ -3762,7 +3771,8 @@ function useSearchBulkActions({queryJSON}: UseSearchBulkActionsParams) {
                 onSelected: invokeDuplicateReportHandler,
             });
         }
-        if (canShowDeleteAction && !isFirstTransactionPerDiemSplit) {
+        // A per diem split is removed through "Edit splits", unless it is the only one left
+        if (canShowDeleteAction && (!isFirstTransactionPerDiemSplit || isOnlySplitLeft)) {
             options.push(deleteOption);
         }
 

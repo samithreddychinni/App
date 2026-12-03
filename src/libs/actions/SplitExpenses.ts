@@ -69,7 +69,7 @@ function initSplitExpense(
     personalPolicyOutputCurrency: string | undefined,
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'],
     getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'],
-    {navigateToEditSplitExpense = false}: {navigateToEditSplitExpense?: boolean} = {},
+    {navigateToEditSplitExpense = false, searchTransactions}: {navigateToEditSplitExpense?: boolean; searchTransactions?: OnyxCollection<Transaction>} = {},
 ): void {
     if (!transaction) {
         return;
@@ -82,9 +82,11 @@ function initSplitExpense(
 
     const parentReport = allReports?.[`${ONYXKEYS.COLLECTION.REPORT}${report?.parentReportID}`];
     const originalTransactionID = transaction?.comment?.originalTransactionID;
-    const originalTransaction = allTransactions?.[`${ONYXKEYS.COLLECTION.TRANSACTION}${originalTransactionID}`];
+    // The split pages read search results under Onyx (useAllTransactions) and delete on Save any split missing from the draft, so build it from the same set
+    const transactions = searchTransactions ? {...searchTransactions, ...allTransactions} : allTransactions;
+    const originalTransaction = transactions?.[`${ONYXKEYS.COLLECTION.TRANSACTION}${originalTransactionID}`];
     const {isExpenseSplit} = getOriginalTransactionWithSplitInfo(transaction, originalTransaction);
-    const relatedTransactions = getChildTransactions(allTransactions, originalTransactionID);
+    const relatedTransactions = getChildTransactions(transactions, originalTransactionID);
     const hasMultipleSplits = relatedTransactions.length > 1;
     const transactionReport = allReports?.[`${ONYXKEYS.COLLECTION.REPORT}${transaction?.reportID}`];
     const shouldShowSplitIndicator = isExpenseSplit && hasMultipleSplits;
@@ -134,7 +136,7 @@ function initSplitExpense(
             const splitExpenseOverviewRoute = isSearchTopmostFullScreenRoute()
                 ? createDynamicRoute(DYNAMIC_ROUTES.MONEY_REQUEST_SPLIT_EXPENSE_SEARCH.getRoute(reportID, originalTransactionID))
                 : createDynamicRoute(DYNAMIC_ROUTES.MONEY_REQUEST_SPLIT_EXPENSE.getRoute(reportID, originalTransactionID));
-            initDraftSplitExpenseDataForEdit(draftTransaction, transaction.transactionID, reportID);
+            initDraftSplitExpenseDataForEdit(draftTransaction, transaction.transactionID, reportID, undefined, originalTransaction);
             // Open the edit page only after the overview's RHP has mounted. Pushed in the same tick, the edit page replaces the overview's RHP,
             // so going back from it (e.g. after Remove split) closes the RHP instead of returning to the overview to Save.
             Navigation.navigate(splitExpenseOverviewRoute, {
