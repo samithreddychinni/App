@@ -31,7 +31,8 @@ function BankAccountPurposePage() {
     return (
         <ScreenWrapper
             shouldEnablePickerAvoiding={false}
-            shouldShowOfflineIndicator={false}
+            // The purpose step shows a full page offline view, so only the country step needs the indicator
+            shouldShowOfflineIndicator={showCountrySelection}
             testID={BankAccountPurposePage.displayName}
         >
             <CollapsibleHeaderOnKeyboardGroup>

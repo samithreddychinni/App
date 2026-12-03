@@ -2,6 +2,8 @@ import {act, render} from '@testing-library/react-native';
 
 import SelectionList from '@components/SelectionList';
 
+import useNetwork from '@hooks/useNetwork';
+
 import searchOptions from '@libs/searchOptions';
 import StringUtils from '@libs/StringUtils';
 
@@ -32,7 +34,7 @@ jest.mock('@react-navigation/native', () => {
     };
 });
 
-jest.mock('@components/BlockingViews/FullPageOfflineBlockingView', () => jest.fn(({children}: {children: React.ReactNode}) => children));
+jest.mock('@components/BlockingViews/BlockingView', () => jest.fn(() => null));
 jest.mock('@components/SelectionList', () => jest.fn(() => null));
 jest.mock('@components/SelectionList/ListItem/SingleSelectListItem', () => jest.fn(() => null));
 jest.mock('@hooks/useDebouncedState', () =>
@@ -75,6 +77,7 @@ describe('CountrySelectionList', () => {
         mockMountCount = 0;
         mockUnmountCount = 0;
         mockedSelectionList.mockClear();
+        jest.mocked(useNetwork).mockReturnValue({isOffline: false});
         mockedSelectionList.mockImplementation(() => {
             React.useEffect(() => {
                 mockMountCount += 1;
@@ -191,6 +194,37 @@ describe('CountrySelectionList', () => {
                 isSelected: true,
             }),
         );
+    });
+
+    it('keeps the countries listed and searchable offline, with confirm disabled until reconnecting', () => {
+        const props = {selectedCountry: initialCountry, countries, onCountrySelected: jest.fn(), onConfirm: jest.fn()};
+        // Given the list opened online with a country selected
+        const {rerender} = render(<CountrySelectionList {...props} />);
+        expect(mockedSelectionList.mock.lastCall?.[0].confirmButtonOptions?.isDisabled).toBe(false);
+
+        // When the connection drops while the list is open
+        jest.mocked(useNetwork).mockReturnValue({isOffline: true});
+        mockedSelectionList.mockClear();
+        rerender(<CountrySelectionList {...props} />);
+
+        // Then every country is still listed, since they are bundled with the app, but the step cannot be confirmed
+        expect(mockedSelectionList.mock.lastCall?.[0].data).toHaveLength(countries.length);
+        expect(mockedSelectionList.mock.lastCall?.[0].confirmButtonOptions?.isDisabled).toBe(true);
+
+        // When the user searches while offline
+        act(() => {
+            mockedSelectionList.mock.lastCall?.[0].textInputOptions?.onChangeText?.('Albania');
+        });
+
+        // Then the search filters the list locally
+        expect(mockedSelectionList.mock.lastCall?.[0].data.map((item) => item.keyForList)).toContain('AL');
+
+        // When the connection returns
+        jest.mocked(useNetwork).mockReturnValue({isOffline: false});
+        rerender(<CountrySelectionList {...props} />);
+
+        // Then the selected country can be submitted again
+        expect(mockedSelectionList.mock.lastCall?.[0].confirmButtonOptions?.isDisabled).toBe(false);
     });
 
     it('keeps natural filtered ordering while search is active', () => {
