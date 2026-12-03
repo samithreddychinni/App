@@ -10,6 +10,7 @@ import useSearchBulkActions from '@hooks/useSearchBulkActions';
 
 import {unholdRequest} from '@libs/actions/IOU/Hold';
 import {approveMoneyRequest} from '@libs/actions/IOU/ReportWorkflow';
+import {openReport} from '@libs/actions/Report';
 import {
     exportSearchItemsToCSV,
     getExportTemplates,
@@ -103,6 +104,7 @@ jest.mock('@libs/actions/Report', () => ({
     markAsManuallyExported: jest.fn(),
     moveIOUReportToPolicy: jest.fn(),
     moveIOUReportToPolicyAndInviteSubmitter: jest.fn(),
+    openReport: jest.fn(),
 }));
 
 jest.mock('@libs/actions/User', () => ({
@@ -2558,7 +2560,10 @@ describe('useSearchBulkActions - an expense that is already split', () => {
         });
     }
 
-    async function load(onyxTransactions: Transaction[], searchTransactions: Transaction[] = onyxTransactions) {
+    // Search never returns the original of a split, only its splits (checked against real Search responses)
+    const withoutOriginal = (transactions: Transaction[]) => transactions.filter((transaction) => transaction.reportID !== CONST.REPORT.SPLIT_REPORT_ID);
+
+    async function load(onyxTransactions: Transaction[], searchTransactions: Transaction[] = withoutOriginal(onyxTransactions)) {
         await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${REPORT_ID}`, workspaceReport);
         for (const transaction of onyxTransactions) {
             await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${transaction.transactionID}`, transaction);
@@ -2624,21 +2629,147 @@ describe('useSearchBulkActions - an expense that is already split', () => {
         expect(jest.mocked(initSplitExpense).mock.lastCall?.[8]?.navigateToEditSplitExpense).toBe(opensSplitPage);
     });
 
-    it.each<Kind>(['per diem', 'manual'])('offers Edit splits when the original and the other %s splits are only in the search results', async (kind) => {
-        // Given a cleared cache where Onyx holds only the selected split
+    // What opening the expense report puts in Onyx: the original and every split the report holds
+    async function respondToOpenReport(transactions: Transaction[]) {
+        await act(async () => {
+            for (const transaction of transactions) {
+                await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${transaction.transactionID}`, transaction);
+            }
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.RAM_ONLY_REPORT_LOADING_STATE}${REPORT_ID}`, {isLoadingInitialReportActions: false, hasOnceLoadedReportActions: true});
+            await waitForBatchedUpdates();
+        });
+    }
+
+    async function renderBulkActions() {
+        const view = renderHook(() => useSearchBulkActions({queryJSON: baseQueryJSON}), {wrapper: OnyxListItemProvider});
+        await waitForBatchedUpdates();
+        const getSplitOption = () => view.result.current.headerButtonsOptions.find((option) => option.value === CONST.SEARCH.BULK_ACTION_TYPES.SPLIT);
+        const update = async () => {
+            view.rerender({});
+            await act(waitForBatchedUpdates);
+        };
+        return {getSplitOption, update};
+    }
+
+    it.each<[Kind, string, (children: Transaction[]) => Transaction[], (children: Transaction[]) => Transaction[]]>([
+        ['per diem', 'every split listed', (children) => children, (children) => children],
+        ['manual', 'every split listed', (children) => children, (children) => children],
+        ['per diem', 'a search filtered to one split', (children) => [children[0]], (children) => [children[0]]],
+        ['manual', 'a search filtered to one split', () => [], (children) => [children[0]]],
+    ])('loads the expense report and then offers Edit splits for a %s split with %s on a cold cache', async (kind, _label, getCached, getFound) => {
+        // Given a cleared cache, where neither Onyx nor the search results hold the original
         const {original, children} = buildSplit(kind);
-        await load([children[0]], [original, ...children]);
+        await load(getCached(children), getFound(children));
         mockSelectedTransactions = {child1: select(children[0])};
 
-        // When the split entry is picked
-        const {splitOption} = await getBulkActions();
-        act(() => {
-            splitOption?.onSelected?.();
-        });
+        // When one split is selected
+        const {getSplitOption, update} = await renderBulkActions();
+        await update();
 
-        // Then the split flow is handed every split, so saving it cannot delete the ones Onyx does not hold
-        expect(splitOption?.text).toBe('iou.editSplits');
+        // Then the expense report is requested once, without reading it or starting guided setup, and nothing is offered yet
+        expect(openReport).toHaveBeenCalledTimes(1);
+        expect(openReport).toHaveBeenCalledWith(expect.objectContaining({reportID: REPORT_ID, shouldMarkAsRead: false, shouldKeepManualUnreadMarker: true, introSelected: undefined}));
+        expect(getSplitOption()).toBeUndefined();
+
+        // When the report arrives
+        await respondToOpenReport([original, ...children]);
+
+        // Then Edit splits appears and is handed every split, so saving it cannot delete any
+        expect(getSplitOption()?.text).toBe('iou.editSplits');
+        act(() => {
+            getSplitOption()?.onSelected?.();
+        });
         expect(Object.keys(jest.mocked(initSplitExpense).mock.lastCall?.[8]?.searchTransactions ?? {})).toEqual(expect.arrayContaining(Object.keys(toCollection([original, ...children]))));
+        expect(openReport).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps Edit splits hidden, without asking again, when the report does not bring every split', async () => {
+        // Given a split whose sibling is neither in the report nor in the search results
+        const {original, children} = buildSplit('manual');
+        await load([], [children[0]]);
+        mockSelectedTransactions = {child1: select(children[0])};
+        const {getSplitOption, update} = await renderBulkActions();
+
+        // When the report arrives without that sibling and the same split is selected again
+        await respondToOpenReport([original, children[0], children[1]]);
+        mockSelectedTransactions = {};
+        await update();
+        mockSelectedTransactions = {child1: select(children[0])};
+        await update();
+
+        // Then editing stays closed, since saving could delete it, and the loaded report is not requested again
+        expect(getSplitOption()).toBeUndefined();
+        expect(openReport).toHaveBeenCalledTimes(1);
+    });
+
+    it('retries a failed load only when the split is selected again', async () => {
+        // Given a request that fails, which leaves the report not loaded
+        const {children} = buildSplit('manual');
+        await load(children);
+        mockSelectedTransactions = {child1: select(children[0])};
+        const {getSplitOption, update} = await renderBulkActions();
+        for (const isLoadingInitialReportActions of [true, false]) {
+            await act(async () => {
+                await Onyx.merge(`${ONYXKEYS.COLLECTION.RAM_ONLY_REPORT_LOADING_STATE}${REPORT_ID}`, {isLoadingInitialReportActions});
+                await waitForBatchedUpdates();
+            });
+        }
+        await update();
+
+        // Then nothing retries on its own
+        expect(openReport).toHaveBeenCalledTimes(1);
+        expect(getSplitOption()).toBeUndefined();
+
+        // When the split is selected again
+        mockSelectedTransactions = {};
+        await update();
+        mockSelectedTransactions = {child1: select(children[0])};
+        await update();
+
+        // Then it is requested once more
+        expect(openReport).toHaveBeenCalledTimes(2);
+    });
+
+    it('waits for the connection before loading the report', async () => {
+        // Given a cleared cache while offline, where a write would only be queued
+        const {children} = buildSplit('manual');
+        await load(children);
+        mockIsOffline = true;
+        mockSelectedTransactions = {child1: select(children[0])};
+        const {update} = await renderBulkActions();
+        expect(openReport).not.toHaveBeenCalled();
+
+        // When the connection returns
+        mockIsOffline = false;
+        await update();
+
+        // Then the report is requested
+        expect(openReport).toHaveBeenCalledTimes(1);
+    });
+
+    it.each<[string, (split: ReturnType<typeof buildSplit>) => {onyx: Transaction[]; selection: SelectedTransactions}]>([
+        ['every split and the original are loaded', ({original, children}) => ({onyx: [original, ...children], selection: {child1: select(children[0])}})],
+        ['several splits are selected', ({children}) => ({onyx: children, selection: {child1: select(children[0]), child2: select(children[1])}})],
+        ['the split cannot be edited', ({children}) => ({onyx: children, selection: {child1: select(children[0], {canSplit: false})}})],
+        ['the expense is not split', ({children}) => ({onyx: children, selection: {child1: select(children[0], {hasBeenSplit: false})}})],
+        [
+            'the split is unreported',
+            ({children}) => {
+                const unreported = {...children[0], reportID: CONST.REPORT.UNREPORTED_REPORT_ID};
+                return {onyx: [unreported], selection: {child1: select(unreported)}};
+            },
+        ],
+    ])('requests no report when %s', async (_label, getCase) => {
+        // Given a selection that either needs nothing or could not use what a report returns
+        const {onyx, selection} = getCase(buildSplit('manual'));
+        await load(onyx);
+        mockSelectedTransactions = selection;
+
+        // When the bulk actions are built
+        await renderBulkActions();
+
+        // Then no request is made
+        expect(openReport).not.toHaveBeenCalled();
     });
 
     it.each<Kind>(['per diem', 'manual'])('offers Split and Delete for the only %s split left', async (kind) => {

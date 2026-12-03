@@ -20,7 +20,7 @@ import type {PayMoneyRequestFunctionParams} from '@libs/actions/IOU/PayMoneyRequ
 import {approveMoneyRequest} from '@libs/actions/IOU/ReportWorkflow';
 import {setupMergeTransactionDataAndNavigate} from '@libs/actions/MergeTransaction';
 import {openPaymentMethods} from '@libs/actions/PaymentMethods';
-import {deleteAppReport, exportReportToPDF, markAsManuallyExported, moveIOUReportToPolicy, moveIOUReportToPolicyAndInviteSubmitter} from '@libs/actions/Report';
+import {deleteAppReport, exportReportToPDF, markAsManuallyExported, moveIOUReportToPolicy, moveIOUReportToPolicyAndInviteSubmitter, openReport} from '@libs/actions/Report';
 import {
     exportSearchItemsToCSV,
     exportToIntegrationOnSearch,
@@ -61,6 +61,7 @@ import {getConnectionCompanyID} from '@libs/CopyPolicySettingsUtils';
 import deferModalPresentationAfterPopoverDismiss from '@libs/deferModalPresentationAfterPopoverDismiss';
 import {getExpensifyCardStatementParamsFromFeed, getExpensifyCardStatementSelection} from '@libs/ExpensifyCardStatementUtils';
 import formatReportNamesAsBulletList from '@libs/formatReportNamesAsBulletList';
+import getNonEmptyStringOnyxID from '@libs/getNonEmptyStringOnyxID';
 import getSearchTimeGroupingDateKey from '@libs/getSearchTimeGroupingDateKey';
 import Log from '@libs/Log';
 import {getTransactionsAndReportsFromSearch} from '@libs/MergeTransactionUtils';
@@ -167,6 +168,7 @@ import ONYXKEYS from '@src/ONYXKEYS';
 import ROUTES from '@src/ROUTES';
 import {columnsSelector} from '@src/selectors/AdvancedSearchFiltersForm';
 import {doesPersonalDetailExistSelector} from '@src/selectors/PersonalDetails';
+import {hasOnceLoadedReportActionsSelector} from '@src/selectors/ReportMetaData';
 import type {BillingGraceEndPeriod, ExportTemplate, Policy, Report, ReportAction, ReportNameValuePairs, SearchResults, Transaction, TransactionViolations} from '@src/types/onyx';
 import type {SearchResultDataType} from '@src/types/onyx/SearchResults';
 import type DeepValueOf from '@src/types/utils/DeepValueOf';
@@ -1070,6 +1072,38 @@ function useSearchBulkActions({queryJSON}: UseSearchBulkActionsParams) {
     const splitEffectivePolicy = useSplitEffectivePolicy(firstTransactionReport, undefined, firstTransaction);
     const personalPolicy = usePersonalPolicy();
     const restrictedActionPolicyID = useRestrictedActionPolicyID(firstTransactionPolicy);
+
+    // Search never returns the original of a split, so "Edit splits" cannot tell that every split is loaded. Opening the expense report returns the original and its splits.
+    const firstSelectedTransaction = firstTransactionID ? selectedTransactions[firstTransactionID] : undefined;
+    const splitReportIDToLoad =
+        selectedTransactionsKeys.length === 1 &&
+        firstSelectedTransaction?.canSplit &&
+        firstSelectedTransaction.hasBeenSplit &&
+        !isFirstTransactionUnreported &&
+        getCompleteSplitTransactions(allTransactions, firstTransaction?.comment?.originalTransactionID).length === 0
+            ? firstTransaction?.reportID
+            : undefined;
+    const [hasLoadedSplitReport] = useOnyx(`${ONYXKEYS.COLLECTION.RAM_ONLY_REPORT_LOADING_STATE}${getNonEmptyStringOnyxID(splitReportIDToLoad)}`, {
+        selector: hasOnceLoadedReportActionsSelector,
+    });
+
+    // The loading flag is deliberately not a dependency: a failed request must wait for a new selection or a reconnect instead of retrying in a loop
+    useEffect(() => {
+        // OpenReport is a write, so offline it would sit in the queue
+        if (!splitReportIDToLoad || hasLoadedSplitReport || isOffline) {
+            return;
+        }
+        openReport({
+            reportID: splitReportIDToLoad,
+            // Left out so a background load never starts guided setup
+            introSelected: undefined,
+            conciergeChat: undefined,
+            currentUserAccountID: accountID,
+            hasReportActions: true,
+            shouldMarkAsRead: false,
+            shouldKeepManualUnreadMarker: true,
+        });
+    }, [splitReportIDToLoad, hasLoadedSplitReport, isOffline, accountID]);
 
     // Use the split-aware delete hook for bulk transaction deletion so split children trigger
     // updateSplitTransactions (with reverse-split when only one sibling is left), instead of plain

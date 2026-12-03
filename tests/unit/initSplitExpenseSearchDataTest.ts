@@ -1,5 +1,6 @@
 /**
  * Spend can hold some splits of an expense only in the search results, while saving a split draft deletes every split it does not list.
+ * The original is never in those results: only opening its report brings it, into Onyx.
  */
 import {renderHook} from '@testing-library/react-native';
 
@@ -8,7 +9,6 @@ import {CurrencyListContextProvider} from '@components/CurrencyListContextProvid
 import type {CurrencyListActionsContextType} from '@hooks/useCurrencyList';
 import {useCurrencyListActions} from '@hooks/useCurrencyList';
 
-import {updateSplitExpenseAmountField} from '@libs/actions/IOU/SplitExpenseItems';
 import {updateSplitTransactions} from '@libs/actions/IOU/SplitTransactionUpdate';
 import initSplitExpense from '@libs/actions/SplitExpenses';
 import * as API from '@libs/API';
@@ -60,7 +60,7 @@ function buildExpense(transactionID: string, amount: number, overrides: Partial<
 const original = buildExpense(ORIGINAL_ID, -300, {reportID: CONST.REPORT.SPLIT_REPORT_ID, comment: {type: CONST.TRANSACTION.TYPE.CUSTOM_UNIT}});
 const children = ['child1', 'child2', 'child3'].map((transactionID) => buildExpense(transactionID, -100));
 const toCollection = (transactions: Transaction[]) => Object.fromEntries(transactions.map((transaction) => [`${ONYXKEYS.COLLECTION.TRANSACTION}${transaction.transactionID}`, transaction]));
-const searchTransactions = toCollection([original, ...children]);
+const searchTransactions = toCollection(children);
 
 let currencyListActions: CurrencyListActionsContextType;
 let unmountCurrencyList: () => void;
@@ -74,6 +74,7 @@ beforeEach(async () => {
     await Onyx.clear();
     await Onyx.merge(ONYXKEYS.CURRENCY_LIST, currencyList);
     await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${REPORT.reportID}`, REPORT);
+    await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${ORIGINAL_ID}`, original);
     const {result, unmount} = renderHook(useCurrencyListActions, {wrapper: CurrencyListContextProvider});
     await waitForBatchedUpdates();
     currencyListActions = result.current;
@@ -96,9 +97,9 @@ describe('initSplitExpense with search results', () => {
     it.each([
         ['only the selected split', [children[0]]],
         ['no split at all', []],
-        ['two of the three splits and no original', [children[0], children[1]]],
-    ])('lists every split when Onyx holds %s', async (_label, onyxTransactions) => {
-        // Given a cleared cache, where the original and some splits are only in the search results
+        ['two of the three splits', [children[0], children[1]]],
+    ])('lists every split when, besides the original, Onyx holds %s', async (_label, onyxTransactions) => {
+        // Given a cache where some splits are only in the search results
         for (const transaction of onyxTransactions) {
             await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${transaction.transactionID}`, transaction);
         }
@@ -117,7 +118,7 @@ describe('initSplitExpense with search results', () => {
     });
 
     it('keeps the splits that only the search results hold when the draft is saved', async () => {
-        // Given a cleared cache where Onyx holds only the selected split, so the other splits and the original are only in the search results
+        // Given a cache where Onyx holds only the original and the selected split, so the other splits are only in the search results
         await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}child1`, children[0]);
         await openSplits({searchTransactions});
         const draft = await getDraft(ORIGINAL_ID);
@@ -129,7 +130,7 @@ describe('initSplitExpense with search results', () => {
             translate: translateLocal,
             getCurrencyDecimals: currencyListActions.getCurrencyDecimals,
             getCurrencySymbol: currencyListActions.getCurrencySymbol,
-            allTransactionsList: {...searchTransactions, ...toCollection([children[0]])},
+            allTransactionsList: {...searchTransactions, ...toCollection([original, children[0]])},
             allReportsList: {[`${ONYXKEYS.COLLECTION.REPORT}${REPORT.reportID}`]: REPORT},
             transactionData: {reportID: REPORT.reportID, originalTransactionID: ORIGINAL_ID, splitExpenses: draft?.comment?.splitExpenses ?? [], splitExpensesTotal: 300},
             expenseReport: REPORT,
@@ -158,44 +159,5 @@ describe('initSplitExpense with search results', () => {
         // Then the newer amount is used
         const draft = await getDraft(ORIGINAL_ID);
         expect(draft?.comment?.splitExpenses?.find((split) => split.transactionID === 'child2')?.amount).toBe(150);
-    });
-
-    it('builds the single split page from an original that only the search results hold', async () => {
-        // Given an original expense that Onyx does not hold
-        await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}child1`, children[0]);
-
-        // When the split is opened on its own page, as per diem splits are
-        await openSplits({searchTransactions, navigateToEditSplitExpense: true});
-
-        // Then that page's draft keeps what comes from the original
-        const editDraft = await getDraft(CONST.IOU.OPTIMISTIC_TRANSACTION_ID);
-        expect(editDraft?.comment?.originalTransactionID).toBe(ORIGINAL_ID);
-        expect(editDraft?.comment?.type).toBe(CONST.TRANSACTION.TYPE.CUSTOM_UNIT);
-    });
-
-    it('does not redistribute distance splits when the original is only in the search results', async () => {
-        // Given distance splits whose original expense Onyx does not hold
-        const distanceOriginal = {...original, iouRequestType: CONST.IOU.REQUEST_TYPE.DISTANCE};
-        const distanceSearchTransactions = toCollection([distanceOriginal, ...children]);
-        await openSplits({searchTransactions: distanceSearchTransactions});
-
-        // When one split amount is changed
-        updateSplitExpenseAmountField(
-            await getDraft(ORIGINAL_ID),
-            'child1',
-            50,
-            undefined,
-            false,
-            CONST.CURRENCY.USD,
-            currencyListActions.getCurrencySymbol,
-            currencyListActions.getCurrencyDecimals,
-            undefined,
-            {searchResultsData: distanceSearchTransactions},
-        );
-        await waitForBatchedUpdates();
-
-        // Then the other splits keep their own amounts, as distance splits do
-        const draft = await getDraft(ORIGINAL_ID);
-        expect(draft?.comment?.splitExpenses?.map((split) => split.amount)).toEqual([50, 100, 100]);
     });
 });
