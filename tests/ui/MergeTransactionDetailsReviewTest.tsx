@@ -4,13 +4,16 @@ import ComposeProviders from '@components/ComposeProviders';
 import {CurrentUserPersonalDetailsProvider} from '@components/CurrentUserPersonalDetailsProvider';
 import {LocaleContextProvider} from '@components/LocaleContextProvider';
 import OnyxListItemProvider from '@components/OnyxListItemProvider';
+import ScreenWrapper from '@components/ScreenWrapper';
 
 import {setupMergeTransactionDataAndNavigate} from '@libs/actions/MergeTransaction';
+import Navigation from '@libs/Navigation/Navigation';
 import navigationRef from '@libs/Navigation/navigationRef';
 import createPlatformStackNavigator from '@libs/Navigation/PlatformStackNavigation/createPlatformStackNavigator';
 
 import DynamicConfirmationPage from '@pages/TransactionMerge/DynamicConfirmationPage';
 import DynamicDetailsReviewPage from '@pages/TransactionMerge/DynamicDetailsReviewPage';
+import MergeTransactionsListContent from '@pages/TransactionMerge/MergeTransactionsListContent';
 
 import CONST from '@src/CONST';
 import type {IOURequestType} from '@src/CONST';
@@ -30,6 +33,8 @@ import * as TestHelper from '../utils/TestHelper';
 import waitForBatchedUpdatesWithAct from '../utils/waitForBatchedUpdatesWithAct';
 
 jest.mock('@hooks/useDynamicBackPath', () => jest.fn(() => ''));
+// The merge list header is HTML, which needs a render engine these tests don't set up
+jest.mock('@components/RenderHTML', () => jest.fn(() => null));
 
 // The auto-merge entry point navigates itself, which the test drives by rendering the destination page directly
 jest.mock('@libs/Navigation/Navigation', () => {
@@ -306,7 +311,7 @@ describe('Confirming a cross-report merge on the confirmation page', () => {
         Onyx.init({keys: ONYXKEYS});
     });
 
-    const renderConfirmationPageAs = async (accountID: number) => {
+    const renderConfirmationPageAs = async (accountID: number, eligibleTransactions?: Transaction[]) => {
         await act(async () => {
             await Onyx.clear();
             await Onyx.set(ONYXKEYS.SESSION, {accountID});
@@ -321,6 +326,7 @@ describe('Confirming a cross-report merge on the confirmation page', () => {
                 targetTransactionID: targetExpense.transactionID,
                 sourceTransactionID: sourceExpense.transactionID,
                 reportID: PLAIN_REPORT_ID,
+                eligibleTransactions,
             });
         });
         render(
@@ -349,6 +355,17 @@ describe('Confirming a cross-report merge on the confirmation page', () => {
         expect(confirmButton).not.toBeOnTheScreen();
     });
 
+    it('does not let a non-owner submit when the picked expense moved to another report after it was picked', async () => {
+        // Given a stored copy of the picked expense that still has it on the same report as the other one
+        const staleCopy = {...sourceExpense, reportID: PLAIN_REPORT_ID};
+
+        // When an admin opens the confirmation page after the expense moved to another report
+        const confirmButton = await renderConfirmationPageAs(ADMIN_ACCOUNT_ID, [staleCopy]);
+
+        // Then it cannot be submitted because the current pair is one the backend rejects
+        expect(confirmButton).not.toBeOnTheScreen();
+    });
+
     it('lets the owner submit the same merge', async () => {
         // Given the same stored merge
         // When the owner of both reports opens its confirmation page
@@ -356,5 +373,75 @@ describe('Confirming a cross-report merge on the confirmation page', () => {
 
         // Then it can be submitted
         expect(confirmButton).toBeOnTheScreen();
+    });
+});
+
+describe('Continuing from the merge list', () => {
+    const OWNER_ACCOUNT_ID = 1;
+    const ADMIN_ACCOUNT_ID = 2;
+    // A second candidate on the starting expense's report keeps the list from being empty
+    const sameReportExpense = buildDistanceExpense('sameReportTransaction', PLAIN_REPORT_ID, '2.00 mi @ $1.00 / mi', 2);
+
+    beforeAll(() => {
+        Onyx.init({keys: ONYXKEYS});
+    });
+
+    const pressContinueAs = async (accountID: number) => {
+        const mergeTransaction = {
+            targetTransactionID: targetExpense.transactionID,
+            sourceTransactionID: sourceExpense.transactionID,
+            eligibleTransactions: [sourceExpense, sameReportExpense],
+        };
+        await act(async () => {
+            await Onyx.clear();
+            await Onyx.set(ONYXKEYS.SESSION, {accountID});
+            await Onyx.set(`${ONYXKEYS.COLLECTION.REPORT}${PLAIN_REPORT_ID}`, {...buildReport(PLAIN_REPORT_ID, PLAIN_POLICY_ID, 'First report'), ownerAccountID: OWNER_ACCOUNT_ID});
+            await Onyx.set(`${ONYXKEYS.COLLECTION.REPORT}${EXCLUDING_REPORT_ID}`, {
+                ...buildReport(EXCLUDING_REPORT_ID, EXCLUDING_POLICY_ID, 'Second report'),
+                ownerAccountID: OWNER_ACCOUNT_ID,
+            });
+            await Onyx.set(`${ONYXKEYS.COLLECTION.TRANSACTION}${targetExpense.transactionID}`, targetExpense);
+            await Onyx.set(`${ONYXKEYS.COLLECTION.MERGE_TRANSACTION}${targetExpense.transactionID}`, mergeTransaction);
+        });
+        render(
+            <ComposeProviders components={[OnyxListItemProvider, CurrentUserPersonalDetailsProvider, LocaleContextProvider]}>
+                <NavigationContainer ref={navigationRef}>
+                    <Stack.Navigator>
+                        <Stack.Screen name="mergeList">
+                            {() => (
+                                <ScreenWrapper testID="mergeList">
+                                    <MergeTransactionsListContent
+                                        transactionID={targetExpense.transactionID}
+                                        mergeTransaction={mergeTransaction}
+                                    />
+                                </ScreenWrapper>
+                            )}
+                        </Stack.Screen>
+                    </Stack.Navigator>
+                </NavigationContainer>
+            </ComposeProviders>,
+        );
+        await waitForBatchedUpdatesWithAct();
+        jest.mocked(Navigation.navigate).mockClear();
+        fireEvent.press(screen.getByText(TestHelper.translateLocal('common.continue')));
+        await waitForBatchedUpdatesWithAct();
+    };
+
+    it('does not continue with a picked expense that was filtered out of the list', async () => {
+        // Given a picked distance expense on another report of another member
+        // When an admin presses Continue
+        await pressContinueAs(ADMIN_ACCOUNT_ID);
+
+        // Then nothing happens because that pair is no longer offered
+        expect(Navigation.navigate).not.toHaveBeenCalled();
+    });
+
+    it('continues with the same pick for the owner', async () => {
+        // Given the same pick
+        // When the owner of both reports presses Continue
+        await pressContinueAs(OWNER_ACCOUNT_ID);
+
+        // Then the merge moves to the next step
+        expect(Navigation.navigate).toHaveBeenCalled();
     });
 });

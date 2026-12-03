@@ -24,7 +24,7 @@ import {getAmount, getCreated, getCurrency, getDescription, getMerchant, isExpen
 
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
-import type {MergeTransaction, Policy, Report} from '@src/types/onyx';
+import type {MergeTransaction, Policy, Report, Transaction} from '@src/types/onyx';
 import type {Errors} from '@src/types/onyx/OnyxCommon';
 
 import type {OnyxCollection, OnyxEntry} from 'react-native-onyx';
@@ -111,6 +111,11 @@ function MergeTransactionsListContent({transactionID, mergeTransaction}: MergeTr
         (transaction) =>
             !isUnsupportedAdminCrossReportMerge(startingTransaction, transaction, startingReportOwnerAccountID, getReportOwnerAccountID(transaction.reportID), session?.accountID),
     );
+
+    // The picked expense is the side that isn't the starting one, and it can stop being supported after it was picked
+    const pickedTransactionID = isStartingTransactionSource ? mergeTransaction?.targetTransactionID : mergeTransaction?.sourceTransactionID;
+    const isPicked = (transaction: Transaction) => transaction.transactionID === pickedTransactionID;
+    const isPickedTransactionFilteredOut = !!mergeTransaction?.eligibleTransactions?.some(isPicked) && !eligibleTransactions?.some(isPicked);
 
     useEffect(() => {
         // If the eligible transactions are already loaded, don't fetch them again
@@ -253,7 +258,7 @@ function MergeTransactionsListContent({transactionID, mergeTransaction}: MergeTr
         showButton: true,
         text: translate('common.continue'),
         style: styles.justifyContentCenter,
-        isDisabled: !mergeTransaction?.sourceTransactionID,
+        isDisabled: !mergeTransaction?.sourceTransactionID || isPickedTransactionFilteredOut,
         onConfirm: handleConfirm,
     };
 
