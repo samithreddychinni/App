@@ -46,16 +46,7 @@ jest.mock('@hooks/useScreenBoundDynamicRoute', () => jest.fn(() => (path: string
 jest.mock('@hooks/useNavigateToCardAuthenticationOnLink', () => jest.fn());
 jest.mock('@hooks/useCurrentUserPersonalDetails', () => () => ({accountID: 1, login: 'admin@example.com'}));
 let mockIsOffline = false;
-const mockNetworkListeners = new Set<() => void>();
-jest.mock('@hooks/useNetwork', () => {
-    const {useSyncExternalStore} = jest.requireActual<typeof React>('react');
-    const subscribe = (listener: () => void) => {
-        mockNetworkListeners.add(listener);
-        return () => mockNetworkListeners.delete(listener);
-    };
-    // Subscribes like the real hook, so every component that reads it renders again when the connection changes
-    return () => ({isOffline: useSyncExternalStore(subscribe, () => mockIsOffline)});
-});
+jest.mock('@hooks/useNetwork', () => () => ({isOffline: mockIsOffline}));
 jest.mock(
     '@pages/workspace/AccessOrNotFoundWrapper',
     () =>
@@ -131,15 +122,11 @@ function getOwnerChangePage(error: ValueOf<typeof CONST.POLICY.OWNERSHIP_ERRORS>
 }
 
 function renderOwnerChangePage(error: ValueOf<typeof CONST.POLICY.OWNERSHIP_ERRORS> = CONST.POLICY.OWNERSHIP_ERRORS.AMOUNT_OWED) {
-    render(getOwnerChangePage(error));
+    const {rerender} = render(getOwnerChangePage(error));
     return {
         setIsOffline: async (isOffline: boolean) => {
-            await act(async () => {
-                mockIsOffline = isOffline;
-                for (const listener of mockNetworkListeners) {
-                    listener();
-                }
-            });
+            mockIsOffline = isOffline;
+            rerender(getOwnerChangePage(error));
             await waitForBatchedUpdatesWithAct();
         },
     };
