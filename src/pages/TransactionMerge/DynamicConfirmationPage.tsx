@@ -103,13 +103,12 @@ function DynamicConfirmationPage({route}: DynamicConfirmationPageProps) {
 
     const isSourceActionIOUReportArchived = useReportIsArchived(sourceIOUReportID);
 
-    // A restored or stale merge can hold a pair the list would no longer offer. Target and source may be swapped, so match by ID.
-    const isStartingTransactionSource = sourceTransaction?.transactionID === transactionID;
+    // A restored or stale merge can hold a pair the list would no longer offer
     const isUnsupportedMerge = isUnsupportedAdminCrossReportMerge(
-        isStartingTransactionSource ? sourceTransaction : targetTransaction,
-        isStartingTransactionSource ? targetTransaction : sourceTransaction,
-        (isStartingTransactionSource ? sourceTransactionReport : targetTransactionReport)?.ownerAccountID,
-        (isStartingTransactionSource ? targetTransactionReport : sourceTransactionReport)?.ownerAccountID,
+        targetTransaction,
+        sourceTransaction,
+        targetTransactionReport?.ownerAccountID,
+        sourceTransactionReport?.ownerAccountID,
         currentUserAccountIDParam,
     );
 

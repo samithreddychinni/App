@@ -1574,6 +1574,22 @@ describe('MergeTransactionUtils', () => {
             expect(results).toEqual([true, true]);
         });
 
+        it('is true for two different submitters whichever side the merge starts from', () => {
+            // Given the admin's own expense, reported or unreported, and another member's expense
+            const unreported = {...cash, reportID: CONST.REPORT.UNREPORTED_REPORT_ID};
+
+            // When the admin pairs them in both orders
+            const results = [
+                isUnsupportedAdminCrossReportMerge(cash, otherCash, ADMIN, OWNER, ADMIN),
+                isUnsupportedAdminCrossReportMerge(otherCash, cash, OWNER, ADMIN, ADMIN),
+                isUnsupportedAdminCrossReportMerge(unreported, otherCash, undefined, OWNER, ADMIN),
+                isUnsupportedAdminCrossReportMerge(otherCash, unreported, OWNER, undefined, ADMIN),
+            ];
+
+            // Then all are rejected because the backend needs two reports of the same submitter
+            expect(results).toEqual([true, true, true, true]);
+        });
+
         it('is false for supported pairs', () => {
             // Given two cash expenses and two unreported expenses
             const unreported = {...cash, reportID: CONST.REPORT.UNREPORTED_REPORT_ID};

@@ -475,32 +475,32 @@ function buildMergedTransactionData(targetTransaction: OnyxEntry<Transaction>, m
 }
 
 /**
- * Whether the pair is a cross-report merge on someone else's report that the backend rejects: the expenses are not both on
- * reports of the same submitter, or either one has an unsupported expense type.
+ * Whether the pair is a cross-report merge involving another member's report that the backend rejects: the sides belong
+ * to different submitters, or either one has an unsupported expense type.
  */
 function isUnsupportedAdminCrossReportMerge(
-    startingTransaction: OnyxEntry<Transaction>,
-    otherTransaction: OnyxEntry<Transaction>,
-    startingReportOwnerAccountID: number | undefined,
-    otherReportOwnerAccountID: number | undefined,
+    transaction1: OnyxEntry<Transaction>,
+    transaction2: OnyxEntry<Transaction>,
+    reportOwnerAccountID1: number | undefined,
+    reportOwnerAccountID2: number | undefined,
     currentUserAccountID: number | undefined,
 ) {
-    if (!startingTransaction || !otherTransaction || !currentUserAccountID || startingTransaction.reportID === otherTransaction.reportID) {
+    if (!transaction1 || !transaction2 || !currentUserAccountID || transaction1.reportID === transaction2.reportID) {
         return false;
     }
 
-    // An unknown owner (e.g. an unreported expense) is not treated as someone else's report
-    const reportOwnerAccountID = startingReportOwnerAccountID ?? otherReportOwnerAccountID;
-    if (!reportOwnerAccountID || reportOwnerAccountID === currentUserAccountID) {
+    // Unreported expenses are the current user's own, and an unknown owner is not treated as someone else
+    const submitters = [
+        isUnreportedTransaction(transaction1) ? currentUserAccountID : reportOwnerAccountID1,
+        isUnreportedTransaction(transaction2) ? currentUserAccountID : reportOwnerAccountID2,
+    ].filter(Boolean);
+    if (submitters.every((accountID) => accountID === currentUserAccountID)) {
         return false;
     }
 
-    if (startingReportOwnerAccountID && (isUnreportedTransaction(otherTransaction) || (!!otherReportOwnerAccountID && otherReportOwnerAccountID !== startingReportOwnerAccountID))) {
-        return true;
-    }
-
-    return [startingTransaction, otherTransaction].some(
-        (transaction) => isExpenseSplit(transaction) || isDistanceRequest(transaction) || isPerDiemRequest(transaction) || isTimeRequest(transaction),
+    return (
+        new Set(submitters).size > 1 ||
+        [transaction1, transaction2].some((transaction) => isExpenseSplit(transaction) || isDistanceRequest(transaction) || isPerDiemRequest(transaction) || isTimeRequest(transaction))
     );
 }
 
