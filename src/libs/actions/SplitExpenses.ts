@@ -82,9 +82,9 @@ function initSplitExpense(
 
     const parentReport = allReports?.[`${ONYXKEYS.COLLECTION.REPORT}${report?.parentReportID}`];
     const originalTransactionID = transaction?.comment?.originalTransactionID;
-    const originalTransaction = allTransactions?.[`${ONYXKEYS.COLLECTION.TRANSACTION}${originalTransactionID}`];
     // The split pages read search results under Onyx (useAllTransactions) and delete on Save any split missing from the draft, so build it from the same set
     const transactions = searchTransactions ? {...searchTransactions, ...allTransactions} : allTransactions;
+    const originalTransaction = transactions?.[`${ONYXKEYS.COLLECTION.TRANSACTION}${originalTransactionID}`];
     const {isExpenseSplit} = getOriginalTransactionWithSplitInfo(transaction, originalTransaction);
     const relatedTransactions = getChildTransactions(transactions, originalTransactionID);
     const hasMultipleSplits = relatedTransactions.length > 1;

@@ -1087,7 +1087,7 @@ function useSearchBulkActions({queryJSON}: UseSearchBulkActionsParams) {
         selector: hasOnceLoadedReportActionsSelector,
     });
 
-    // The loading flag is deliberately not a dependency: a failed request must wait for a new selection or a reconnect instead of retrying in a loop
+    // A failed request leaves hasLoadedSplitReport unset, so no dependency changes and it does not retry in a loop
     useEffect(() => {
         // OpenReport is a write, so offline it would sit in the queue
         if (!splitReportIDToLoad || hasLoadedSplitReport || isOffline) {

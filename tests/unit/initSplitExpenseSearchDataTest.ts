@@ -94,6 +94,19 @@ async function openSplits(options: Parameters<typeof initSplitExpense>[8]) {
 const getDraft = (transactionID: string) => getOnyxValue(`${ONYXKEYS.COLLECTION.SPLIT_TRANSACTION_DRAFT}${transactionID}`);
 
 describe('initSplitExpense with search results', () => {
+    it('reads the original from the same set as the splits', async () => {
+        // Given an original that, like the splits, only the search results hold
+        await Onyx.set(`${ONYXKEYS.COLLECTION.TRANSACTION}${ORIGINAL_ID}`, null);
+
+        // When one of the splits is opened for editing
+        await openSplits({searchTransactions: {...searchTransactions, ...toCollection([original])}});
+
+        // Then the draft takes its amount from that original, as the splits have to add up to it
+        const draft = await getDraft(ORIGINAL_ID);
+        expect(draft?.amount).toBe(300);
+        expect(draft?.comment?.splitExpenses).toHaveLength(3);
+    });
+
     it.each([
         ['only the selected split', [children[0]]],
         ['no split at all', []],
