@@ -12,7 +12,7 @@ import type {SettingsNavigatorParamList} from '@navigation/types';
 import DynamicWorkspaceOwnerChangeWrapperPage from '@pages/workspace/members/DynamicWorkspaceOwnerChangeWrapperPage';
 
 import {addSubscriptionPaymentCard} from '@userActions/PaymentMethods';
-import {checkBulkTransferPolicyBillingOwner, queueBulkTransferPolicyBillingOwner, requestWorkspaceOwnerChange, skipBulkTransferPolicyBillingOwnerCheck} from '@userActions/Policy/Member';
+import {checkBulkTransferPolicyBillingOwner, queueBulkTransferPolicyBillingOwner, requestWorkspaceOwnerChange} from '@userActions/Policy/Member';
 
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
@@ -60,7 +60,6 @@ jest.mock('@userActions/PaymentMethods', () => ({
 }));
 jest.mock('@userActions/Policy/Member', () => ({
     checkBulkTransferPolicyBillingOwner: jest.fn(),
-    skipBulkTransferPolicyBillingOwnerCheck: jest.fn(),
     queueBulkTransferPolicyBillingOwner: jest.fn(),
     requestWorkspaceOwnerChange: jest.fn(),
     clearWorkspaceOwnerChangeFlow: jest.fn(),
@@ -69,7 +68,6 @@ jest.mock('@userActions/Policy/Member', () => ({
 type OwnerChangePageProps = PlatformStackScreenProps<SettingsNavigatorParamList, typeof SCREENS.WORKSPACE.DYNAMIC_OWNER_CHANGE_CHECK>;
 
 const mockCheckBulkTransferPolicyBillingOwner = jest.mocked(checkBulkTransferPolicyBillingOwner);
-const mockSkipBulkTransferPolicyBillingOwnerCheck = jest.mocked(skipBulkTransferPolicyBillingOwnerCheck);
 
 const CURRENT_USER_ACCOUNT_ID = 1;
 const OWNER_ACCOUNT_ID = 2;
@@ -98,8 +96,8 @@ async function setPolicies(...policies: Policy[]) {
     await Promise.all(policies.map((policy) => Onyx.set(`${ONYXKEYS.COLLECTION.POLICY}${policy.id}`, policy)));
 }
 
-function renderOwnerChangePage(error: ValueOf<typeof CONST.POLICY.OWNERSHIP_ERRORS> = CONST.POLICY.OWNERSHIP_ERRORS.AMOUNT_OWED) {
-    return render(
+function getOwnerChangePage(error: ValueOf<typeof CONST.POLICY.OWNERSHIP_ERRORS>) {
+    return (
         <ComposeProviders components={[OnyxListItemProvider, LocaleContextProvider]}>
             <DynamicWorkspaceOwnerChangeWrapperPage
                 route={{
@@ -109,8 +107,19 @@ function renderOwnerChangePage(error: ValueOf<typeof CONST.POLICY.OWNERSHIP_ERRO
                 }}
                 navigation={createMock<OwnerChangePageProps['navigation']>({})}
             />
-        </ComposeProviders>,
+        </ComposeProviders>
     );
+}
+
+function renderOwnerChangePage(error: ValueOf<typeof CONST.POLICY.OWNERSHIP_ERRORS> = CONST.POLICY.OWNERSHIP_ERRORS.AMOUNT_OWED) {
+    const {rerender} = render(getOwnerChangePage(error));
+    return {
+        setIsOffline: async (isOffline: boolean) => {
+            mockIsOffline = isOffline;
+            rerender(getOwnerChangePage(error));
+            await waitForBatchedUpdatesWithAct();
+        },
+    };
 }
 
 describe('DynamicWorkspaceOwnerChangeWrapperPage', () => {
@@ -129,9 +138,6 @@ describe('DynamicWorkspaceOwnerChangeWrapperPage', () => {
         mockIsOffline = false;
         mockCheckBulkTransferPolicyBillingOwner.mockImplementation((policyIDs, checkID) => {
             Onyx.set(ONYXKEYS.BILLING_TAKEOVER_POLICIES, {checkID, isLoading: true});
-        });
-        mockSkipBulkTransferPolicyBillingOwnerCheck.mockImplementation((checkID) => {
-            Onyx.set(ONYXKEYS.BILLING_TAKEOVER_POLICIES, {checkID, policyIDs: [], isLoading: false});
         });
     });
 
@@ -293,19 +299,98 @@ describe('DynamicWorkspaceOwnerChangeWrapperPage', () => {
         expect(screen.queryByText('Yes, all 2')).not.toBeOnTheScreen();
     });
 
-    it('transfers this workspace only when the user is offline', async () => {
-        // Given the user is offline, so the check can't answer
+    it.each([
+        ['one workspace', ['1']],
+        ['two workspaces', ['1', '2']],
+    ])('shows the offline view and queues nothing when the owner has %s and the user is offline', async (_, policyIDs) => {
+        // Given the user is offline, so a transfer request would only wait in the queue
         mockIsOffline = true;
-        await setPolicies(createOwnerPolicy('1'), createOwnerPolicy('2'));
+        await setPolicies(...policyIDs.map((id) => createOwnerPolicy(id)));
 
         // When the user opens the transfer flow
         renderOwnerChangePage();
         await waitForBatchedUpdatesWithAct();
 
-        // Then the usual transfer starts without the check
+        // Then the offline view shows, and nothing is checked or transferred
+        expect(screen.getByText('You appear to be offline.')).toBeOnTheScreen();
         expect(mockCheckBulkTransferPolicyBillingOwner).not.toHaveBeenCalled();
-        expect(mockSkipBulkTransferPolicyBillingOwnerCheck).toHaveBeenCalled();
-        expect(requestWorkspaceOwnerChange).toHaveBeenCalledWith(expect.objectContaining({id: '1'}), CURRENT_USER_ACCOUNT_ID, 'admin@example.com');
+        expect(requestWorkspaceOwnerChange).not.toHaveBeenCalled();
+    });
+
+    it('starts the transfer once the user comes back online', async () => {
+        // Given the user opened the transfer flow of the owner's only workspace while offline
+        mockIsOffline = true;
+        await setPolicies(createOwnerPolicy('1'));
+        const {setIsOffline} = renderOwnerChangePage();
+        await waitForBatchedUpdatesWithAct();
+
+        // When the user comes back online
+        await setIsOffline(false);
+
+        // Then the transfer is requested exactly once
+        expect(requestWorkspaceOwnerChange).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers all of the owner workspaces once the user comes back online', async () => {
+        // Given the user opened the transfer flow offline, and the owner has two workspaces
+        mockIsOffline = true;
+        await setPolicies(createOwnerPolicy('1'), createOwnerPolicy('2'));
+        const {setIsOffline} = renderOwnerChangePage();
+        await waitForBatchedUpdatesWithAct();
+
+        // When the user comes back online and the check answers
+        await setIsOffline(false);
+        await answerCheck(['1', '2']);
+
+        // Then one check ran, and the user is still asked about both workspaces
+        expect(mockCheckBulkTransferPolicyBillingOwner).toHaveBeenCalledTimes(1);
+        expect(screen.getByText('Yes, all 2')).toBeOnTheScreen();
+        expect(requestWorkspaceOwnerChange).not.toHaveBeenCalled();
+    });
+
+    it('runs a new check when the user goes offline mid-check and comes back', async () => {
+        // Given the check is still waiting for the server
+        await setPolicies(createOwnerPolicy('1'), createOwnerPolicy('2'));
+        const {setIsOffline} = renderOwnerChangePage();
+        await waitForBatchedUpdatesWithAct();
+
+        // When the user goes offline and comes back
+        await setIsOffline(true);
+        await setIsOffline(false);
+
+        // Then a check with a new ID runs, so the earlier one can't answer it
+        expect(mockCheckBulkTransferPolicyBillingOwner).toHaveBeenCalledTimes(2);
+        expect(mockCheckBulkTransferPolicyBillingOwner.mock.calls.at(1)?.[1]).not.toBe(mockCheckBulkTransferPolicyBillingOwner.mock.calls.at(0)?.[1]);
+
+        // When the new check answers
+        await answerCheck(['1', '2']);
+
+        // Then the user is asked about both workspaces
+        expect(screen.getByText('Yes, all 2')).toBeOnTheScreen();
+        expect(requestWorkspaceOwnerChange).not.toHaveBeenCalled();
+    });
+
+    it('ignores a check that failed while the user was offline', async () => {
+        // Given the user goes offline while the check is waiting for the server
+        await setPolicies(createOwnerPolicy('1'), createOwnerPolicy('2'));
+        const {setIsOffline} = renderOwnerChangePage();
+        await waitForBatchedUpdatesWithAct();
+        await setIsOffline(true);
+
+        // When that check fails while offline and the user comes back online
+        await answerCheck([]);
+        await setIsOffline(false);
+
+        // Then a new check runs instead of the failure deciding the transfer
+        expect(mockCheckBulkTransferPolicyBillingOwner).toHaveBeenCalledTimes(2);
+        expect(requestWorkspaceOwnerChange).not.toHaveBeenCalled();
+
+        // When the new check answers
+        await answerCheck(['1', '2']);
+
+        // Then the user is still asked about both workspaces
+        expect(screen.getByText('Yes, all 2')).toBeOnTheScreen();
+        expect(requestWorkspaceOwnerChange).not.toHaveBeenCalled();
     });
 
     it('asks about all of the owner workspaces once the user saves a billing card', async () => {
