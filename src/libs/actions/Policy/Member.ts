@@ -70,7 +70,6 @@ import Onyx from 'react-native-onyx';
 import type {CurrentUser} from './Policy';
 
 import {createPolicyExpenseChats} from './Policy';
-import requestOwnershipChange from './requestOwnershipChange';
 
 type WorkspaceMembersRoleData = {
     email: string;
@@ -861,7 +860,7 @@ function requestWorkspaceOwnerChange(policy: OnyxEntry<Policy>, currentUserAccou
         ...ownershipChecks,
     };
 
-    requestOwnershipChange(SIDE_EFFECT_REQUEST_COMMANDS.REQUEST_WORKSPACE_OWNER_CHANGE, params, {optimisticData, successData, failureData});
+    API.write(WRITE_COMMANDS.REQUEST_WORKSPACE_OWNER_CHANGE, params, {optimisticData, successData, failureData});
 }
 
 /**
@@ -941,7 +940,7 @@ function queueBulkTransferPolicyBillingOwner(policyID: string, policyIDs: string
 
     const params: QueueBulkTransferPolicyBillingOwnerParams = {policyIDList: policyIDs.join(','), shouldTransferSubscription};
 
-    requestOwnershipChange(SIDE_EFFECT_REQUEST_COMMANDS.QUEUE_BULK_TRANSFER_POLICY_BILLING_OWNER, params, {optimisticData, successData, failureData});
+    API.write(WRITE_COMMANDS.QUEUE_BULK_TRANSFER_POLICY_BILLING_OWNER, params, {optimisticData, successData, failureData});
 }
 
 function clearWorkspaceOwnerChangeFlow(policyID: string | undefined) {

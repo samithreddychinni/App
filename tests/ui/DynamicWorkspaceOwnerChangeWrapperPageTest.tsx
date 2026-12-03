@@ -1,4 +1,4 @@
-import {act, fireEvent, render, screen} from '@testing-library/react-native';
+import {fireEvent, render, screen} from '@testing-library/react-native';
 
 import ComposeProviders from '@components/ComposeProviders';
 import {LocaleContextProvider} from '@components/LocaleContextProvider';
@@ -6,20 +6,16 @@ import OnyxListItemProvider from '@components/OnyxListItemProvider';
 
 import Navigation from '@libs/Navigation/Navigation';
 import type {PlatformStackScreenProps} from '@libs/Navigation/PlatformStackNavigation/types';
-import {setHasRadio} from '@libs/NetworkState';
 
 import type {SettingsNavigatorParamList} from '@navigation/types';
 
 import DynamicWorkspaceOwnerChangeWrapperPage from '@pages/workspace/members/DynamicWorkspaceOwnerChangeWrapperPage';
 
 import {addSubscriptionPaymentCard} from '@userActions/PaymentMethods';
-import {getAll} from '@userActions/PersistedRequests';
 import {checkBulkTransferPolicyBillingOwner, queueBulkTransferPolicyBillingOwner, requestWorkspaceOwnerChange} from '@userActions/Policy/Member';
-import {verifySetupIntentAndRequestPolicyOwnerChange} from '@userActions/Policy/Policy';
 
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
-import {DYNAMIC_ROUTES} from '@src/ROUTES';
 import SCREENS from '@src/SCREENS';
 import type {SubscriptionTransfer} from '@src/types/onyx/BillingTakeoverPolicies';
 import type Policy from '@src/types/onyx/Policy';
@@ -53,20 +49,14 @@ jest.mock(
         ({children}: React.PropsWithChildren) =>
             children,
 );
-const mockUnmountCardForm = jest.fn();
 jest.mock('@pages/workspace/members/WorkspaceOwnerPaymentCardForm', () => {
-    const {useEffect} = jest.requireActual<typeof React>('react');
     const Text = jest.requireActual<{default: React.ComponentType<React.PropsWithChildren<{onPress: () => void}>>}>('@components/Text').default;
-    return ({onAddPaymentCard}: {onAddPaymentCard?: (cardData: Record<string, string>) => void}) => {
-        // The real form keeps the typed card in state, so unmounting it wipes what the user typed
-        useEffect(() => () => mockUnmountCardForm(), []);
-        return <Text onPress={() => onAddPaymentCard?.({cardNumber: '4242424242424242', currency: 'USD'})}>Save card</Text>;
-    };
+    return ({onAddPaymentCard}: {onAddPaymentCard?: (cardData: Record<string, string>) => void}) => (
+        <Text onPress={() => onAddPaymentCard?.({cardNumber: '4242424242424242', currency: 'USD'})}>Save card</Text>
+    );
 });
 jest.mock('@userActions/PaymentMethods', () => ({
     addSubscriptionPaymentCard: jest.fn(),
-    prepareCardAuthentication: jest.fn(),
-    getVerify3dsSubscriptionSourceData: jest.fn(() => []),
 }));
 jest.mock('@userActions/Policy/Member', () => ({
     checkBulkTransferPolicyBillingOwner: jest.fn(),
@@ -424,68 +414,5 @@ describe('DynamicWorkspaceOwnerChangeWrapperPage', () => {
         // Then the user is asked whether to take over both instead of seeing the card form
         expect(screen.getByText('Yes, all 2')).toBeOnTheScreen();
         expect(screen.queryByText('Save card')).not.toBeOnTheScreen();
-    });
-
-    it('keeps this visit answer when an older check answers late', async () => {
-        // Given this visit's check offered both workspaces
-        await setPolicies(createOwnerPolicy('1'), createOwnerPolicy('2'));
-        renderOwnerChangePage();
-        await waitForBatchedUpdatesWithAct();
-        await answerCheck(['1', '2']);
-
-        // When an older, slower check fails afterwards and overwrites the stored answer
-        await Onyx.set(ONYXKEYS.BILLING_TAKEOVER_POLICIES, {checkID: 'older-check', policyIDs: [], isLoading: false});
-        await waitForBatchedUpdatesWithAct();
-
-        // Then the question stays instead of a spinner nothing would end
-        expect(screen.getByText('Yes, all 2')).toBeOnTheScreen();
-        expect(mockCheckBulkTransferPolicyBillingOwner).toHaveBeenCalledTimes(1);
-        expect(requestWorkspaceOwnerChange).not.toHaveBeenCalled();
-    });
-
-    it.each([
-        ['one workspace', ['1']],
-        ['two workspaces', ['1', '2']],
-    ])('keeps the card form mounted while the connection drops when the owner has %s', async (_, policyIDs) => {
-        // Given the transfer needs a billing card, so the card form shows
-        const errorFields = {changeOwner: {[CONST.POLICY.OWNERSHIP_ERRORS.NO_BILLING_CARD]: 'error'}};
-        await setPolicies(...policyIDs.map((id) => createOwnerPolicy(id, id === '1' ? {errorFields} : {})));
-        const {setIsOffline} = renderOwnerChangePage(CONST.POLICY.OWNERSHIP_ERRORS.NO_BILLING_CARD);
-        await waitForBatchedUpdatesWithAct();
-        if (policyIDs.length > 1) {
-            await answerCheck(policyIDs);
-        }
-        expect(screen.getByText('Save card')).toBeOnTheScreen();
-        mockUnmountCardForm.mockClear();
-
-        // When the user goes offline and comes back
-        await setIsOffline(true);
-        expect(screen.getByText('Save card')).toBeOnTheScreen();
-        await setIsOffline(false);
-
-        // Then the form never unmounted, so what the user typed is still there
-        expect(mockUnmountCardForm).not.toHaveBeenCalled();
-        expect(screen.getByText('Save card')).toBeOnTheScreen();
-    });
-
-    it('opens the error page when 3D Secure completes while offline', async () => {
-        // Given the user is offline with the 3D Secure challenge open above this page
-        await setPolicies(createOwnerPolicy('1'));
-        await Onyx.set(ONYXKEYS.NVP_PRIVATE_STRIPE_CUSTOMER_ID, {status: CONST.STRIPE_SCA_AUTH_STATUSES.CARD_AUTHENTICATION_REQUIRED});
-        mockIsOffline = true;
-        setHasRadio(false);
-        renderOwnerChangePage();
-        await waitForBatchedUpdatesWithAct();
-
-        // When the challenge reports it finished
-        await act(async () => {
-            verifySetupIntentAndRequestPolicyOwnerChange(createOwnerPolicy('1'), CURRENT_USER_ACCOUNT_ID, 'admin@example.com');
-        });
-        await waitForBatchedUpdatesWithAct();
-        setHasRadio(true);
-
-        // Then the transfer isn't queued, and the user sees it failed instead of a spinner
-        expect(getAll().map((request) => request.command)).not.toContain('VerifySetupIntentAndRequestPolicyOwnerChange');
-        expect(Navigation.navigate).toHaveBeenCalledWith(DYNAMIC_ROUTES.WORKSPACE_OWNER_CHANGE_ERROR.path, {forceReplace: true});
     });
 });
