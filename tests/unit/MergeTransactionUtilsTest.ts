@@ -9,6 +9,7 @@ import {
     getMergeFieldValue,
     getRateFromMerchant,
     isEmptyMergeValue,
+    isUnsupportedAdminCrossReportMerge,
     selectTargetAndSourceTransactionsForMerge,
     shouldNavigateToReceiptReview,
     willReportBecomeOneTransactionReportAfterMerge,
@@ -1530,6 +1531,46 @@ describe('MergeTransactionUtils', () => {
 
             // Then it should return the generic error message with lowercase field name
             expect(result).toBe(translateLocal('transactionMerge.detailsPage.pleaseSelectError', {field: 'merchant'}));
+        });
+    });
+
+    describe('isUnsupportedAdminCrossReportMerge', () => {
+        const OWNER = 1;
+        const ADMIN = 2;
+        const cash = {...createRandomTransaction(0), reportID: '1', comment: {}, iouRequestType: CONST.IOU.REQUEST_TYPE.MANUAL};
+        const otherCash = {...cash, transactionID: 'other', reportID: '2'};
+
+        it.each([
+            ['split', {comment: {source: CONST.IOU.TYPE.SPLIT, originalTransactionID: 'original'}}],
+            ['distance', {iouRequestType: CONST.IOU.REQUEST_TYPE.DISTANCE}],
+            ['per diem', {iouRequestType: CONST.IOU.REQUEST_TYPE.PER_DIEM}],
+            ['time', {iouRequestType: CONST.IOU.REQUEST_TYPE.TIME, comment: {type: CONST.TRANSACTION.TYPE.TIME}}],
+        ])('is true only for a non-owner merging a %s expense across reports', (_, overrides) => {
+            // Given an expense of an unsupported type and a cash expense on another report
+            const special = {...otherCash, ...overrides};
+
+            // When the pair is checked for a non-owner in both orders, for the owner, on one report, and with an unknown owner
+            const results = [
+                isUnsupportedAdminCrossReportMerge(cash, special, OWNER, ADMIN),
+                isUnsupportedAdminCrossReportMerge(special, cash, OWNER, ADMIN),
+                isUnsupportedAdminCrossReportMerge(cash, special, OWNER, OWNER),
+                isUnsupportedAdminCrossReportMerge(cash, {...special, reportID: cash.reportID}, OWNER, ADMIN),
+                isUnsupportedAdminCrossReportMerge(cash, special, undefined, ADMIN),
+            ];
+
+            // Then only the non-owner cross-report pair is rejected, matching the backend rules
+            expect(results).toEqual([true, true, false, false, false]);
+        });
+
+        it('is false for two cash expenses', () => {
+            // Given two cash expenses on different reports
+            const transactions = [cash, otherCash] as const;
+
+            // When a non-owner merges them
+            const result = isUnsupportedAdminCrossReportMerge(...transactions, OWNER, ADMIN);
+
+            // Then the merge is supported
+            expect(result).toBe(false);
         });
     });
 

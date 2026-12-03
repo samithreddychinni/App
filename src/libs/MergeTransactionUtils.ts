@@ -474,6 +474,24 @@ function buildMergedTransactionData(targetTransaction: OnyxEntry<Transaction>, m
 }
 
 /**
+ * Whether the pair is a cross-report merge on someone else's report that includes an expense type the backend rejects for it.
+ * Both expenses belong to the same submitter, so the owner of either side's report can be passed.
+ */
+function isUnsupportedAdminCrossReportMerge(
+    transaction1: OnyxEntry<Transaction>,
+    transaction2: OnyxEntry<Transaction>,
+    reportOwnerAccountID: number | undefined,
+    currentUserAccountID: number | undefined,
+) {
+    // An unknown owner (e.g. an unreported expense) is not treated as someone else's report
+    if (!reportOwnerAccountID || !currentUserAccountID || reportOwnerAccountID === currentUserAccountID || transaction1?.reportID === transaction2?.reportID) {
+        return false;
+    }
+
+    return [transaction1, transaction2].some((transaction) => isExpenseSplit(transaction) || isDistanceRequest(transaction) || isPerDiemRequest(transaction) || isTimeRequest(transaction));
+}
+
+/**
  * Determines whether two transactions can be merged together.
  */
 function areTransactionsEligibleForMerge(transaction1: OnyxEntry<Transaction>, transaction2: OnyxEntry<Transaction>) {
@@ -947,6 +965,7 @@ export {
     getMergeFieldUpdatedValues,
     getMergeFieldErrorText,
     areTransactionsEligibleForMerge,
+    isUnsupportedAdminCrossReportMerge,
     DERIVED_MERGE_FIELDS,
     getRateFromMerchant,
     getTransactionsAndReportsFromSearch,

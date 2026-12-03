@@ -16,7 +16,7 @@ import useReportTransactions from '@hooks/useReportTransactions';
 import useThemeStyles from '@hooks/useThemeStyles';
 
 import {getTransactionsForMerging, setupMergeTransactionData, setupMergeTransactionDataAndNavigate} from '@libs/actions/MergeTransaction';
-import {fillMissingReceiptSource} from '@libs/MergeTransactionUtils';
+import {fillMissingReceiptSource, isUnsupportedAdminCrossReportMerge} from '@libs/MergeTransactionUtils';
 import {getReportOrDraftReport, getTransactionReportName, isIOUReport} from '@libs/ReportUtils';
 import tokenizedSearch from '@libs/tokenizedSearch';
 import {getAmount, getCreated, getCurrency, getDescription, getMerchant, isExpenseUnreported} from '@libs/TransactionUtils';
@@ -93,11 +93,24 @@ function MergeTransactionsListContent({transactionID, mergeTransaction}: MergeTr
     const {isOffline} = useNetwork();
     const {convertToDisplayString, getCurrencyDecimals, getCurrencySymbol} = useCurrencyListActions();
 
-    const eligibleTransactions = mergeTransaction?.eligibleTransactions;
     const {targetTransaction, sourceTransaction, targetTransactionReport, sourceTransactionReport, targetTransactionPolicy, sourceTransactionPolicy} = useMergeTransactions({
         mergeTransaction,
     });
     const targetReportTransactions = useReportTransactions(targetTransactionReport?.reportID);
+
+    // Continuing from this list can swap target and source, so find the expense the merge started from by ID
+    const isStartingTransactionSource = sourceTransaction?.transactionID === transactionID;
+    const startingTransaction = isStartingTransactionSource ? sourceTransaction : targetTransaction;
+    const startingTransactionReport = isStartingTransactionSource ? sourceTransactionReport : targetTransactionReport;
+    const eligibleTransactions = mergeTransaction?.eligibleTransactions?.filter(
+        (transaction) =>
+            !isUnsupportedAdminCrossReportMerge(
+                startingTransaction,
+                transaction,
+                startingTransactionReport?.ownerAccountID ?? allReports?.[`${ONYXKEYS.COLLECTION.REPORT}${transaction.reportID}`]?.ownerAccountID,
+                session?.accountID,
+            ),
+    );
 
     useEffect(() => {
         // If the eligible transactions are already loaded, don't fetch them again

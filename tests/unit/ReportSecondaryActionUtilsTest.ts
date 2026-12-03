@@ -7619,6 +7619,60 @@ describe('getSecondaryTransactionThreadActions', () => {
         });
     });
 
+    describe('isMergeActionForSelectedTransactions with an unsupported admin cross-report pair', () => {
+        const split = createMock<Transaction>({transactionID: '1', reportID: 'report1', amount: 100, comment: {source: CONST.IOU.TYPE.SPLIT, originalTransactionID: 'original'}});
+        const cash = createMock<Transaction>({transactionID: '2', reportID: 'report2', amount: 200});
+        const reports = createMock<Report[]>(
+            ['report1', 'report2'].map((reportID) => ({
+                reportID,
+                ownerAccountID: EMPLOYEE_ACCOUNT_ID,
+                type: CONST.REPORT.TYPE.EXPENSE,
+                policyID: 'policy1',
+                stateNum: CONST.REPORT.STATE_NUM.OPEN,
+                statusNum: CONST.REPORT.STATUS_NUM.OPEN,
+            })),
+        );
+        const policies = createMock<Policy[]>([{id: 'policy1', role: CONST.POLICY.ROLE.ADMIN}]);
+
+        it('hides merge from an admin who does not own the reports, in either selection order', () => {
+            // Given a split expense and a cash expense on two reports owned by someone else
+            const selections = [
+                [split, cash],
+                [cash, split],
+            ];
+
+            // When an admin selects them in either order
+            const results = selections.map((transactions) => isMergeActionForSelectedTransactions(transactions, reports, policies, undefined, undefined, MANAGER_ACCOUNT_ID));
+
+            // Then merge is not offered because the backend rejects this pair
+            expect(results).toEqual([false, false]);
+        });
+
+        it('keeps merge for the submitter and for an admin merging on the same report', () => {
+            // Given the same split expense, also with the cash expense moved onto its report
+            const sameReportCash = {...cash, reportID: 'report1'};
+
+            // When the submitter merges across reports and an admin merges within one report
+            const submitterResult = isMergeActionForSelectedTransactions([split, cash], reports, policies, undefined, undefined, EMPLOYEE_ACCOUNT_ID);
+            const sameReportResult = isMergeActionForSelectedTransactions([split, sameReportCash], reports.slice(0, 1), policies, undefined, undefined, MANAGER_ACCOUNT_ID);
+
+            // Then both stay available because only the admin cross-report flow is restricted
+            expect(submitterResult).toBe(true);
+            expect(sameReportResult).toBe(true);
+        });
+
+        it('keeps merge for the owner merging an unreported expense with a split on their report', () => {
+            // Given an unreported cash expense and a split expense on the current user's report
+            const unreported = {...cash, reportID: CONST.REPORT.UNREPORTED_REPORT_ID};
+
+            // When the owner selects them
+            const result = isMergeActionForSelectedTransactions([unreported, split], reports.slice(0, 1), policies, undefined, undefined, EMPLOYEE_ACCOUNT_ID);
+
+            // Then merge stays available because the user is merging their own expenses
+            expect(result).toBe(true);
+        });
+    });
+
     describe('isChangeWorkspaceAction', () => {
         // Helper functions
         const createReport = (overrides = {}) =>

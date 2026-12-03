@@ -20,7 +20,7 @@ import type {OnyxCollection, OnyxEntry} from 'react-native-onyx';
 import type {ValueOf} from 'type-fest';
 
 import {isBillReport} from './BillUtils';
-import {areTransactionsEligibleForMerge} from './MergeTransactionUtils';
+import {areTransactionsEligibleForMerge, isUnsupportedAdminCrossReportMerge} from './MergeTransactionUtils';
 import {canUseSingleExpenseTableView} from './MoneyRequestReportUtils';
 import {getLoginByAccountID} from './PersonalDetailsUtils';
 import {
@@ -924,6 +924,10 @@ function isMergeActionForSelectedTransactions(
             (!first.isUnreported && second.isUnreported && first.report?.ownerAccountID === currentUserAccountID);
 
         if (!areBothUnreported && !haveSameOwner && !isMixedAndValid) {
+            return false;
+        }
+
+        if (isUnsupportedAdminCrossReportMerge(first.transaction, second.transaction, first.report?.ownerAccountID ?? second.report?.ownerAccountID, currentUserAccountID)) {
             return false;
         }
     }
