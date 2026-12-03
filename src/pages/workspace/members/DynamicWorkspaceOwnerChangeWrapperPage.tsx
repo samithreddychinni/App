@@ -63,10 +63,16 @@ function DynamicWorkspaceOwnerChangeWrapperPage({route, policy, isLoadingPolicy}
 
     // Tags this visit's check, so an answer an earlier visit left in Onyx is never read
     const [checkID, setCheckID] = useState(rand64);
-    const isCheckAnswered = billingTakeoverPolicies?.checkID === checkID && !billingTakeoverPolicies?.isLoading;
-    const transferablePolicyIDs = isCheckAnswered ? (billingTakeoverPolicies?.policyIDs ?? getEmptyArray<string>()) : getEmptyArray<string>();
+    // Keeps this visit's first answer, so an older check that answers late can't take it away
+    const [latchedAnswer, setLatchedAnswer] = useState<typeof billingTakeoverPolicies>();
+    if (billingTakeoverPolicies?.checkID === checkID && !billingTakeoverPolicies.isLoading && latchedAnswer?.checkID !== checkID) {
+        setLatchedAnswer(billingTakeoverPolicies);
+    }
+    const checkAnswer = latchedAnswer?.checkID === checkID ? latchedAnswer : undefined;
+    const isCheckAnswered = !!checkAnswer;
+    const transferablePolicyIDs = checkAnswer?.policyIDs ?? getEmptyArray<string>();
     const shouldOfferAllWorkspaces = transferablePolicyIDs.includes(policyID) && transferablePolicyIDs.length > 1;
-    const subscriptionTransfer = transferablePolicyIDs.map((transferablePolicyID) => billingTakeoverPolicies?.subscriptionTransfers?.[transferablePolicyID]).find((transfer) => !!transfer);
+    const subscriptionTransfer = transferablePolicyIDs.map((transferablePolicyID) => checkAnswer?.subscriptionTransfers?.[transferablePolicyID]).find((transfer) => !!transfer);
     const [hasPickedThisWorkspace, setHasPickedThisWorkspace] = useState(false);
     const [isTakingOverAllWorkspaces, setIsTakingOverAllWorkspaces] = useState(false);
     const isCheckingTransferablePolicies = otherOwnerPolicyIDs.length > 0 && !isCheckAnswered;

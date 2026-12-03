@@ -393,6 +393,23 @@ describe('DynamicWorkspaceOwnerChangeWrapperPage', () => {
         expect(requestWorkspaceOwnerChange).not.toHaveBeenCalled();
     });
 
+    it('keeps this visit answer when an older check answers late', async () => {
+        // Given this visit's check offered both workspaces
+        await setPolicies(createOwnerPolicy('1'), createOwnerPolicy('2'));
+        renderOwnerChangePage();
+        await waitForBatchedUpdatesWithAct();
+        await answerCheck(['1', '2']);
+
+        // When an older, slower check fails afterwards and overwrites the stored answer
+        await Onyx.set(ONYXKEYS.BILLING_TAKEOVER_POLICIES, {checkID: 'older-check', policyIDs: [], isLoading: false});
+        await waitForBatchedUpdatesWithAct();
+
+        // Then the question stays instead of a spinner nothing would end
+        expect(screen.getByText('Yes, all 2')).toBeOnTheScreen();
+        expect(mockCheckBulkTransferPolicyBillingOwner).toHaveBeenCalledTimes(1);
+        expect(requestWorkspaceOwnerChange).not.toHaveBeenCalled();
+    });
+
     it('asks about all of the owner workspaces once the user saves a billing card', async () => {
         // Given the user has no billing card, so the check fails and the card form shows
         await setPolicies(createOwnerPolicy('1'), createOwnerPolicy('2'));
