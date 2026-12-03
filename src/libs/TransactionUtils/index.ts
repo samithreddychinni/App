@@ -1608,9 +1608,9 @@ function hasManualDistanceOverride(transaction: OnyxInputOrEntry<Transaction>): 
 function isTransactionOwner(transaction: OnyxEntry<Transaction>, cardList: OnyxEntry<CardList>) {
     /**
      * The transaction should belong to the current user if its card is in Onyx. Note that cash transactions are also
-     * linked to a "cash card".
+     * linked to a "cash card". An admin who refreshes a member's workspace card gets a partial entry for it with no cardID, which is not theirs.
      */
-    return !!cardList?.[transaction?.cardID ?? CONST.DEFAULT_NUMBER_ID];
+    return !!cardList?.[transaction?.cardID ?? CONST.DEFAULT_NUMBER_ID]?.cardID;
 }
 
 export {

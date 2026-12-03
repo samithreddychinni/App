@@ -333,6 +333,21 @@ describe('canEditMultipleTransactions', () => {
         expect(result).toBe(false);
     });
 
+    it('returns false when the admin only has a partial card list entry from refreshing the member\'s card', () => {
+        const {transaction1, transaction2, reports, policies, reportActions} = buildTestData();
+
+        // Given a member's unreported card expenses, and the partial entry updateWorkspaceCompanyCard merges into the admin's card list
+        const memberCardTransaction1: Transaction = {...transaction1, reportID: CONST.REPORT.UNREPORTED_REPORT_ID, managedCard: true, cardID: 500};
+        const memberCardTransaction2: Transaction = {...transaction2, reportID: CONST.REPORT.UNREPORTED_REPORT_ID, managedCard: true, cardID: 500};
+        const cardList = {500: {lastScrapeResult: 200, isLoadingLastUpdated: false, pendingFields: {}, errorFields: {}}} as unknown as CardList;
+
+        // When the admin selects them for bulk edit
+        const result = canEditMultipleTransactions([memberCardTransaction1, memberCardTransaction2], reportActions, reports, policies, undefined, false, undefined, cardList);
+
+        // Then Edit multiple is still not offered, because that entry does not make the admin the card holder
+        expect(result).toBe(false);
+    });
+
     it('returns true when the current user holds the card of the unreported managed card expenses', () => {
         const {transaction1, transaction2, reports, policies, reportActions} = buildTestData();
 
