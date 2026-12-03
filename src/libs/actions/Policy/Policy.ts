@@ -201,6 +201,7 @@ import {
     generatePolicyID,
     getDisplayNameForWorkspace,
 } from './PolicyDraft';
+import requestOwnershipChange from './requestOwnershipChange';
 
 type ReportCreationData = Record<
     string,
@@ -2020,7 +2021,7 @@ function addBillingCardAndRequestPolicyOwnerChange(
             currency: currency as ValueOf<typeof CONST.PAYMENT_CARD_CURRENCY>,
         };
 
-        API.write(WRITE_COMMANDS.ADD_BILLING_CARD_AND_REQUEST_WORKSPACE_OWNER_CHANGE, params, {optimisticData, successData, failureData});
+        requestOwnershipChange(SIDE_EFFECT_REQUEST_COMMANDS.ADD_BILLING_CARD_AND_REQUEST_WORKSPACE_OWNER_CHANGE, params, {optimisticData, successData, failureData});
     }
 }
 
@@ -2075,7 +2076,11 @@ function verifySetupIntentAndRequestPolicyOwnerChange(policy: OnyxEntry<Policy>,
             },
         },
     ];
-    API.write(WRITE_COMMANDS.VERIFY_SETUP_INTENT_AND_REQUEST_POLICY_OWNER_CHANGE, {accountID: currentUserAccountID, policyID}, {optimisticData, successData, failureData});
+    requestOwnershipChange(
+        SIDE_EFFECT_REQUEST_COMMANDS.VERIFY_SETUP_INTENT_AND_REQUEST_POLICY_OWNER_CHANGE,
+        {accountID: currentUserAccountID, policyID},
+        {optimisticData, successData, failureData},
+    );
 }
 
 /**

@@ -1,12 +1,14 @@
 import type {ApiCommand} from '@libs/API/types';
 import {READ_COMMANDS, SIDE_EFFECT_REQUEST_COMMANDS, WRITE_COMMANDS} from '@libs/API/types';
 import DateUtils from '@libs/DateUtils';
+import {setHasRadio} from '@libs/NetworkState';
 import {getPersonalDetailsOnyxDataForOptimisticUsers} from '@libs/PersonalDetailsUtils';
 import {toIndexMap} from '@libs/RuleUtils';
 import {buildApprovalWorkflowRules} from '@libs/WorkflowUtils';
 
 import CONST from '@src/CONST';
 import OnyxUpdateManager from '@src/libs/actions/OnyxUpdateManager';
+import {getAll} from '@src/libs/actions/PersistedRequests';
 import * as Member from '@src/libs/actions/Policy/Member';
 import * as Policy from '@src/libs/actions/Policy/Policy';
 import * as ReportActionsUtils from '@src/libs/ReportActionsUtils';
@@ -425,7 +427,7 @@ describe('actions/PolicyMember', () => {
             await waitForBatchedUpdates();
 
             // And once it does, the success page can say how many workspaces are moving
-            const body = TestHelper.getFetchMockCalls(WRITE_COMMANDS.QUEUE_BULK_TRANSFER_POLICY_BILLING_OWNER).at(0)?.[1]?.body;
+            const body = TestHelper.getFetchMockCalls(SIDE_EFFECT_REQUEST_COMMANDS.QUEUE_BULK_TRANSFER_POLICY_BILLING_OWNER).at(0)?.[1]?.body;
             expect(body instanceof FormData ? body.get('policyIDList') : undefined).toBe(`${fakePolicy.id},2,3`);
             expect(body instanceof FormData ? body.get('shouldTransferSubscription') : undefined).toBe('true');
             policy = await getOnyxValue(`${ONYXKEYS.COLLECTION.POLICY}${fakePolicy.id}`);
@@ -666,6 +668,88 @@ describe('actions/PolicyMember', () => {
             const policy = await getOnyxValue(`${ONYXKEYS.COLLECTION.POLICY}${fakePolicy.id}`);
             expect(policy?.owner).toBe(fakeEmail);
             expect(policy?.reimburser).toBe(fakeEmail);
+        });
+    });
+
+    describe('requests that can transfer workspace ownership', () => {
+        const fakePolicy: PolicyType = createRandomPolicy(0);
+        const policyKey = `${ONYXKEYS.COLLECTION.POLICY}${fakePolicy.id}` as const;
+        const fakeCard = {cardNumber: '1234567890123456', cardYear: '2030', cardMonth: '05', cardCVV: '123', addressName: 'John Doe', addressZip: '12345', currency: 'USD'};
+        const requests: Array<[ApiCommand, () => void]> = [
+            ['RequestWorkspaceOwnerChange', () => Member.requestWorkspaceOwnerChange(fakePolicy, 1, 'fake@gmail.com')],
+            ['QueueBulkTransferPolicyBillingOwner', () => Member.queueBulkTransferPolicyBillingOwner(fakePolicy.id, [fakePolicy.id, '2'], false)],
+            ['AddBillingCardAndRequestPolicyOwnerChange', () => Policy.addBillingCardAndRequestPolicyOwnerChange(fakePolicy, 1, 'fake@gmail.com', fakeCard)],
+            ['VerifySetupIntentAndRequestPolicyOwnerChange', () => Policy.verifySetupIntentAndRequestPolicyOwnerChange(fakePolicy, 1, 'fake@gmail.com')],
+        ];
+
+        afterEach(() => setHasRadio(true));
+
+        it.each(requests)('neither sends nor queues %s while offline', async (command, sendRequest) => {
+            // Given the user is offline, where a queued request would transfer ownership after reconnecting
+            await Onyx.set(policyKey, fakePolicy);
+            setHasRadio(false);
+
+            // When the request is made
+            sendRequest();
+            await waitForBatchedUpdates();
+
+            // Then nothing is left to replay, and the transfer fails instead of loading forever
+            expect(getAll()).toHaveLength(0);
+            TestHelper.expectAPICommandToHaveBeenCalled(command, 0);
+            const policy = await getOnyxValue(policyKey);
+            expect(policy?.isLoading).toBe(false);
+            expect(policy?.isChangeOwnerFailed).toBe(true);
+        });
+
+        it.each(requests)('does not replay %s after the connection drops mid-request', async (command, sendRequest) => {
+            // Given the app still believes it's online, but the request can't reach the server
+            await Onyx.set(policyKey, fakePolicy);
+            mockFetch.mockImplementationOnce(() => Promise.reject(new TypeError(CONST.ERROR.FAILED_TO_FETCH)));
+
+            // When the request is made
+            sendRequest();
+            await waitForBatchedUpdates();
+
+            // Then it was tried once, nothing is left to replay, and the transfer fails
+            TestHelper.expectAPICommandToHaveBeenCalled(command, 1);
+            expect(getAll()).toHaveLength(0);
+            const policy = await getOnyxValue(policyKey);
+            expect(policy?.isLoading).toBe(false);
+            expect(policy?.isChangeOwnerFailed).toBe(true);
+        });
+
+        it.each(requests)('stops loading when %s is refused to a non-admin', async (command, sendRequest) => {
+            // Given the server answers that only an admin can do this, a response that skips failureData by default
+            await Onyx.set(policyKey, fakePolicy);
+            mockFetch.mockAPICommand(command, () => ({jsonCode: CONST.JSON_CODE.ADMIN_REQUIRED}));
+
+            // When the request is made
+            sendRequest();
+            await waitForBatchedUpdates();
+
+            // Then the transfer fails instead of loading forever
+            const policy = await getOnyxValue(policyKey);
+            expect(policy?.isLoading).toBe(false);
+            expect(policy?.isChangeOwnerFailed).toBe(true);
+        });
+
+        it.each(requests)('keeps the confirmation step the server answers %s with', async (command, sendRequest) => {
+            // Given the server needs the user to confirm a step before transferring
+            await Onyx.set(policyKey, fakePolicy);
+            mockFetch.mockAPICommand(command, () => ({
+                jsonCode: 400,
+                onyxData: [{onyxMethod: Onyx.METHOD.MERGE, key: policyKey, value: {errorFields: {changeOwner: {[CONST.POLICY.OWNERSHIP_ERRORS.AMOUNT_OWED]: 'Outstanding balance'}}}}],
+            }));
+
+            // When the request is made
+            sendRequest();
+            await waitForBatchedUpdates();
+
+            // Then the server's step is stored for the page to show, and loading stops
+            const policy = await getOnyxValue(policyKey);
+            expect(policy?.errorFields?.changeOwner).toEqual({[CONST.POLICY.OWNERSHIP_ERRORS.AMOUNT_OWED]: 'Outstanding balance'});
+            expect(policy?.isLoading).toBe(false);
+            expect(policy?.isChangeOwnerFailed).toBe(true);
         });
     });
 
