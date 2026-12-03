@@ -207,7 +207,7 @@ describe('unreported managed card expense holder', () => {
                 policy: undefined,
             };
 
-            // When they move it into the member's report and then unreport it
+            // When they move it into the member's report and then remove it from the report
             changeTransactionsReport({...base, transactions: [buildTransaction(1)], newReport: report});
             await waitForBatchedUpdates();
             changeTransactionsReport({...base, transactions: [{...buildTransaction(1), reportID: REPORT}], newReport: undefined});
