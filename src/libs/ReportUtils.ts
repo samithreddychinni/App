@@ -6530,6 +6530,7 @@ function canEditMultipleTransactions(
     rules: OnyxCollection<Rule>,
     areReportsSelected = false,
     searchSnapshotData?: SearchResults['data'],
+    cardList?: OnyxEntry<CardList>,
 ): boolean {
     if (areReportsSelected) {
         return false;
@@ -6542,6 +6543,10 @@ function canEditMultipleTransactions(
     for (const transaction of selectedTransactions) {
         const isUnreportedExpense = !transaction.reportID || transaction.reportID === CONST.REPORT.UNREPORTED_REPORT_ID;
         if (isUnreportedExpense) {
+            // Admins see members' unreported managed card expenses, but only the card holder can edit them
+            if (!isUnreportedTransactionOwnedByCurrentUser(transaction, isTransactionOwner(transaction, cardList))) {
+                return false;
+            }
             continue;
         }
 

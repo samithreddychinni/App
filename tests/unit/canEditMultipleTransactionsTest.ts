@@ -2,7 +2,7 @@ import {canEditMultipleTransactions} from '@libs/ReportUtils';
 
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
-import type {OriginalMessageIOU, Policy, Report, ReportActions, SearchResults, Transaction} from '@src/types/onyx';
+import type {CardList, OriginalMessageIOU, Policy, Report, ReportActions, SearchResults, Transaction} from '@src/types/onyx';
 import type {SearchResultDataType} from '@src/types/onyx/SearchResults';
 
 import type {OnyxCollection} from 'react-native-onyx';
@@ -303,6 +303,48 @@ describe('canEditMultipleTransactions', () => {
 
         const result = canEditMultipleTransactions([unreportedTransaction1, unreportedTransaction2], reportActions, reports, policies, undefined);
 
+        expect(result).toBe(true);
+    });
+
+    it('returns false when an admin selects another member\'s unreported managed card expenses', () => {
+        const {transaction1, transaction2, reports, policies, reportActions} = buildTestData();
+
+        // Given an admin who sees a member's unreported card expenses on a card feed, with that card not in the admin's card list
+        const memberCardTransaction1: Transaction = {...transaction1, reportID: CONST.REPORT.UNREPORTED_REPORT_ID, managedCard: true, cardID: 500};
+        const memberCardTransaction2: Transaction = {...transaction2, reportID: CONST.REPORT.UNREPORTED_REPORT_ID, managedCard: true, cardID: 500};
+
+        // When the admin selects them for bulk edit
+        const result = canEditMultipleTransactions([memberCardTransaction1, memberCardTransaction2], reportActions, reports, policies, undefined, false, undefined, {});
+
+        // Then Edit multiple is not offered, because the backend only lets the card holder edit them
+        expect(result).toBe(false);
+    });
+
+    it('returns false when own expenses are selected together with another member\'s unreported managed card expense', () => {
+        const {transaction1, transaction2, reports, policies, reportActions} = buildTestData();
+
+        // Given an editable expense of the admin and a member's unreported managed card expense
+        const memberCardTransaction: Transaction = {...transaction2, reportID: CONST.REPORT.UNREPORTED_REPORT_ID, managedCard: true, cardID: 500};
+
+        // When both are selected for bulk edit
+        const result = canEditMultipleTransactions([transaction1, memberCardTransaction], reportActions, reports, policies, undefined, false, undefined, {});
+
+        // Then Edit multiple is not offered, because saving would fail for the member's expense
+        expect(result).toBe(false);
+    });
+
+    it('returns true when the current user holds the card of the unreported managed card expenses', () => {
+        const {transaction1, transaction2, reports, policies, reportActions} = buildTestData();
+
+        // Given unreported managed card expenses on a card the current user holds
+        const ownCardTransaction1: Transaction = {...transaction1, reportID: CONST.REPORT.UNREPORTED_REPORT_ID, managedCard: true, cardID: 500};
+        const ownCardTransaction2: Transaction = {...transaction2, reportID: CONST.REPORT.UNREPORTED_REPORT_ID, managedCard: true, cardID: 500};
+        const cardList = {500: {cardID: 500, accountID: currentUserAccountID}} as unknown as CardList;
+
+        // When they are selected for bulk edit
+        const result = canEditMultipleTransactions([ownCardTransaction1, ownCardTransaction2], reportActions, reports, policies, undefined, false, undefined, cardList);
+
+        // Then the card holder can still edit them in bulk
         expect(result).toBe(true);
     });
 

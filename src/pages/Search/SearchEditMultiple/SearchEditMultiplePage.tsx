@@ -51,6 +51,8 @@ import {
     isManagedCardTransaction,
     isPerDiemRequest,
     isTimeRequest,
+    isTransactionOwner,
+    isUnreportedTransactionOwnedByCurrentUser,
 } from '@libs/TransactionUtils';
 import {isInvalidMerchantValue, isValidDate, isValidInputLength} from '@libs/ValidationUtils';
 
@@ -125,6 +127,7 @@ function SearchEditMultiplePage() {
 
     const [reportNameValuePairs] = useOnyx(ONYXKEYS.COLLECTION.REPORT_NAME_VALUE_PAIRS);
     const [rules] = useOnyx(ONYXKEYS.COLLECTION.RULE);
+    const [cardList] = useOnyx(ONYXKEYS.CARD_LIST);
 
     const snapshotData = currentSearchResults?.data;
     const mergedTransactions = withSnapshotTransactions(allTransactions, snapshotData);
@@ -148,9 +151,9 @@ function SearchEditMultiplePage() {
 
     const isFieldDisabledForAnyTransaction = (field: ValueOf<typeof CONST.EDIT_REQUEST_FIELD>) =>
         selectedTransactionContexts.some(({transaction, report, reportAction, reportActions, transactionPolicy}) => {
-            // Unreported expenses have no report actions yet but are always editable
+            // Unreported expenses have no report actions yet, so only their owner decides: the card holder for a managed card
             if (!transaction.reportID || transaction.reportID === CONST.REPORT.UNREPORTED_REPORT_ID) {
-                return false;
+                return !isUnreportedTransactionOwnedByCurrentUser(transaction, isTransactionOwner(transaction, cardList));
             }
             return !canEditFieldOfMoneyRequest({
                 reportAction,
@@ -357,6 +360,7 @@ function SearchEditMultiplePage() {
                 getCurrencyDecimals,
                 getCurrencySymbol,
                 rules,
+                cardList,
             });
             // Bulk edit can start from report (ID-based selection) or search (map-based selection),
             // so clear both stores to keep deselection behavior consistent.

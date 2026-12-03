@@ -511,6 +511,8 @@ describe('actions/IOU/BulkEdit', () => {
                 transactionID,
                 reportID: CONST.REPORT.UNREPORTED_REPORT_ID,
                 transactionThreadReportID,
+                // A member's own expense, not a managed card expense an admin sees on a card feed
+                managedCard: false,
                 amount: 500,
                 currency: CONST.CURRENCY.USD,
                 merchant: 'Old merchant',
@@ -546,6 +548,67 @@ describe('actions/IOU/BulkEdit', () => {
             expect(writeSpy).toHaveBeenCalled();
             const updates = getBulkEditUpdates(writeSpy);
             expect(updates.merchant).toBe('New merchant');
+
+            writeSpy.mockRestore();
+        });
+
+        it('does not save changes for another member\'s unreported managed card expense', () => {
+            const transactionID = 'transaction-member-card';
+            const transactionThreadReportID = 'thread-member-card';
+            // Given an admin who sees a member's unreported card expense on a card feed, with that card not in the admin's card list
+            const policy = createRandomPolicy(10, CONST.POLICY.TYPE.TEAM);
+
+            const transactionThread: Report = {
+                ...createRandomReport(10, undefined),
+                reportID: transactionThreadReportID,
+            };
+
+            const reports = {
+                [`${ONYXKEYS.COLLECTION.REPORT}${transactionThreadReportID}`]: transactionThread,
+            };
+
+            const transaction: Transaction = {
+                ...createRandomTransaction(10),
+                transactionID,
+                reportID: CONST.REPORT.UNREPORTED_REPORT_ID,
+                transactionThreadReportID,
+                managedCard: true,
+                cardID: 500,
+                amount: 500,
+                currency: CONST.CURRENCY.USD,
+                merchant: 'Old merchant',
+            };
+            const transactions = {
+                [`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`]: transaction,
+            };
+
+            // eslint-disable-next-line rulesdir/no-multiple-api-calls
+            const writeSpy = jest.spyOn(API, 'write').mockImplementation(jest.fn());
+
+            // When the admin saves a bulk edit for it
+            updateMultipleMoneyRequests({
+                isVendorMatchingBetaEnabled: false,
+                personalDetailsList: undefined,
+                transactionIDs: [transactionID],
+                changes: {merchant: 'New merchant'},
+                policy,
+                reports,
+                transactions,
+                reportActions: {},
+                policyCategories: undefined,
+                policyTags: {},
+                violations: undefined,
+                hash: undefined,
+                currentUserAccountID: RORY_ACCOUNT_ID,
+                delegateAccountID: undefined,
+                getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
+                rules: undefined,
+                cardList: {},
+            });
+
+            // Then no UpdateMoneyRequest is sent, since the backend rejects edits by anyone but the card holder (error 666)
+            expect(writeSpy).not.toHaveBeenCalled();
 
             writeSpy.mockRestore();
         });
@@ -642,6 +705,8 @@ describe('actions/IOU/BulkEdit', () => {
                 transactionID,
                 reportID: CONST.REPORT.UNREPORTED_REPORT_ID,
                 transactionThreadReportID,
+                // A member's own expense, not a managed card expense an admin sees on a card feed
+                managedCard: false,
                 amount: 500,
                 currency: CONST.CURRENCY.USD,
                 category: undefined,

@@ -36,6 +36,8 @@ import {
     isFailedScanAmountPlaceholder,
     isOnHold,
     isSplitChildTransaction,
+    isTransactionOwner,
+    isUnreportedTransactionOwnedByCurrentUser,
     shouldShowAttendees,
 } from '@libs/TransactionUtils';
 import ViolationsUtils from '@libs/Violations/ViolationsUtils';
@@ -174,6 +176,8 @@ type UpdateMultipleMoneyRequestsParams = {
     getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     rules: OnyxCollection<OnyxTypes.Rule>;
     isVendorMatchingBetaEnabled: boolean | undefined;
+    /** The current user's cards, to tell whose unreported managed card expense it is */
+    cardList?: OnyxEntry<OnyxTypes.CardList>;
 };
 
 function writeBulkEditMoneyRequest(
@@ -222,6 +226,7 @@ function updateMultipleMoneyRequests({
     getCurrencySymbol,
     rules,
     isVendorMatchingBetaEnabled,
+    cardList,
 }: UpdateMultipleMoneyRequestsParams) {
     // Per-report running state so iterations in the same report see earlier edits (totals, transactions, snapshot).
     const optimisticReportsByID: Record<string, OnyxTypes.Report> = {};
@@ -294,9 +299,10 @@ function updateMultipleMoneyRequests({
         const transactionPolicy = (iouReport?.policyID ? allPolicies?.[`${ONYXKEYS.COLLECTION.POLICY}${iouReport.policyID}`] : undefined) ?? policy;
         const canEditField = (field: ValueOf<typeof CONST.EDIT_REQUEST_FIELD>) => {
             // Unreported (track) expenses have no report, so there is no reportAction to validate against.
-            // They are never approved or settled, so all bulk-editable fields are allowed.
+            // They are never approved or settled, so their owner can edit every bulk-editable field. Admins also see
+            // members' unreported managed card expenses, which only the card holder can edit.
             if (isUnreportedExpense) {
-                return true;
+                return isUnreportedTransactionOwnedByCurrentUser(transaction, isTransactionOwner(transaction, cardList));
             }
 
             return canEditFieldOfMoneyRequest({
