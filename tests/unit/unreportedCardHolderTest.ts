@@ -5,6 +5,7 @@ import useShowNotFoundPageInIOUStep from '@hooks/useShowNotFoundPageInIOUStep';
 import {updateMultipleMoneyRequests} from '@libs/actions/IOU/BulkEdit';
 import {changeTransactionsReport} from '@libs/actions/Transaction';
 import * as API from '@libs/API';
+import {getSecondaryTransactionThreadActions, isMergeActionForSelectedTransactions, isSplitAction} from '@libs/ReportSecondaryActionUtils';
 import {canCurrentUserEditUnreportedExpense, canEditFieldOfMoneyRequest, canEditMoneyRequest, canEditMultipleTransactions} from '@libs/ReportUtils';
 
 import initOnyxDerivedValues from '@userActions/OnyxDerived';
@@ -218,6 +219,45 @@ describe('unreported managed card expense holder', () => {
 
             // Then the view re-renders with access, so reading the holder proof outside the view's props isn't stale
             expect(result.current).toBe(false);
+        });
+    });
+
+    describe('merge and split', () => {
+        const selfDM = {reportID: SELF_DM, type: CONST.REPORT.TYPE.CHAT, chatType: CONST.REPORT.CHAT_TYPE.SELF_DM} as Report;
+        const cardExpense: Transaction = {...buildTransaction(1), amount: 100, status: CONST.TRANSACTION.STATUS.POSTED, comment: {}, receipt: undefined, iouRequestType: undefined};
+        const cashExpense: Transaction = {...cardExpense, transactionID: '2', managedCard: false, cardID: undefined, bank: '', cardName: CONST.EXPENSE.TYPE.CASH_CARD_NAME};
+
+        const canSplit = (cardList: CardList) => isSplitAction(selfDM, [cardExpense], undefined, 'me@x.com', ME, undefined, undefined, undefined, undefined, cardList);
+        const canBulkMerge = (transactions: Transaction[], cardList: CardList) => isMergeActionForSelectedTransactions(transactions, [], [], undefined, undefined, ME, cardList);
+        const singleViewActions = (cardList: CardList) =>
+            getSecondaryTransactionThreadActions({
+                currentUserLogin: 'me@x.com',
+                currentUserAccountID: ME,
+                parentReport: selfDM,
+                parentReportActions: undefined,
+                reportTransaction: cardExpense,
+                reportAction: undefined,
+                originalTransaction: undefined,
+                policy: undefined,
+                isChatReportArchived: false,
+                rules: undefined,
+                cardList,
+            });
+
+        it.each([
+            ['the card holder', OWN_CARD, true],
+            ['an admin who is not the holder', PARTIAL_CARD, false],
+        ])('offers merge and split on an unreported card expense only to its holder (%s)', (viewer, cardList, expected) => {
+            // Given a posted unreported card expense
+            // When checking the single view, the split check and both bulk selections
+            const actions = singleViewActions(cardList);
+
+            // Then only the holder gets Merge and Split, because both rewrite the expense
+            expect(actions.includes(CONST.REPORT.TRANSACTION_SECONDARY_ACTIONS.SPLIT)).toBe(expected);
+            expect(actions.includes(CONST.REPORT.TRANSACTION_SECONDARY_ACTIONS.MERGE)).toBe(expected);
+            expect(canSplit(cardList)).toBe(expected);
+            expect(canBulkMerge([cardExpense], cardList)).toBe(expected);
+            expect(canBulkMerge([cashExpense, cardExpense], cardList)).toBe(expected);
         });
     });
 

@@ -172,6 +172,9 @@ type MapTransactionItemToSelectedEntryParams = {
 
     /** Approval workflow rules, used for split eligibility */
     rules: OnyxCollection<Rule>;
+
+    /** The current user's cards, used for split eligibility */
+    cardList?: OnyxEntry<CardList>;
 };
 
 /**
@@ -189,6 +192,7 @@ function mapTransactionItemToSelectedEntry({
     allowNegativeAmount,
     parentReport,
     rules,
+    cardList,
 }: MapTransactionItemToSelectedEntryParams): [string, SelectedTransactionInfo] {
     // TODO: Pass reportOwnerLogin in Part 8. This runs once per search result, so it needs a precomputed map of accountID to login rather than a hook.
     // canModifyHoldStatus falls back to the personal details store until then. See https://github.com/Expensify/App/issues/66413.
@@ -209,7 +213,18 @@ function mapTransactionItemToSelectedEntry({
             canUnhold: canUnholdRequest,
             // TODO: Pass reportOwnerLogin in Part 8. This runs once per search result, so it needs the personal details list and a per row lookup rather than a hook.
             // isAwaitingFirstLevelApproval falls back to the personal details store until then. See https://github.com/Expensify/App/issues/66413.
-            canSplit: isSplitAction(reportForSplit, [itemTransaction], originalItemTransaction, currentUserLogin, currentUserAccountID, rules, undefined, item.policy, parentReport),
+            canSplit: isSplitAction(
+                reportForSplit,
+                [itemTransaction],
+                originalItemTransaction,
+                currentUserLogin,
+                currentUserAccountID,
+                rules,
+                undefined,
+                item.policy,
+                parentReport,
+                cardList,
+            ),
             hasBeenSplit: getOriginalTransactionWithSplitInfo(itemTransaction, originalItemTransaction).isExpenseSplit,
             action: item.action,
             groupCurrency: item.groupCurrency,
@@ -458,6 +473,9 @@ type PrepareTransactionsListParams = {
 
     /** Approval workflow rules, used for split eligibility */
     rules: OnyxCollection<Rule>;
+
+    /** The current user's cards, used for split eligibility */
+    cardList?: OnyxEntry<CardList>;
 };
 
 /**
@@ -474,6 +492,7 @@ function prepareTransactionsList({
     selfDMReport,
     parentReport,
     rules,
+    cardList,
 }: PrepareTransactionsListParams) {
     if (selectedTransactions[item.keyForList]?.isSelected) {
         const {[item.keyForList]: omittedTransaction, ...transactions} = selectedTransactions;
@@ -491,6 +510,7 @@ function prepareTransactionsList({
         allowNegativeAmount: false,
         parentReport,
         rules,
+        cardList,
     });
 
     return {

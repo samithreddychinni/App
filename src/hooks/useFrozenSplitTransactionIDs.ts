@@ -1,3 +1,5 @@
+import useOnyx from '@hooks/useOnyx';
+
 import {getLoginByAccountID} from '@libs/PersonalDetailsUtils';
 import {isSplitAction} from '@libs/ReportSecondaryActionUtils';
 import {isSplitExpenseFrozen} from '@libs/SplitExpenseUtils';
@@ -43,6 +45,7 @@ function useFrozenSplitTransactionIDs({
     allPolicies,
     parentReport,
 }: UseFrozenSplitTransactionIDsParams): Set<string> {
+    const [cardList] = useOnyx(ONYXKEYS.CARD_LIST);
     const frozenIDs = new Set<string>();
     for (const item of splitExpenses) {
         const transactionKey = `${ONYXKEYS.COLLECTION.TRANSACTION}${item.transactionID}` as const;
@@ -64,6 +67,7 @@ function useFrozenSplitTransactionIDs({
                 getLoginByAccountID(itemReport?.ownerAccountID, personalDetails),
                 itemPolicy,
                 parentReport,
+                cardList,
             );
         if (isSplitExpenseFrozen(itemReport) || !isEditable) {
             frozenIDs.add(item.transactionID);

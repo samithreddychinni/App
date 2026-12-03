@@ -443,6 +443,8 @@ function MoneyRequestView({
             rules,
             iouReportOwnerLogin,
             policy,
+            undefined,
+            cardList,
         );
 
     const canEditTaxFields = canEdit && !isDistanceRequest;

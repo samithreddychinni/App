@@ -184,6 +184,7 @@ function useReconcileSelectionWithData({
     const {selectedTransactions, excludedTransactions = getEmptyObject<SelectedTransactions>(), areAllMatchingItemsSelected} = useSearchSelectionContext();
     const {applySelection} = useSearchSelectionActions();
     const [rules] = useOnyx(ONYXKEYS.COLLECTION.RULE);
+    const [cardList] = useOnyx(ONYXKEYS.CARD_LIST);
 
     useEffect(() => {
         const shouldReconcileMovedExcludedTransaction =
@@ -339,6 +340,7 @@ function useReconcileSelectionWithData({
                         allowNegativeAmount: true,
                         parentReport: itemParentReport,
                         rules,
+                        cardList,
                     });
 
                     const isSelectedViaGroup = isClaimEnding || hasMovedGroup ? false : (previousSelection?.isSelectedViaGroup ?? (isWritingOutGroupSelection ? true : undefined));
@@ -438,6 +440,7 @@ function useReconcileSelectionWithData({
                     allowNegativeAmount: true,
                     parentReport: itemParentReport,
                     rules,
+                    cardList,
                 });
 
                 const liveSelectionEntry: SelectedTransactionInfo = {
@@ -612,6 +615,7 @@ function SearchWriteActionsProvider({
     const {accountID, email, login} = useCurrentUserPersonalDetails();
     const selfDMReport = useSelfDMReport();
     const [rules] = useOnyx(ONYXKEYS.COLLECTION.RULE);
+    const [cardList] = useOnyx(ONYXKEYS.CARD_LIST);
     const {applySelection, getSelectedTransactions, getExcludedTransactions, getAreAllMatchingItemsSelected} = useSearchSelectionActions();
 
     const {openGroupKeys, shiftRangeGroupsActions} = useOpenGroupsRegistry(searchHash);
@@ -637,6 +641,7 @@ function SearchWriteActionsProvider({
             allowNegativeAmount: true,
             parentReport,
             rules,
+            cardList,
         });
     };
 
@@ -800,6 +805,7 @@ function SearchWriteActionsProvider({
                     selfDMReport,
                     parentReport: itemParentReport,
                     rules,
+                    cardList,
                 });
 
                 if (areItemsGrouped && isGroupedItemArray(filteredData)) {

@@ -59,6 +59,7 @@ import {
 import {getReportPrimaryAction, isPrimaryPayAction} from './ReportPrimaryActionUtils';
 import {
     canAddTransaction,
+    canCurrentUserEditUnreportedExpense,
     canDeleteMoneyRequestReport,
     canEditFieldOfMoneyRequest,
     canEditReportPolicy,
@@ -109,6 +110,7 @@ import {
     hasSmartScanFailedWithMissingFields,
     hasSubmissionBlockingViolations,
     isDuplicate,
+    isExpenseUnreported,
     isManagedCardTransaction as isManagedCardTransactionTransactionUtils,
     isOnHold as isOnHoldTransactionUtils,
     isPending,
@@ -130,6 +132,11 @@ function isAddExpenseAction(report: Report, reportTransactions: Transaction[], r
     return canAddTransaction(report, rules, isReportArchived);
 }
 
+/** Another member's unreported managed card expense, which an admin sees on their card feeds but only the card holder can change. */
+function isOtherMemberUnreportedExpense(transaction: OnyxEntry<Transaction>, cardList: OnyxEntry<CardList>): boolean {
+    return isExpenseUnreported(transaction) && !canCurrentUserEditUnreportedExpense(transaction, cardList);
+}
+
 function isSplitAction(
     report: OnyxEntry<Report>,
     reportTransactions: Array<OnyxEntry<Transaction>>,
@@ -140,12 +147,17 @@ function isSplitAction(
     reportOwnerLogin: string | undefined,
     policy?: OnyxEntry<Policy>,
     parentReport?: OnyxEntry<Report>,
+    cardList?: OnyxEntry<CardList>,
 ): boolean {
     if (Number(reportTransactions?.length) !== 1 || !report) {
         return false;
     }
 
     const reportTransaction = reportTransactions.at(0);
+    if (isOtherMemberUnreportedExpense(reportTransaction, cardList)) {
+        return false;
+    }
+
     const {amount} = getTransactionDetails(reportTransaction) ?? {};
 
     if (isPending(reportTransaction) || !!reportTransaction?.errors) {
@@ -856,9 +868,20 @@ function isReopenAction(report: Report, policy?: Policy): boolean {
 /**
  * Checks whether the supplied report supports merging transactions from it.
  */
-function isMergeAction(parentReport: Report, reportTransactions: Transaction[], rules: OnyxCollection<Rule>, parentReportOwnerLogin: string | undefined, policy?: Policy): boolean {
+function isMergeAction(
+    parentReport: Report,
+    reportTransactions: Transaction[],
+    rules: OnyxCollection<Rule>,
+    parentReportOwnerLogin: string | undefined,
+    policy?: Policy,
+    cardList?: OnyxEntry<CardList>,
+): boolean {
     // Do not show merge action if there are more than 2 transactions
     if (reportTransactions.length > 2) {
+        return false;
+    }
+
+    if (reportTransactions.some((transaction) => isOtherMemberUnreportedExpense(transaction, cardList))) {
         return false;
     }
 
@@ -895,8 +918,13 @@ function isMergeActionForSelectedTransactions(
     // The full list is needed because the loop below resolves a different report owner on each pass.
     personalDetails: OnyxEntry<PersonalDetailsList>,
     currentUserAccountID?: number,
+    cardList?: OnyxEntry<CardList>,
 ) {
     if ([transactions, reports, policies].some((collection) => collection?.length > 2)) {
+        return false;
+    }
+
+    if (transactions.some((transaction) => isOtherMemberUnreportedExpense(transaction, cardList))) {
         return false;
     }
 
@@ -911,7 +939,7 @@ function isMergeActionForSelectedTransactions(
 
         const [first, second] = transactionReportData;
 
-        // Check if both transactions are unreported (in this case they must belong to current user)
+        // Check if both transactions are unreported (other members' card expenses are already excluded above)
         const areBothUnreported = first.isUnreported && second.isUnreported;
 
         // Check if both reports have the same owner accountID (when both are reported)
@@ -1203,13 +1231,13 @@ function getSecondaryReportActions({
     }
 
     if (
-        isSplitAction(report, reportTransactions, originalTransaction, currentUserLogin, currentUserAccountID, policyApprovalRules, submitterLogin, policy, parentReport) &&
+        isSplitAction(report, reportTransactions, originalTransaction, currentUserLogin, currentUserAccountID, policyApprovalRules, submitterLogin, policy, parentReport, cardList) &&
         !shouldShowEditSplitInDeleteAction(report, reportTransactions, reportActions, originalTransaction, currentUserAccountID, policy, policyApprovalRules, submitterLogin, cardList)
     ) {
         options.push(CONST.REPORT.SECONDARY_ACTIONS.SPLIT);
     }
 
-    if (reportTransactions?.length === 1 && isMergeAction(report, reportTransactions, policyApprovalRules, submitterLogin, policy)) {
+    if (reportTransactions?.length === 1 && isMergeAction(report, reportTransactions, policyApprovalRules, submitterLogin, policy, cardList)) {
         options.push(CONST.REPORT.SECONDARY_ACTIONS.MERGE);
     }
 
@@ -1392,7 +1420,7 @@ function getSecondaryTransactionThreadActions({
     const parentReportActionsList = Object.values(parentReportActions ?? {});
 
     if (
-        isSplitAction(parentReport, [reportTransaction], originalTransaction, currentUserLogin, currentUserAccountID, rules, parentReportOwnerLogin, policy, grandParentReport) &&
+        isSplitAction(parentReport, [reportTransaction], originalTransaction, currentUserLogin, currentUserAccountID, rules, parentReportOwnerLogin, policy, grandParentReport, cardList) &&
         !shouldShowEditSplitInDeleteAction(
             parentReport,
             [reportTransaction],
@@ -1408,7 +1436,7 @@ function getSecondaryTransactionThreadActions({
         options.push(CONST.REPORT.TRANSACTION_SECONDARY_ACTIONS.SPLIT);
     }
 
-    if (isMergeAction(parentReport, [reportTransaction], rules, parentReportOwnerLogin, policy)) {
+    if (isMergeAction(parentReport, [reportTransaction], rules, parentReportOwnerLogin, policy, cardList)) {
         options.push(CONST.REPORT.TRANSACTION_SECONDARY_ACTIONS.MERGE);
     }
 

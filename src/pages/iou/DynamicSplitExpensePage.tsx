@@ -158,6 +158,7 @@ function DynamicSplitExpensePage({route}: DynamicSplitExpensePageProps) {
     const isSearchBackPath = backPath.replace(/^\//, '').startsWith(ROUTES.SEARCH_ROOT.route);
     const activeGroupSearchHashes = isSearchBackPath ? getActiveGroupSearchHashes(currentSearchResults?.data, currentSearchQueryJSON) : [];
 
+    const [cardList] = useOnyx(ONYXKEYS.CARD_LIST);
     const isSplitAvailable =
         report &&
         transaction &&
@@ -171,6 +172,7 @@ function DynamicSplitExpensePage({route}: DynamicSplitExpensePageProps) {
             getLoginByAccountID(currentReport?.ownerAccountID, personalDetails),
             effectivePolicy,
             parentReport,
+            cardList,
         );
 
     const transactionDetails: Partial<TransactionDetails> = getTransactionDetails(transaction, effectivePolicy, true) ?? {};
