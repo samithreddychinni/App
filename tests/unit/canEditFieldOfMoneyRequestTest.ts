@@ -1,4 +1,4 @@
-import {canEditFieldOfMoneyRequest} from '@libs/ReportUtils';
+import {canEditFieldOfMoneyRequest, canEditMoneyRequest} from '@libs/ReportUtils';
 import type {EditRequestField} from '@libs/ReportUtils';
 
 import initOnyxDerivedValues from '@userActions/OnyxDerived';
@@ -1689,5 +1689,44 @@ describe('canEditFieldOfMoneyRequest', () => {
             // ...but the passed reportActions only contain the submit, and they must win
             expect(canEditAmount(submitOnlyActions)).toBe(true);
         });
+    });
+});
+
+describe("another member's unreported managed card expense", () => {
+    beforeAll(() => {
+        Onyx.init({keys: ONYXKEYS});
+        Onyx.merge(ONYXKEYS.SESSION, {email: currentUserEmail, accountID: currentUserAccountID});
+        return waitForBatchedUpdates();
+    });
+
+    const transaction = {...createRandomTransaction(1), reportID: CONST.REPORT.UNREPORTED_REPORT_ID, managedCard: true};
+    const buildTrackAction = (actorAccountID: number) => ({
+        ...createRandomReportAction(1),
+        actionName: CONST.REPORT.ACTIONS.TYPE.IOU,
+        actorAccountID,
+        originalMessage: {IOUTransactionID: transaction.transactionID, type: CONST.IOU.REPORT_ACTION_TYPE.TRACK, amount: 100, currency: CONST.CURRENCY.USD},
+    });
+    const canEditField = (actorAccountID: number, fieldToEdit: EditRequestField) =>
+        canEditFieldOfMoneyRequest({reportAction: buildTrackAction(actorAccountID), fieldToEdit, transaction, reportNameValuePairs: undefined, rules: undefined});
+
+    // The member's own track action, and the actor-less placeholder built for a legacy expense
+    it.each([secondUserAccountID, CONST.DEFAULT_NUMBER_ID])('only lets a non-holder move the expense (action actor %s)', (actorAccountID) => {
+        // Given a viewer who is not the actor of the expense's track action
+        // When checking what they may edit
+        // Then no field is editable, because the server rejects those writes, but moving it to a report still is
+        expect(canEditMoneyRequest(buildTrackAction(actorAccountID), transaction, undefined)).toBe(false);
+        expect(canEditField(actorAccountID, CONST.EDIT_REQUEST_FIELD.DESCRIPTION)).toBe(false);
+        expect(canEditField(actorAccountID, CONST.EDIT_REQUEST_FIELD.CATEGORY)).toBe(false);
+        expect(canEditField(actorAccountID, CONST.EDIT_REQUEST_FIELD.REPORT)).toBe(true);
+    });
+
+    it('lets the card holder edit and move it', () => {
+        // Given the viewer is the actor of the expense's track action, and no card list is passed
+        // When checking what they may edit
+        // Then they keep editing their own expense
+        expect(canEditMoneyRequest(buildTrackAction(currentUserAccountID), transaction, undefined)).toBe(true);
+        expect(canEditField(currentUserAccountID, CONST.EDIT_REQUEST_FIELD.DESCRIPTION)).toBe(true);
+        expect(canEditField(currentUserAccountID, CONST.EDIT_REQUEST_FIELD.CATEGORY)).toBe(true);
+        expect(canEditField(currentUserAccountID, CONST.EDIT_REQUEST_FIELD.REPORT)).toBe(true);
     });
 });

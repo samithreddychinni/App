@@ -10,7 +10,7 @@ import {isMerchantRequired, isValidMoneyRequestAmount} from '@libs/MoneyRequestU
 import {hasEnabledOptions} from '@libs/OptionsListUtils';
 import {getLoginByAccountID} from '@libs/PersonalDetailsUtils';
 import {getTagLists, isGroupPolicy, isMultiLevelTags, resolveCurrentTaxCode} from '@libs/PolicyUtils';
-import {isMoneyRequestAction} from '@libs/ReportActionsUtils';
+import {isMoneyRequestAction, wasActionTakenByCurrentUser} from '@libs/ReportActionsUtils';
 import {
     applyRules,
     canUserPerformWriteAction,
@@ -34,12 +34,15 @@ import {
     isExpenseUnreported,
     isPerDiemRequest,
     isScanning,
+    isTransactionOwner,
+    isUnreportedTransactionOwnedByCurrentUser,
 } from '@libs/TransactionUtils';
 import {getMerchantError, getMerchantErrorMessage} from '@libs/ValidationUtils';
 
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
 import type {
+    CardList,
     IntroSelected,
     PersonalDetailsList,
     Policy,
@@ -101,6 +104,9 @@ type TransactionEditPermissionsParams = {
     transaction: OnyxEntry<Transaction>;
 
     parentReportAction: OnyxEntry<ReportAction>;
+
+    /** The current user's cards, to tell whose unreported managed card expense it is */
+    cardList?: OnyxEntry<CardList>;
 
     parentReport: OnyxEntry<Report>;
 
@@ -438,12 +444,19 @@ function resolveTransactionEditPermissions({
     originalTransaction,
     disabled,
     shouldSelectPolicyForUnreported,
+    cardList,
 }: Omit<TransactionEditPermissionsParams, 'rules'>): RuleDependent<TransactionEditPermissions> {
     if (disabled || !transaction) {
         return NO_EDIT;
     }
 
     const isUnreported = isExpenseUnreported(transaction);
+    // Admins see members' unreported managed card expenses, but only the card holder can edit them
+    const isCardHolder = isTransactionOwner(transaction, cardList) || (isMoneyRequestAction(parentReportAction) && wasActionTakenByCurrentUser(parentReportAction));
+    if (isUnreported && !isUnreportedTransactionOwnedByCurrentUser(transaction, isCardHolder)) {
+        return NO_EDIT;
+    }
+
     const isChatReportArchived = isArchivedReport(chatReportNVP);
     const isTransactionThreadArchived = isArchivedReport(transactionThreadNVP);
     const isTransactionScanning = isScanning(transaction);

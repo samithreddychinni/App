@@ -29,7 +29,7 @@ import type * as ReportActions from '@userActions/Report';
 import CONST from '@src/CONST';
 import type {TranslationParameters, TranslationPaths} from '@src/languages/types';
 import ONYXKEYS from '@src/ONYXKEYS';
-import type {Policy, PolicyCategories, PolicyTagLists, Report, ReportAction, ReportNameValuePairs, Rule, Transaction} from '@src/types/onyx';
+import type {CardList, Policy, PolicyCategories, PolicyTagLists, Report, ReportAction, ReportNameValuePairs, Rule, Transaction} from '@src/types/onyx';
 
 import type {OnyxCollection} from 'react-native-onyx';
 
@@ -456,6 +456,44 @@ describe('TransactionInlineEdit', () => {
                 ...baseTransaction,
                 reportID: CONST.REPORT.UNREPORTED_REPORT_ID,
             };
+
+            describe('managed card', () => {
+                const cardID = 99;
+                const cardTransaction: Transaction = {...unreportedTransaction, managedCard: true, cardID};
+                const cardParams: TransactionEditPermissionsParams = {...baseUnreportedParams, transaction: cardTransaction};
+                const buildTrackAction = (actorAccountID: number): ReportAction => ({
+                    ...baseParentReportAction,
+                    actorAccountID,
+                    originalMessage: {IOUTransactionID: '1', amount: 1000, currency: 'USD', type: CONST.IOU.REPORT_ACTION_TYPE.TRACK},
+                });
+
+                beforeAll(async () => {
+                    Onyx.init({keys: ONYXKEYS});
+                    await Onyx.merge(ONYXKEYS.SESSION, {accountID: 1});
+                    await waitForBatchedUpdates();
+                });
+
+                it.each([undefined, buildTrackAction(2), buildTrackAction(CONST.DEFAULT_NUMBER_ID)])('should not let a non-holder edit any cell', (parentReportAction) => {
+                    // Given another member's card expense, where the viewer only has a partial card entry without a cardID
+                    // When resolving the cell permissions
+                    const permissions = getTransactionEditPermissions({...cardParams, parentReportAction, cardList: {[cardID]: {}} as unknown as CardList});
+
+                    // Then nothing is editable, because the server rejects those writes
+                    expect(permissions).toEqual(allFalsePermissions);
+                });
+
+                it.each([
+                    {parentReportAction: undefined, cardList: {[cardID]: {cardID}} as unknown as CardList},
+                    {parentReportAction: buildTrackAction(1), cardList: undefined},
+                ])('should let the card holder edit', (holderParams) => {
+                    // Given the card holder, known from either their card list or their IOU action
+                    // When resolving the cell permissions
+                    const permissions = getTransactionEditPermissions({...cardParams, ...holderParams});
+
+                    // Then they keep editing their own expense
+                    expect(permissions).toMatchObject({canEditDescription: true, canEditCategory: true});
+                });
+            });
 
             it('should allow editing all fields', () => {
                 const permissions = getTransactionEditPermissions({

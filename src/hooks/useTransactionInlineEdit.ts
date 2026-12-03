@@ -140,6 +140,7 @@ function useTransactionInlineEdit({transactionID, hash, linkedReportAction}: Use
 
     // For unreported expenses (SelfDM), use active policy to show policy-specific fields like categories and tags.
     const [activePolicyID] = useOnyx(ONYXKEYS.NVP_ACTIVE_POLICY_ID);
+    const [cardList] = useOnyx(ONYXKEYS.CARD_LIST);
     const reportPolicyID = effectiveParentReport?.policyID;
     const policyID = isUnreported ? activePolicyID : reportPolicyID;
 
@@ -190,6 +191,7 @@ function useTransactionInlineEdit({transactionID, hash, linkedReportAction}: Use
     const personalPolicy = usePersonalPolicy();
 
     const resolvedPermissions = resolveTransactionEditPermissions({
+        cardList,
         transaction,
         parentReportAction,
         parentReport: effectiveParentReport,

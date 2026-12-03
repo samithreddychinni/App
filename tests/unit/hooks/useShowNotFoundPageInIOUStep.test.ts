@@ -11,6 +11,7 @@ import Onyx from 'react-native-onyx';
 import createRandomReportAction from '../../utils/collections/reportActions';
 import {createRandomReport} from '../../utils/collections/reports';
 import createRandomTransaction from '../../utils/collections/transaction';
+import waitForBatchedUpdates from '../../utils/waitForBatchedUpdates';
 
 describe('useShowNotFoundPageInIOUStep', () => {
     beforeAll(() => {
@@ -217,5 +218,28 @@ describe('useShowNotFoundPageInIOUStep', () => {
         await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT_NAME_VALUE_PAIRS}${iouReport.reportID}`, {private_isArchived: '2026-04-22 10:00:00'});
         rerender(undefined);
         expect(result.current).toBe(true);
+    });
+
+    it("should only open the report step for a non-holder of another member's unreported card expense", async () => {
+        // Given a track action by the card holder, viewed by someone else
+        const moneyRequestAction: ReportAction = {
+            ...createRandomReportAction(31),
+            actionName: CONST.REPORT.ACTIONS.TYPE.IOU,
+            actorAccountID: 32,
+            originalMessage: {type: CONST.IOU.REPORT_ACTION_TYPE.TRACK},
+        };
+        const transactionThread: Report = {...createRandomReport(33, undefined), parentReportID: '34', parentReportActionID: moneyRequestAction.reportActionID};
+        const transaction: Transaction = {...createRandomTransaction(35), reportID: CONST.REPORT.UNREPORTED_REPORT_ID, managedCard: true};
+        await Onyx.merge(ONYXKEYS.SESSION, {accountID: 36});
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}34`, {[moneyRequestAction.reportActionID]: moneyRequestAction});
+
+        // When opening a field step and the report step
+        const {result: fieldStep} = renderHook(() => useShowNotFoundPageInIOUStep(CONST.IOU.ACTION.EDIT, CONST.IOU.TYPE.TRACK, undefined, transactionThread, transaction));
+        const {result: reportStep} = renderHook(() => useShowNotFoundPageInIOUStep(CONST.IOU.ACTION.EDIT, CONST.IOU.TYPE.TRACK, undefined, transactionThread, transaction, true));
+        await waitForBatchedUpdates();
+
+        // Then the field step is not found, while moving the expense stays reachable
+        expect(fieldStep.current).toBe(true);
+        expect(reportStep.current).toBe(false);
     });
 });

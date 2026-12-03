@@ -6287,9 +6287,10 @@ function canEditMoneyRequest(
     reportActions?: OnyxEntry<ReportActions> | ReportAction[],
     isActionlessReportedExpense = false,
     reportNameValuePairs?: OnyxCollection<ReportNameValuePairs>,
+    isMovingExpense = false,
 ): boolean {
     return applyRules(
-        resolveCanEditMoneyRequest(reportAction, linkedTransaction, isChatReportArchived, report, policy, reportActions, isActionlessReportedExpense, reportNameValuePairs),
+        resolveCanEditMoneyRequest(reportAction, linkedTransaction, isChatReportArchived, report, policy, reportActions, isActionlessReportedExpense, reportNameValuePairs, isMovingExpense),
         rules,
     );
 }
@@ -6335,6 +6336,7 @@ function resolveCanEditMoneyRequest(
     reportActions?: OnyxEntry<ReportActions> | ReportAction[],
     isActionlessReportedExpense = false,
     reportNameValuePairs?: OnyxCollection<ReportNameValuePairs>,
+    isMovingExpense = false,
 ): RuleDependent<boolean> {
     // isDeletedAction treats a missing action as deleted, so it only applies when there is an action to check
     const isDeleted = !isActionlessReportedExpense && isDeletedAction(reportAction);
@@ -6363,13 +6365,14 @@ function resolveCanEditMoneyRequest(
         return false;
     }
 
-    // Domain admins can report unreported managed card transactions
+    const isActionRequestor = deprecatedCurrentUserAccountID === reportAction?.actorAccountID;
+
+    // Domain admins can report unreported managed card transactions, but only the card holder can edit their fields
     if (linkedTransaction.reportID === CONST.REPORT.UNREPORTED_REPORT_ID && isManagedCardTransaction(linkedTransaction)) {
-        return true;
+        return isMovingExpense || isActionRequestor;
     }
 
     const moneyRequestReportID = reportAction?.reportID ?? report?.reportID ?? (isActionlessReportedExpense ? linkedTransaction.reportID : undefined);
-    const isActionRequestor = deprecatedCurrentUserAccountID === reportAction?.actorAccountID;
 
     if (!moneyRequestReportID) {
         return actionType === CONST.IOU.REPORT_ACTION_TYPE.TRACK && isActionRequestor;
@@ -6716,6 +6719,7 @@ function resolveCanEditFieldOfMoneyRequest({
         reportActions,
         isActionlessReportedExpense,
         reportNameValuePairs,
+        fieldToEdit === CONST.EDIT_REQUEST_FIELD.REPORT,
     );
     // A function still depends on the rules, so only a settled false returns early.
     if (canEditRequest === false) {

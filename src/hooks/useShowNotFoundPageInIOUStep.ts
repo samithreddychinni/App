@@ -19,7 +19,14 @@ import useOnyx from './useOnyx';
  * - Money request: Action is not a money request OR user cannot edit it
  */
 
-const useShowNotFoundPageInIOUStep = (action: IOUAction, iouType: IOUType, reportActionID: string | undefined, report: OnyxInputOrEntry<Report>, transaction: OnyxEntry<Transaction>) => {
+const useShowNotFoundPageInIOUStep = (
+    action: IOUAction,
+    iouType: IOUType,
+    reportActionID: string | undefined,
+    report: OnyxInputOrEntry<Report>,
+    transaction: OnyxEntry<Transaction>,
+    isMovingExpense = false,
+) => {
     const isEditing = action === CONST.IOU.ACTION.EDIT;
     const isSplitBill = iouType === CONST.IOU.TYPE.SPLIT;
     const isSplitExpense = iouType === CONST.IOU.TYPE.SPLIT_EXPENSE;
@@ -56,7 +63,8 @@ const useShowNotFoundPageInIOUStep = (action: IOUAction, iouType: IOUType, repor
             shouldShowNotFoundPage = !canEditSplitExpense;
         } else {
             shouldShowNotFoundPage =
-                !isMoneyRequestAction(reportAction) || !canEditMoneyRequest(reportAction, transaction, rules, false, iouReport, policy, iouReportActions, false, iouReportNameValuePairs);
+                !isMoneyRequestAction(reportAction) ||
+                !canEditMoneyRequest(reportAction, transaction, rules, false, iouReport, policy, iouReportActions, false, iouReportNameValuePairs, isMovingExpense);
         }
     }
 
