@@ -24,7 +24,7 @@ import useThemeStyles from '@hooks/useThemeStyles';
 
 import {mergeTransactionRequest} from '@libs/actions/MergeTransaction';
 import getNonEmptyStringOnyxID from '@libs/getNonEmptyStringOnyxID';
-import {buildMergedTransactionData, getTransactionThreadReportID, willReportBecomeOneTransactionReportAfterMerge} from '@libs/MergeTransactionUtils';
+import {buildMergedTransactionData, getTransactionThreadReportID, isUnsupportedAdminCrossReportMerge, willReportBecomeOneTransactionReportAfterMerge} from '@libs/MergeTransactionUtils';
 import isSearchTopmostFullScreenRoute from '@libs/Navigation/helpers/isSearchTopmostFullScreenRoute';
 import Navigation from '@libs/Navigation/Navigation';
 import type {PlatformStackScreenProps} from '@libs/Navigation/PlatformStackNavigation/types';
@@ -56,7 +56,7 @@ function DynamicConfirmationPage({route}: DynamicConfirmationPageProps) {
 
     const {transactionID, isOnSearch} = route.params;
     const [mergeTransaction] = useOnyx(`${ONYXKEYS.COLLECTION.MERGE_TRANSACTION}${getNonEmptyStringOnyxID(transactionID)}`);
-    const {targetTransaction, sourceTransaction, targetTransactionReport, targetTransactionPolicy} = useMergeTransactions({mergeTransaction});
+    const {targetTransaction, sourceTransaction, targetTransactionReport, sourceTransactionReport, targetTransactionPolicy} = useMergeTransactions({mergeTransaction});
     const [allTransactionViolations] = useOnyx(ONYXKEYS.COLLECTION.TRANSACTION_VIOLATIONS);
 
     const [policyTags] = useOnyx(`${ONYXKEYS.COLLECTION.POLICY_TAGS}${targetTransactionPolicy?.id}`);
@@ -102,6 +102,16 @@ function DynamicConfirmationPage({route}: DynamicConfirmationPageProps) {
     const [sourceActionChatReport] = useOnyx(`${ONYXKEYS.COLLECTION.REPORT}${getNonEmptyStringOnyxID(sourceActionIOUReport?.chatReportID)}`);
 
     const isSourceActionIOUReportArchived = useReportIsArchived(sourceIOUReportID);
+
+    // A restored or stale merge can hold a pair the list would no longer offer. Target and source may be swapped, so match by ID.
+    const isStartingTransactionSource = sourceTransaction?.transactionID === transactionID;
+    const isUnsupportedMerge = isUnsupportedAdminCrossReportMerge(
+        isStartingTransactionSource ? sourceTransaction : targetTransaction,
+        isStartingTransactionSource ? targetTransaction : sourceTransaction,
+        (isStartingTransactionSource ? sourceTransactionReport : targetTransactionReport)?.ownerAccountID,
+        (isStartingTransactionSource ? targetTransactionReport : sourceTransactionReport)?.ownerAccountID,
+        currentUserAccountIDParam,
+    );
 
     // Build the merged transaction data for display
     const mergedTransactionData = buildMergedTransactionData(targetTransaction, mergeTransaction);
@@ -226,7 +236,7 @@ function DynamicConfirmationPage({route}: DynamicConfirmationPageProps) {
             shouldEnableMaxHeight
             includeSafeAreaPaddingBottom
         >
-            <FullPageNotFoundView shouldShow={!mergeTransaction && !isMergingExpenses}>
+            <FullPageNotFoundView shouldShow={(!mergeTransaction || isUnsupportedMerge) && !isMergingExpenses}>
                 <HeaderWithBackButton
                     title={translate('transactionMerge.confirmationPage.header')}
                     onBackButtonPress={() => {

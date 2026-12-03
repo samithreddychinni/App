@@ -1,6 +1,7 @@
 import {act, fireEvent, render, screen} from '@testing-library/react-native';
 
 import ComposeProviders from '@components/ComposeProviders';
+import {CurrentUserPersonalDetailsProvider} from '@components/CurrentUserPersonalDetailsProvider';
 import {LocaleContextProvider} from '@components/LocaleContextProvider';
 import OnyxListItemProvider from '@components/OnyxListItemProvider';
 
@@ -294,5 +295,66 @@ describe('Merging identical distance expenses without conflicts', () => {
         // And the confirmation page renders the whole distance, with no distance deducted from it
         await renderConfirmationPage();
         expect(screen.getByLabelText(/^Distance, 10\.20 (mi|miles)$/)).toBeOnTheScreen();
+    });
+});
+
+describe('Confirming a cross-report merge on the confirmation page', () => {
+    const OWNER_ACCOUNT_ID = 1;
+    const ADMIN_ACCOUNT_ID = 2;
+
+    beforeAll(() => {
+        Onyx.init({keys: ONYXKEYS});
+    });
+
+    const renderConfirmationPageAs = async (accountID: number) => {
+        await act(async () => {
+            await Onyx.clear();
+            await Onyx.set(ONYXKEYS.SESSION, {accountID});
+            await Onyx.set(`${ONYXKEYS.COLLECTION.REPORT}${PLAIN_REPORT_ID}`, {...buildReport(PLAIN_REPORT_ID, PLAIN_POLICY_ID, 'First report'), ownerAccountID: OWNER_ACCOUNT_ID});
+            await Onyx.set(`${ONYXKEYS.COLLECTION.REPORT}${EXCLUDING_REPORT_ID}`, {
+                ...buildReport(EXCLUDING_REPORT_ID, EXCLUDING_POLICY_ID, 'Second report'),
+                ownerAccountID: OWNER_ACCOUNT_ID,
+            });
+            await Onyx.set(`${ONYXKEYS.COLLECTION.TRANSACTION}${targetExpense.transactionID}`, targetExpense);
+            await Onyx.set(`${ONYXKEYS.COLLECTION.TRANSACTION}${sourceExpense.transactionID}`, sourceExpense);
+            await Onyx.set(`${ONYXKEYS.COLLECTION.MERGE_TRANSACTION}${MERGE_TRANSACTION_ID}`, {
+                targetTransactionID: targetExpense.transactionID,
+                sourceTransactionID: sourceExpense.transactionID,
+                reportID: PLAIN_REPORT_ID,
+            });
+        });
+        render(
+            <ComposeProviders components={[OnyxListItemProvider, CurrentUserPersonalDetailsProvider, LocaleContextProvider]}>
+                <NavigationContainer ref={navigationRef}>
+                    <Stack.Navigator>
+                        <Stack.Screen
+                            name={SCREENS.MERGE_TRANSACTION.DYNAMIC_CONFIRMATION_PAGE}
+                            component={DynamicConfirmationPage}
+                            initialParams={{transactionID: MERGE_TRANSACTION_ID}}
+                        />
+                    </Stack.Navigator>
+                </NavigationContainer>
+            </ComposeProviders>,
+        );
+        await waitForBatchedUpdatesWithAct();
+        return screen.queryByText(TestHelper.translateLocal('transactionMerge.confirmationPage.confirmButton'));
+    };
+
+    it('does not let a non-owner submit a restored merge of distance expenses on two reports', async () => {
+        // Given a stored merge of two distance expenses on another member's reports
+        // When an admin opens its confirmation page
+        const confirmButton = await renderConfirmationPageAs(ADMIN_ACCOUNT_ID);
+
+        // Then it cannot be submitted because the backend would reject it
+        expect(confirmButton).not.toBeOnTheScreen();
+    });
+
+    it('lets the owner submit the same merge', async () => {
+        // Given the same stored merge
+        // When the owner of both reports opens its confirmation page
+        const confirmButton = await renderConfirmationPageAs(OWNER_ACCOUNT_ID);
+
+        // Then it can be submitted
+        expect(confirmButton).toBeOnTheScreen();
     });
 });

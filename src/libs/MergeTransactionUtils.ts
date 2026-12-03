@@ -47,6 +47,7 @@ import {
     isScanning,
     isTimeRequest,
     isTransactionPendingDelete,
+    isUnreportedTransaction,
 } from './TransactionUtils';
 
 // Define the specific merge fields we want to handle
@@ -474,21 +475,33 @@ function buildMergedTransactionData(targetTransaction: OnyxEntry<Transaction>, m
 }
 
 /**
- * Whether the pair is a cross-report merge on someone else's report that includes an expense type the backend rejects for it.
- * Both expenses belong to the same submitter, so the owner of either side's report can be passed.
+ * Whether the pair is a cross-report merge on someone else's report that the backend rejects: the expenses are not both on
+ * reports of the same submitter, or either one has an unsupported expense type.
  */
 function isUnsupportedAdminCrossReportMerge(
-    transaction1: OnyxEntry<Transaction>,
-    transaction2: OnyxEntry<Transaction>,
-    reportOwnerAccountID: number | undefined,
+    startingTransaction: OnyxEntry<Transaction>,
+    otherTransaction: OnyxEntry<Transaction>,
+    startingReportOwnerAccountID: number | undefined,
+    otherReportOwnerAccountID: number | undefined,
     currentUserAccountID: number | undefined,
 ) {
-    // An unknown owner (e.g. an unreported expense) is not treated as someone else's report
-    if (!reportOwnerAccountID || !currentUserAccountID || reportOwnerAccountID === currentUserAccountID || transaction1?.reportID === transaction2?.reportID) {
+    if (!startingTransaction || !otherTransaction || !currentUserAccountID || startingTransaction.reportID === otherTransaction.reportID) {
         return false;
     }
 
-    return [transaction1, transaction2].some((transaction) => isExpenseSplit(transaction) || isDistanceRequest(transaction) || isPerDiemRequest(transaction) || isTimeRequest(transaction));
+    // An unknown owner (e.g. an unreported expense) is not treated as someone else's report
+    const reportOwnerAccountID = startingReportOwnerAccountID ?? otherReportOwnerAccountID;
+    if (!reportOwnerAccountID || reportOwnerAccountID === currentUserAccountID) {
+        return false;
+    }
+
+    if (startingReportOwnerAccountID && (isUnreportedTransaction(otherTransaction) || (!!otherReportOwnerAccountID && otherReportOwnerAccountID !== startingReportOwnerAccountID))) {
+        return true;
+    }
+
+    return [startingTransaction, otherTransaction].some(
+        (transaction) => isExpenseSplit(transaction) || isDistanceRequest(transaction) || isPerDiemRequest(transaction) || isTimeRequest(transaction),
+    );
 }
 
 /**

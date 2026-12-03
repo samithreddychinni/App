@@ -927,7 +927,7 @@ function isMergeActionForSelectedTransactions(
             return false;
         }
 
-        if (isUnsupportedAdminCrossReportMerge(first.transaction, second.transaction, first.report?.ownerAccountID ?? second.report?.ownerAccountID, currentUserAccountID)) {
+        if (isUnsupportedAdminCrossReportMerge(first.transaction, second.transaction, first.report?.ownerAccountID, second.report?.ownerAccountID, currentUserAccountID)) {
             return false;
         }
     }

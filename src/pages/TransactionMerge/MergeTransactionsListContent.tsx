@@ -1,6 +1,7 @@
 import EmptyStateComponent from '@components/EmptyStateComponent';
 import RenderHTML from '@components/RenderHTML';
 import ScrollView from '@components/ScrollView';
+import {useSearchResultsContext} from '@components/Search/SearchContext';
 import SelectionList from '@components/SelectionList';
 import MergeExpensesSkeleton from '@components/Skeletons/MergeExpensesSkeleton';
 
@@ -89,6 +90,7 @@ function MergeTransactionsListContent({transactionID, mergeTransaction}: MergeTr
     const [allReports] = useOnyx(ONYXKEYS.COLLECTION.REPORT, {
         selector: reportsSelector,
     });
+    const {currentSearchResults} = useSearchResultsContext();
     const [personalDetails] = useAllPersonalDetails();
     const {isOffline} = useNetwork();
     const {convertToDisplayString, getCurrencyDecimals, getCurrencySymbol} = useCurrencyListActions();
@@ -102,14 +104,12 @@ function MergeTransactionsListContent({transactionID, mergeTransaction}: MergeTr
     const isStartingTransactionSource = sourceTransaction?.transactionID === transactionID;
     const startingTransaction = isStartingTransactionSource ? sourceTransaction : targetTransaction;
     const startingTransactionReport = isStartingTransactionSource ? sourceTransactionReport : targetTransactionReport;
+    const getReportOwnerAccountID = (reportID: string | undefined) =>
+        allReports?.[`${ONYXKEYS.COLLECTION.REPORT}${reportID}`]?.ownerAccountID ?? currentSearchResults?.data?.[`${ONYXKEYS.COLLECTION.REPORT}${reportID}`]?.ownerAccountID;
+    const startingReportOwnerAccountID = startingTransactionReport?.ownerAccountID ?? getReportOwnerAccountID(startingTransaction?.reportID);
     const eligibleTransactions = mergeTransaction?.eligibleTransactions?.filter(
         (transaction) =>
-            !isUnsupportedAdminCrossReportMerge(
-                startingTransaction,
-                transaction,
-                startingTransactionReport?.ownerAccountID ?? allReports?.[`${ONYXKEYS.COLLECTION.REPORT}${transaction.reportID}`]?.ownerAccountID,
-                session?.accountID,
-            ),
+            !isUnsupportedAdminCrossReportMerge(startingTransaction, transaction, startingReportOwnerAccountID, getReportOwnerAccountID(transaction.reportID), session?.accountID),
     );
 
     useEffect(() => {

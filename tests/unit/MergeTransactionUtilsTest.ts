@@ -1549,28 +1549,46 @@ describe('MergeTransactionUtils', () => {
             // Given an expense of an unsupported type and a cash expense on another report
             const special = {...otherCash, ...overrides};
 
-            // When the pair is checked for a non-owner in both orders, for the owner, on one report, and with an unknown owner
+            // When the pair is checked for a non-owner in both orders, for the owner, on one report, and with unknown owners
             const results = [
-                isUnsupportedAdminCrossReportMerge(cash, special, OWNER, ADMIN),
-                isUnsupportedAdminCrossReportMerge(special, cash, OWNER, ADMIN),
-                isUnsupportedAdminCrossReportMerge(cash, special, OWNER, OWNER),
-                isUnsupportedAdminCrossReportMerge(cash, {...special, reportID: cash.reportID}, OWNER, ADMIN),
-                isUnsupportedAdminCrossReportMerge(cash, special, undefined, ADMIN),
+                isUnsupportedAdminCrossReportMerge(cash, special, OWNER, OWNER, ADMIN),
+                isUnsupportedAdminCrossReportMerge(special, cash, OWNER, OWNER, ADMIN),
+                isUnsupportedAdminCrossReportMerge(cash, special, undefined, OWNER, ADMIN),
+                isUnsupportedAdminCrossReportMerge(cash, special, OWNER, OWNER, OWNER),
+                isUnsupportedAdminCrossReportMerge(cash, {...special, reportID: cash.reportID}, OWNER, OWNER, ADMIN),
+                isUnsupportedAdminCrossReportMerge(cash, special, undefined, undefined, ADMIN),
             ];
 
-            // Then only the non-owner cross-report pair is rejected, matching the backend rules
-            expect(results).toEqual([true, true, false, false, false]);
+            // Then only the non-owner cross-report pairs are rejected, matching the backend rules
+            expect(results).toEqual([true, true, true, false, false, false]);
         });
 
-        it('is false for two cash expenses', () => {
-            // Given two cash expenses on different reports
-            const transactions = [cash, otherCash] as const;
+        it("is true when a non-owner pairs another member's expense with one from a different submitter or an unreported one", () => {
+            // Given another member's cash expense and an unreported cash expense
+            const unreported = {...otherCash, reportID: CONST.REPORT.UNREPORTED_REPORT_ID};
 
-            // When a non-owner merges them
-            const result = isUnsupportedAdminCrossReportMerge(...transactions, OWNER, ADMIN);
+            // When an admin pairs the member's expense with their own reported and unreported expenses
+            const results = [isUnsupportedAdminCrossReportMerge(cash, otherCash, OWNER, ADMIN, ADMIN), isUnsupportedAdminCrossReportMerge(cash, unreported, OWNER, undefined, ADMIN)];
 
-            // Then the merge is supported
-            expect(result).toBe(false);
+            // Then both are rejected because the backend needs two reports of the same submitter
+            expect(results).toEqual([true, true]);
+        });
+
+        it('is false for supported pairs', () => {
+            // Given two cash expenses and two unreported expenses
+            const unreported = {...cash, reportID: CONST.REPORT.UNREPORTED_REPORT_ID};
+            const otherUnreported = {...otherCash, reportID: CONST.REPORT.UNREPORTED_REPORT_ID};
+
+            // When merging same-submitter cash, a pair with a missing owner, the user's own unreported expense, and two unreported ones
+            const results = [
+                isUnsupportedAdminCrossReportMerge(cash, otherCash, OWNER, OWNER, ADMIN),
+                isUnsupportedAdminCrossReportMerge(cash, otherCash, OWNER, undefined, ADMIN),
+                isUnsupportedAdminCrossReportMerge(cash, unreported, OWNER, undefined, OWNER),
+                isUnsupportedAdminCrossReportMerge(unreported, otherUnreported, undefined, undefined, ADMIN),
+            ];
+
+            // Then all of them stay available
+            expect(results).toEqual([false, false, false, false]);
         });
     });
 
