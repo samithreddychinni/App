@@ -6353,6 +6353,14 @@ function isCardHeldByCurrentUser(
 }
 
 /**
+ * Admins see members' unreported managed card expenses, but only the card holder can edit them.
+ * The self DM actions are only read for managed card expenses, so cash ones cost no lookup.
+ */
+function canCurrentUserEditUnreportedExpense(transaction: OnyxEntry<Transaction>, cardList: OnyxEntry<CardList>, getSelfDMReportActions?: () => OnyxEntry<ReportActions>): boolean {
+    return !isManagedCardTransaction(transaction) || isCardHeldByCurrentUser(transaction, cardList, getSelfDMReportActions?.());
+}
+
+/**
  * canEditMoneyRequest without the rules, see RuleDependent. canEditMoneyRequest applies the rules to its result, so the
  * conditions live only here.
  */
@@ -6572,14 +6580,15 @@ function canEditMultipleTransactions(
         return false;
     }
 
-    const selfDMActionsKey = `${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${findSelfDMReportID(reports)}` as const;
-    const selfDMReportActions = {...(searchSnapshotData?.[selfDMActionsKey] ?? {}), ...(reportActions?.[selfDMActionsKey] ?? {})};
+    const getSelfDMReportActions = () => {
+        const selfDMActionsKey = `${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${findSelfDMReportID(reports)}` as const;
+        return {...(searchSnapshotData?.[selfDMActionsKey] ?? {}), ...(reportActions?.[selfDMActionsKey] ?? {})};
+    };
 
     for (const transaction of selectedTransactions) {
         const isUnreportedExpense = !transaction.reportID || transaction.reportID === CONST.REPORT.UNREPORTED_REPORT_ID;
         if (isUnreportedExpense) {
-            // Admins see members' unreported managed card expenses, but only the card holder can edit them
-            if (!isUnreportedTransactionOwnedByCurrentUser(transaction, isCardHeldByCurrentUser(transaction, cardList, selfDMReportActions))) {
+            if (!canCurrentUserEditUnreportedExpense(transaction, cardList, getSelfDMReportActions)) {
                 return false;
             }
             continue;
@@ -16670,7 +16679,7 @@ export {
     canEditFieldOfMoneyRequest,
     canEditMultipleTransactions,
     canEditMoneyRequest,
-    isCardHeldByCurrentUser,
+    canCurrentUserEditUnreportedExpense,
     resolveCanEditMoneyRequest,
     resolveCanEditFieldOfMoneyRequest,
     applyRules,

@@ -37,7 +37,7 @@ import {getBackendAmountFromInput} from '@libs/MoneyRequestUtils';
 import Navigation from '@libs/Navigation/Navigation';
 import {hasEnabledOptions} from '@libs/OptionsListUtils';
 import {canShowReimbursableToggleForPolicy, getCleanedTagName, getTagLists, hasDependentTags as hasDependentTagsPolicyUtils, resolveCurrentTaxCode} from '@libs/PolicyUtils';
-import {canEditFieldOfMoneyRequest, findSelfDMReportID, isCardHeldByCurrentUser, isInvoiceReport, isIOUReport, isReportApproved, isSettled} from '@libs/ReportUtils';
+import {canCurrentUserEditUnreportedExpense, canEditFieldOfMoneyRequest, findSelfDMReportID, isInvoiceReport, isIOUReport, isReportApproved, isSettled} from '@libs/ReportUtils';
 import {getSearchBulkEditExpenseOwnerAccountID, getSearchBulkEditPolicyID} from '@libs/SearchUIUtils';
 import {getDependentTagVisibility, hasEnabledTags} from '@libs/TagsOptionsListUtils';
 import startOpenCategoryPickerSpan from '@libs/telemetry/startOpenCategoryPickerSpan';
@@ -51,7 +51,6 @@ import {
     isManagedCardTransaction,
     isPerDiemRequest,
     isTimeRequest,
-    isUnreportedTransactionOwnedByCurrentUser,
 } from '@libs/TransactionUtils';
 import {isInvalidMerchantValue, isValidDate, isValidInputLength} from '@libs/ValidationUtils';
 
@@ -132,7 +131,6 @@ function SearchEditMultiplePage() {
     const mergedTransactions = withSnapshotTransactions(allTransactions, snapshotData);
     const mergedReportActions = withSnapshotReportActions(allReportActions, snapshotData);
     const mergedReports = withSnapshotReports(allReports, snapshotData);
-    const selfDMReportActions = mergedReportActions?.[`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${findSelfDMReportID(mergedReports)}`] ?? {};
 
     const selectedTransactionContexts = selectedTransactionIDs.flatMap((transactionID) => {
         const context = getTransactionEditContext(transactionID, mergedTransactions, mergedReports, mergedReportActions, policies);
@@ -153,7 +151,11 @@ function SearchEditMultiplePage() {
         selectedTransactionContexts.some(({transaction, report, reportAction, reportActions, transactionPolicy}) => {
             // Unreported expenses have no report actions yet, so only their owner decides: the card holder for a managed card
             if (!transaction.reportID || transaction.reportID === CONST.REPORT.UNREPORTED_REPORT_ID) {
-                return !isUnreportedTransactionOwnedByCurrentUser(transaction, isCardHeldByCurrentUser(transaction, cardList, selfDMReportActions));
+                return !canCurrentUserEditUnreportedExpense(
+                    transaction,
+                    cardList,
+                    () => mergedReportActions?.[`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${findSelfDMReportID(mergedReports)}`] ?? {},
+                );
             }
             return !canEditFieldOfMoneyRequest({
                 reportAction,

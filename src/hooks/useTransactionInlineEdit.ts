@@ -16,7 +16,7 @@ import {getDistanceRateCustomUnitRate} from '@libs/PolicyUtils';
 import {getIOUActionForTransactionID} from '@libs/ReportActionsUtils';
 import {applyRules, doesNeedRules, getReportNameValuePairsCollection, isTrackExpenseReportNew} from '@libs/ReportUtils';
 import showInlineEditError from '@libs/showInlineEditError';
-import {isDistanceRequest, isExpenseUnreported, isPerDiemRequest} from '@libs/TransactionUtils';
+import {isDistanceRequest, isExpenseUnreported, isPerDiemRequest, isUnreportedManagedCardTransaction} from '@libs/TransactionUtils';
 
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
@@ -140,9 +140,11 @@ function useTransactionInlineEdit({transactionID, hash, linkedReportAction}: Use
 
     // For unreported expenses (SelfDM), use active policy to show policy-specific fields like categories and tags.
     const [activePolicyID] = useOnyx(ONYXKEYS.NVP_ACTIVE_POLICY_ID);
-    const [cardList] = useOnyx(ONYXKEYS.CARD_LIST);
+    // Only unreported card rows need to know who holds the card, so other rows select nothing and don't re-render
+    const isUnreportedCard = isUnreportedManagedCardTransaction(transaction);
+    const [cardList] = useOnyx(ONYXKEYS.CARD_LIST, {selector: (cards) => (isUnreportedCard ? cards : undefined)});
     // Search rows may only have the user's self DM actions in the snapshot, which this useOnyx reads
-    const [snapshotSelfDMActions] = useOnyx(`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${getNonEmptyStringOnyxID(selfDMReportID)}`);
+    const [snapshotSelfDMActions] = useOnyx(`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${getNonEmptyStringOnyxID(isUnreportedCard ? selfDMReportID : undefined)}`);
     const reportPolicyID = effectiveParentReport?.policyID;
     const policyID = isUnreported ? activePolicyID : reportPolicyID;
 

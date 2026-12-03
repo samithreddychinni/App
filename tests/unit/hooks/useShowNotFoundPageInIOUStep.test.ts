@@ -42,9 +42,11 @@ describe('useShowNotFoundPageInIOUStep', () => {
             parentReportID: iouReport.reportID,
             parentReportActionID: moneyRequestAction.reportActionID,
         };
+        // Report 0 shares its ID with unreported expenses, where only the holder can edit a card expense, so the random card flag is pinned
         const transaction: Transaction = {
             ...createRandomTransaction(3),
             reportID: iouReport.reportID,
+            managedCard: false,
         };
         await Onyx.merge(ONYXKEYS.SESSION, {accountID: currentUserAccountID});
         await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${iouReport.reportID}`, iouReport);

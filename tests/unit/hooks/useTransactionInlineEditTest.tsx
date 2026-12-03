@@ -158,4 +158,42 @@ describe('useTransactionInlineEdit', () => {
         // Then the hook doesn't render again, so these writes don't reach any row
         expect(getRenderCount()).toBe(rendersBeforeWrites);
     });
+
+    it.each([
+        ['a reported', {reportID: 'expenseReport', managedCard: true}],
+        ['an unreported cash', {managedCard: false}],
+    ])('should not re-render the row of %s expense when the cards change', async (name, changes) => {
+        // Given a mounted row that never needs to know who holds a card, with the card list already loaded as at app start
+        await Onyx.merge(ONYXKEYS.CARD_LIST, {111: {cardID: 111, bank: 'vcf'}});
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${TRANSACTION_ID}`, changes);
+        const {getRenderCount} = renderInlineEditHook();
+        await waitForBatchedUpdates();
+        const rendersBeforeWrites = getRenderCount();
+
+        // When the card list is written
+        await act(async () => {
+            await Onyx.merge(ONYXKEYS.CARD_LIST, {777: {cardID: 777, bank: 'vcf'}});
+            await waitForBatchedUpdates();
+        });
+
+        // Then the row doesn't render again
+        expect(getRenderCount()).toBe(rendersBeforeWrites);
+    });
+
+    it('should make an unreported card row editable once the card list shows the user holds the card', async () => {
+        // Given a mounted unreported card row with nothing proving the user holds the card
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${TRANSACTION_ID}`, {managedCard: true, cardID: 777});
+        const {result} = renderInlineEditHook();
+        await waitForBatchedUpdates();
+        expect(result.current.canEditDescription).toBe(false);
+
+        // When their card list entry arrives
+        await act(async () => {
+            await Onyx.merge(ONYXKEYS.CARD_LIST, {777: {cardID: 777, bank: 'vcf'}});
+            await waitForBatchedUpdates();
+        });
+
+        // Then the row becomes editable, because it subscribes to the cards
+        expect(result.current.canEditDescription).toBe(true);
+    });
 });

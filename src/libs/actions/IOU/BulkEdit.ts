@@ -13,13 +13,13 @@ import {
     buildOptimisticCreatedReportAction,
     buildOptimisticModifiedExpenseReportAction,
     buildTransactionThread,
+    canCurrentUserEditUnreportedExpense,
     canEditFieldOfMoneyRequest,
     findSelfDMReportID,
     generateReportID,
     getOutstandingChildRequest,
     getParsedComment,
     getTransactionDetails,
-    isCardHeldByCurrentUser,
     isExpenseReport,
     isInvoiceReport as isInvoiceReportReportUtils,
     isSelfDM,
@@ -37,7 +37,6 @@ import {
     isFailedScanAmountPlaceholder,
     isOnHold,
     isSplitChildTransaction,
-    isUnreportedTransactionOwnedByCurrentUser,
     shouldShowAttendees,
 } from '@libs/TransactionUtils';
 import ViolationsUtils from '@libs/Violations/ViolationsUtils';
@@ -299,11 +298,9 @@ function updateMultipleMoneyRequests({
         const transactionPolicy = (iouReport?.policyID ? allPolicies?.[`${ONYXKEYS.COLLECTION.POLICY}${iouReport.policyID}`] : undefined) ?? policy;
         const canEditField = (field: ValueOf<typeof CONST.EDIT_REQUEST_FIELD>) => {
             // Unreported (track) expenses have no report, so there is no reportAction to validate against.
-            // They are never approved or settled, so their owner can edit every bulk-editable field. Admins also see
-            // members' unreported managed card expenses, which only the card holder can edit.
+            // They are never approved or settled, so their owner can edit every bulk-editable field.
             if (isUnreportedExpense) {
-                const selfDMReportActions = reportActions?.[`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${findSelfDMReportID(reports)}`] ?? {};
-                return isUnreportedTransactionOwnedByCurrentUser(transaction, isCardHeldByCurrentUser(transaction, cardList, selfDMReportActions));
+                return canCurrentUserEditUnreportedExpense(transaction, cardList, () => reportActions?.[`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${findSelfDMReportID(reports)}`] ?? {});
             }
 
             return canEditFieldOfMoneyRequest({

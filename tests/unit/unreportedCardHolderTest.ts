@@ -1,11 +1,11 @@
-import {renderHook} from '@testing-library/react-native';
+import {act, renderHook} from '@testing-library/react-native';
 
 import useShowNotFoundPageInIOUStep from '@hooks/useShowNotFoundPageInIOUStep';
 
 import {updateMultipleMoneyRequests} from '@libs/actions/IOU/BulkEdit';
 import {changeTransactionsReport} from '@libs/actions/Transaction';
 import * as API from '@libs/API';
-import {canEditFieldOfMoneyRequest, canEditMoneyRequest, canEditMultipleTransactions} from '@libs/ReportUtils';
+import {canCurrentUserEditUnreportedExpense, canEditFieldOfMoneyRequest, canEditMoneyRequest, canEditMultipleTransactions} from '@libs/ReportUtils';
 
 import initOnyxDerivedValues from '@userActions/OnyxDerived';
 import {getTransactionEditPermissions} from '@userActions/TransactionInlineEdit';
@@ -174,6 +174,50 @@ describe('unreported managed card expense holder', () => {
             // When saving a bulk edit
             // Then the update is sent
             expect(bulkSave({[actionsKey(SELF_DM)]: toActions(buildIOUAction(1, ME))})).toBe(1);
+        });
+    });
+
+    describe('shared unreported expense check', () => {
+        it('allows a cash expense without reading the self DM actions', () => {
+            // Given an unreported cash expense
+            const getSelfDMReportActions = jest.fn();
+
+            // When checking whether the current user can edit it
+            const result = canCurrentUserEditUnreportedExpense({...buildTransaction(1), managedCard: false}, undefined, getSelfDMReportActions);
+
+            // Then it is allowed without the self DM lookup, which can scan every report
+            expect(result).toBe(true);
+            expect(getSelfDMReportActions).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            [ME, true],
+            [MEMBER, false],
+        ])('decides a card expense from the supplied self DM actions (actor %s)', (actorAccountID, expected) => {
+            // Given a managed card expense without a card list entry
+            // When checking it against a track action by that actor
+            const result = canCurrentUserEditUnreportedExpense(buildTransaction(1), undefined, () => toActions(buildIOUAction(1, actorAccountID)));
+
+            // Then only the current user's own action proves they hold the card
+            expect(result).toBe(expected);
+        });
+
+        it('opens the edit step once the self DM actions load', async () => {
+            // Given the holder, with no card list entry, on an edit step opened before their self DM actions loaded
+            const action = buildIOUAction(1, ME);
+            const thread: Report = {...createRandomReport(33, undefined), parentReportID: SELF_DM, parentReportActionID: action.reportActionID};
+            const {result} = renderHook(() => useShowNotFoundPageInIOUStep(CONST.IOU.ACTION.EDIT, CONST.IOU.TYPE.TRACK, undefined, thread, buildTransaction(1)));
+            await waitForBatchedUpdates();
+            expect(result.current).toBe(true);
+
+            // When the self DM actions arrive
+            await act(async () => {
+                await Onyx.merge(actionsKey(SELF_DM), toActions(action));
+                await waitForBatchedUpdates();
+            });
+
+            // Then the view re-renders with access, so reading the holder proof outside the view's props isn't stale
+            expect(result.current).toBe(false);
         });
     });
 

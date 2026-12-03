@@ -13,10 +13,10 @@ import {getTagLists, isGroupPolicy, isMultiLevelTags, resolveCurrentTaxCode} fro
 import {isMoneyRequestAction} from '@libs/ReportActionsUtils';
 import {
     applyRules,
+    canCurrentUserEditUnreportedExpense,
     canUserPerformWriteAction,
     doesNeedRules,
     isArchivedReport,
-    isCardHeldByCurrentUser,
     isInvoiceReport,
     isIOUReport,
     resolveCanEditFieldOfMoneyRequest,
@@ -35,7 +35,6 @@ import {
     isExpenseUnreported,
     isPerDiemRequest,
     isScanning,
-    isUnreportedTransactionOwnedByCurrentUser,
 } from '@libs/TransactionUtils';
 import {getMerchantError, getMerchantErrorMessage} from '@libs/ValidationUtils';
 
@@ -455,8 +454,7 @@ function resolveTransactionEditPermissions({
     }
 
     const isUnreported = isExpenseUnreported(transaction);
-    // Admins see members' unreported managed card expenses, but only the card holder can edit them
-    if (isUnreported && !isUnreportedTransactionOwnedByCurrentUser(transaction, isCardHeldByCurrentUser(transaction, cardList, selfDMReportActions))) {
+    if (isUnreported && !canCurrentUserEditUnreportedExpense(transaction, cardList, () => selfDMReportActions)) {
         return NO_EDIT;
     }
 
