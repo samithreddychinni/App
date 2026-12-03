@@ -1,4 +1,4 @@
-import {fireEvent, render, screen} from '@testing-library/react-native';
+import {act, fireEvent, render, screen} from '@testing-library/react-native';
 
 import ComposeProviders from '@components/ComposeProviders';
 import {LocaleContextProvider} from '@components/LocaleContextProvider';
@@ -42,18 +42,31 @@ jest.mock('@hooks/useScreenBoundDynamicRoute', () => jest.fn(() => (path: string
 jest.mock('@hooks/useNavigateToCardAuthenticationOnLink', () => jest.fn());
 jest.mock('@hooks/useCurrentUserPersonalDetails', () => () => ({accountID: 1, login: 'admin@example.com'}));
 let mockIsOffline = false;
-jest.mock('@hooks/useNetwork', () => () => ({isOffline: mockIsOffline}));
+const mockNetworkListeners = new Set<() => void>();
+jest.mock('@hooks/useNetwork', () => {
+    const {useSyncExternalStore} = jest.requireActual<typeof React>('react');
+    const subscribe = (listener: () => void) => {
+        mockNetworkListeners.add(listener);
+        return () => mockNetworkListeners.delete(listener);
+    };
+    // Subscribes like the real hook, so every component that reads it renders again when the connection changes
+    return () => ({isOffline: useSyncExternalStore(subscribe, () => mockIsOffline)});
+});
 jest.mock(
     '@pages/workspace/AccessOrNotFoundWrapper',
     () =>
         ({children}: React.PropsWithChildren) =>
             children,
 );
+const mockUnmountCardForm = jest.fn();
 jest.mock('@pages/workspace/members/WorkspaceOwnerPaymentCardForm', () => {
+    const {useEffect} = jest.requireActual<typeof React>('react');
     const Text = jest.requireActual<{default: React.ComponentType<React.PropsWithChildren<{onPress: () => void}>>}>('@components/Text').default;
-    return ({onAddPaymentCard}: {onAddPaymentCard?: (cardData: Record<string, string>) => void}) => (
-        <Text onPress={() => onAddPaymentCard?.({cardNumber: '4242424242424242', currency: 'USD'})}>Save card</Text>
-    );
+    return ({onAddPaymentCard}: {onAddPaymentCard?: (cardData: Record<string, string>) => void}) => {
+        // The real form keeps the typed card in state, so unmounting it wipes what the user typed
+        useEffect(() => () => mockUnmountCardForm(), []);
+        return <Text onPress={() => onAddPaymentCard?.({cardNumber: '4242424242424242', currency: 'USD'})}>Save card</Text>;
+    };
 });
 jest.mock('@userActions/PaymentMethods', () => ({
     addSubscriptionPaymentCard: jest.fn(),
@@ -112,11 +125,15 @@ function getOwnerChangePage(error: ValueOf<typeof CONST.POLICY.OWNERSHIP_ERRORS>
 }
 
 function renderOwnerChangePage(error: ValueOf<typeof CONST.POLICY.OWNERSHIP_ERRORS> = CONST.POLICY.OWNERSHIP_ERRORS.AMOUNT_OWED) {
-    const {rerender} = render(getOwnerChangePage(error));
+    render(getOwnerChangePage(error));
     return {
         setIsOffline: async (isOffline: boolean) => {
-            mockIsOffline = isOffline;
-            rerender(getOwnerChangePage(error));
+            await act(async () => {
+                mockIsOffline = isOffline;
+                for (const listener of mockNetworkListeners) {
+                    listener();
+                }
+            });
             await waitForBatchedUpdatesWithAct();
         },
     };
@@ -408,6 +425,31 @@ describe('DynamicWorkspaceOwnerChangeWrapperPage', () => {
         expect(screen.getByText('Yes, all 2')).toBeOnTheScreen();
         expect(mockCheckBulkTransferPolicyBillingOwner).toHaveBeenCalledTimes(1);
         expect(requestWorkspaceOwnerChange).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['one workspace', ['1']],
+        ['two workspaces', ['1', '2']],
+    ])('keeps the card form mounted while the connection drops when the owner has %s', async (_, policyIDs) => {
+        // Given the transfer needs a billing card, so the card form shows
+        const errorFields = {changeOwner: {[CONST.POLICY.OWNERSHIP_ERRORS.NO_BILLING_CARD]: 'error'}};
+        await setPolicies(...policyIDs.map((id) => createOwnerPolicy(id, id === '1' ? {errorFields} : {})));
+        const {setIsOffline} = renderOwnerChangePage(CONST.POLICY.OWNERSHIP_ERRORS.NO_BILLING_CARD);
+        await waitForBatchedUpdatesWithAct();
+        if (policyIDs.length > 1) {
+            await answerCheck(policyIDs);
+        }
+        expect(screen.getByText('Save card')).toBeOnTheScreen();
+        mockUnmountCardForm.mockClear();
+
+        // When the user goes offline and comes back
+        await setIsOffline(true);
+        expect(screen.getByText('Save card')).toBeOnTheScreen();
+        await setIsOffline(false);
+
+        // Then the form never unmounted, so what the user typed is still there
+        expect(mockUnmountCardForm).not.toHaveBeenCalled();
+        expect(screen.getByText('Save card')).toBeOnTheScreen();
     });
 
     it('asks about all of the owner workspaces once the user saves a billing card', async () => {

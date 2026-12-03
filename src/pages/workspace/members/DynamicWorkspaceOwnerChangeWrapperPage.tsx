@@ -123,7 +123,8 @@ function DynamicWorkspaceOwnerChangeWrapperPage({route, policy, isLoadingPolicy}
 
         // A check cut off by going offline fails late or already failed, so a new ID keeps that answer from deciding the transfer
         if (isOffline) {
-            if (startedCheckIDRef.current === checkID && !hasRequestedOwnerChangeRef.current && !isTakingOverAllWorkspaces) {
+            // An answered card form stays, since a new check would unmount it and wipe what the user typed
+            if (startedCheckIDRef.current === checkID && !hasRequestedOwnerChangeRef.current && !isTakingOverAllWorkspaces && !(shouldShowPaymentCardForm && isCheckAnswered)) {
                 setCheckID(rand64());
             }
             return;
@@ -133,7 +134,7 @@ function DynamicWorkspaceOwnerChangeWrapperPage({route, policy, isLoadingPolicy}
         }
         startedCheckIDRef.current = checkID;
         checkBulkTransferPolicyBillingOwner([policyID, ...otherOwnerPolicyIDs], checkID);
-    }, [checkID, isCheckAnswered, isLoadingPolicy, isOffline, isTakingOverAllWorkspaces, otherOwnerPolicyIDs, policyID]);
+    }, [checkID, isCheckAnswered, isLoadingPolicy, isOffline, isTakingOverAllWorkspaces, otherOwnerPolicyIDs, policyID, shouldShowPaymentCardForm]);
 
     useEffect(() => {
         // Offline the request would only queue, and could transfer ownership after the user has left
@@ -176,6 +177,12 @@ function DynamicWorkspaceOwnerChangeWrapperPage({route, policy, isLoadingPolicy}
     const isWaitingForAllWorkspacesTransfer = isTakingOverAllWorkspaces && !policy?.errorFields?.changeOwner;
     const isLoading = isLoadingPolicy || !!policy?.isLoading || isCheckingTransferablePolicies || isWaitingForAllWorkspacesTransfer;
 
+    const loadingIndicator = (
+        <View style={[StyleSheet.absoluteFill, styles.fullScreenLoading]}>
+            <ActivityIndicator size={CONST.ACTIVITY_INDICATOR_SIZE.LARGE} />
+        </View>
+    );
+
     return (
         <AccessOrNotFoundWrapper
             accessVariants={[CONST.POLICY.ACCESS_VARIANTS.ADMIN, CONST.POLICY.ACCESS_VARIANTS.PAID]}
@@ -191,37 +198,38 @@ function DynamicWorkspaceOwnerChangeWrapperPage({route, policy, isLoadingPolicy}
                         Navigation.goBack(backPath);
                     }}
                 />
-                <FullPageOfflineBlockingView>
-                    <View style={[styles.containerWithSpaceBetween, shouldShowPaymentCardForm ? styles.ph0 : styles.ph5, styles.pb0]}>
-                        {isLoading && (
-                            <View style={[StyleSheet.absoluteFill, styles.fullScreenLoading]}>
-                                <ActivityIndicator size={CONST.ACTIVITY_INDICATOR_SIZE.LARGE} />
-                            </View>
-                        )}
-                        {shouldShowPaymentCardForm && (
-                            <WorkspaceOwnerPaymentCardForm
-                                policy={policy}
-                                onAddPaymentCard={otherOwnerPolicyIDs.length > 0 ? addPaymentCardAndCheckAllWorkspaces : undefined}
-                            />
-                        )}
-                        {!isLoading && !shouldShowPaymentCardForm && shouldShowAllWorkspacesCheck && (
-                            <WorkspaceOwnerChangeAllWorkspacesCheck
-                                policy={policy}
-                                policyIDs={transferablePolicyIDs}
-                                subscriptionTransfer={subscriptionTransfer}
-                                onTakeOverAllWorkspaces={takeOverAllWorkspaces}
-                                onTakeOverThisWorkspace={takeOverThisWorkspace}
-                            />
-                        )}
-                        {!isLoading && !shouldShowPaymentCardForm && !shouldShowAllWorkspacesCheck && (
-                            <WorkspaceOwnerChangeCheck
-                                policy={policy}
-                                accountID={accountID}
-                                error={error}
-                            />
-                        )}
+                {/* The card form stays outside the offline view, which would unmount it and wipe what the user typed. Its submit is blocked offline. */}
+                {shouldShowPaymentCardForm ? (
+                    <View style={[styles.containerWithSpaceBetween, styles.ph0, styles.pb0]}>
+                        {isLoading && !isOffline && loadingIndicator}
+                        <WorkspaceOwnerPaymentCardForm
+                            policy={policy}
+                            onAddPaymentCard={otherOwnerPolicyIDs.length > 0 ? addPaymentCardAndCheckAllWorkspaces : undefined}
+                        />
                     </View>
-                </FullPageOfflineBlockingView>
+                ) : (
+                    <FullPageOfflineBlockingView>
+                        <View style={[styles.containerWithSpaceBetween, styles.ph5, styles.pb0]}>
+                            {isLoading && loadingIndicator}
+                            {!isLoading && shouldShowAllWorkspacesCheck && (
+                                <WorkspaceOwnerChangeAllWorkspacesCheck
+                                    policy={policy}
+                                    policyIDs={transferablePolicyIDs}
+                                    subscriptionTransfer={subscriptionTransfer}
+                                    onTakeOverAllWorkspaces={takeOverAllWorkspaces}
+                                    onTakeOverThisWorkspace={takeOverThisWorkspace}
+                                />
+                            )}
+                            {!isLoading && !shouldShowAllWorkspacesCheck && (
+                                <WorkspaceOwnerChangeCheck
+                                    policy={policy}
+                                    accountID={accountID}
+                                    error={error}
+                                />
+                            )}
+                        </View>
+                    </FullPageOfflineBlockingView>
+                )}
             </ScreenWrapper>
         </AccessOrNotFoundWrapper>
     );
