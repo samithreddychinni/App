@@ -1,12 +1,14 @@
 import type {ApiCommand} from '@libs/API/types';
 import {READ_COMMANDS, SIDE_EFFECT_REQUEST_COMMANDS, WRITE_COMMANDS} from '@libs/API/types';
 import DateUtils from '@libs/DateUtils';
+import {setHasRadio} from '@libs/NetworkState';
 import {getPersonalDetailsOnyxDataForOptimisticUsers} from '@libs/PersonalDetailsUtils';
 import {toIndexMap} from '@libs/RuleUtils';
 import {buildApprovalWorkflowRules} from '@libs/WorkflowUtils';
 
 import CONST from '@src/CONST';
 import OnyxUpdateManager from '@src/libs/actions/OnyxUpdateManager';
+import {getAll} from '@src/libs/actions/PersistedRequests';
 import * as Member from '@src/libs/actions/Policy/Member';
 import * as Policy from '@src/libs/actions/Policy/Policy';
 import * as ReportActionsUtils from '@src/libs/ReportActionsUtils';
@@ -620,6 +622,27 @@ describe('actions/PolicyMember', () => {
                 });
             });
             await mockFetch?.resume?.();
+        });
+
+        it('fails the transfer without queuing it while offline', async () => {
+            // Given the user is offline, where a queued request would transfer ownership after reconnecting
+            const fakePolicy: PolicyType = createRandomPolicy(0);
+            await Onyx.set(`${ONYXKEYS.COLLECTION.POLICY}${fakePolicy.id}`, fakePolicy);
+            setHasRadio(false);
+
+            // When the 3D Secure challenge completes
+            Policy.verifySetupIntentAndRequestPolicyOwnerChange(fakePolicy, 42, 'newowner@gmail.com');
+            await waitForBatchedUpdates();
+            const queuedCommands = getAll().map((request) => request.command);
+            setHasRadio(true);
+
+            // Then nothing is queued, and the transfer is marked failed instead of loading
+            expect(queuedCommands).not.toContain(WRITE_COMMANDS.VERIFY_SETUP_INTENT_AND_REQUEST_POLICY_OWNER_CHANGE);
+            const policy = await getOnyxValue(`${ONYXKEYS.COLLECTION.POLICY}${fakePolicy.id}`);
+            expect(policy?.isLoading).toBe(false);
+            expect(policy?.isChangeOwnerFailed).toBe(true);
+            expect(policy?.isChangeOwnerSuccessful).toBe(false);
+            expect(policy?.owner).toBe(fakePolicy.owner);
         });
 
         it('should set owner and ownerAccountID from explicit parameters on success', async () => {

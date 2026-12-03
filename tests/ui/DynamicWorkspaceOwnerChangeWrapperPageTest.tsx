@@ -1,21 +1,26 @@
 import {act, fireEvent, render, screen} from '@testing-library/react-native';
 
+import ActivityIndicator from '@components/ActivityIndicator';
 import ComposeProviders from '@components/ComposeProviders';
 import {LocaleContextProvider} from '@components/LocaleContextProvider';
 import OnyxListItemProvider from '@components/OnyxListItemProvider';
 
 import Navigation from '@libs/Navigation/Navigation';
 import type {PlatformStackScreenProps} from '@libs/Navigation/PlatformStackNavigation/types';
+import {setHasRadio} from '@libs/NetworkState';
 
 import type {SettingsNavigatorParamList} from '@navigation/types';
 
 import DynamicWorkspaceOwnerChangeWrapperPage from '@pages/workspace/members/DynamicWorkspaceOwnerChangeWrapperPage';
 
 import {addSubscriptionPaymentCard} from '@userActions/PaymentMethods';
+import {getAll} from '@userActions/PersistedRequests';
 import {checkBulkTransferPolicyBillingOwner, queueBulkTransferPolicyBillingOwner, requestWorkspaceOwnerChange} from '@userActions/Policy/Member';
+import {verifySetupIntentAndRequestPolicyOwnerChange} from '@userActions/Policy/Policy';
 
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
+import {DYNAMIC_ROUTES} from '@src/ROUTES';
 import SCREENS from '@src/SCREENS';
 import type {SubscriptionTransfer} from '@src/types/onyx/BillingTakeoverPolicies';
 import type Policy from '@src/types/onyx/Policy';
@@ -70,6 +75,8 @@ jest.mock('@pages/workspace/members/WorkspaceOwnerPaymentCardForm', () => {
 });
 jest.mock('@userActions/PaymentMethods', () => ({
     addSubscriptionPaymentCard: jest.fn(),
+    prepareCardAuthentication: jest.fn(),
+    getVerify3dsSubscriptionSourceData: jest.fn(() => []),
 }));
 jest.mock('@userActions/Policy/Member', () => ({
     checkBulkTransferPolicyBillingOwner: jest.fn(),
@@ -473,5 +480,44 @@ describe('DynamicWorkspaceOwnerChangeWrapperPage', () => {
         // Then the user is asked whether to take over both instead of seeing the card form
         expect(screen.getByText('Yes, all 2')).toBeOnTheScreen();
         expect(screen.queryByText('Save card')).not.toBeOnTheScreen();
+    });
+
+    it.each([
+        // The page saw the request that asked for a card, so it can tell this one failed
+        ['opens the error page', true],
+        // Nothing loaded during this visit, so the card form stays with its offline-blocked submit
+        ['stays on the card form', false],
+    ])('%s when 3D Secure completes while offline', async (_, hasSeenLoading) => {
+        // Given the 3D Secure challenge is open above this page and the connection is gone
+        await setPolicies(createOwnerPolicy('1'));
+        await Onyx.set(ONYXKEYS.NVP_PRIVATE_STRIPE_CUSTOMER_ID, {status: CONST.STRIPE_SCA_AUTH_STATUSES.CARD_AUTHENTICATION_REQUIRED});
+        const {setIsOffline} = renderOwnerChangePage();
+        await waitForBatchedUpdatesWithAct();
+        if (hasSeenLoading) {
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY}1`, {isLoading: true});
+            await waitForBatchedUpdatesWithAct();
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY}1`, {isLoading: false});
+            await waitForBatchedUpdatesWithAct();
+        }
+        setHasRadio(false);
+        await setIsOffline(true);
+
+        // When the challenge reports it finished
+        await act(async () => {
+            verifySetupIntentAndRequestPolicyOwnerChange(createOwnerPolicy('1'), CURRENT_USER_ACCOUNT_ID, 'admin@example.com');
+        });
+        await waitForBatchedUpdatesWithAct();
+        const queuedCommands = getAll().map((request) => request.command);
+        setHasRadio(true);
+
+        // Then the transfer isn't queued, and the page shows no spinner
+        expect(queuedCommands).not.toContain('VerifySetupIntentAndRequestPolicyOwnerChange');
+        expect(screen.UNSAFE_queryByType(ActivityIndicator)).toBeNull();
+        expect(screen.getByText('Save card')).toBeOnTheScreen();
+        if (hasSeenLoading) {
+            expect(Navigation.navigate).toHaveBeenCalledWith(DYNAMIC_ROUTES.WORKSPACE_OWNER_CHANGE_ERROR.path, {forceReplace: true});
+        } else {
+            expect(Navigation.navigate).not.toHaveBeenCalled();
+        }
     });
 });

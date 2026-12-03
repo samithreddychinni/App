@@ -2075,6 +2075,11 @@ function verifySetupIntentAndRequestPolicyOwnerChange(policy: OnyxEntry<Policy>,
             },
         },
     ];
+    // Queued offline, this would transfer ownership after the user has left, so the transfer fails instead
+    if (getIsOffline()) {
+        Onyx.update([...optimisticData, ...failureData]);
+        return;
+    }
     API.write(WRITE_COMMANDS.VERIFY_SETUP_INTENT_AND_REQUEST_POLICY_OWNER_CHANGE, {accountID: currentUserAccountID, policyID}, {optimisticData, successData, failureData});
 }
 
