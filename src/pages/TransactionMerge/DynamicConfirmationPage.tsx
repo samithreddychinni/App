@@ -24,7 +24,14 @@ import useThemeStyles from '@hooks/useThemeStyles';
 
 import {mergeTransactionRequest} from '@libs/actions/MergeTransaction';
 import getNonEmptyStringOnyxID from '@libs/getNonEmptyStringOnyxID';
-import {buildMergedTransactionData, getTransactionThreadReportID, isUnsupportedAdminCrossReportMerge, willReportBecomeOneTransactionReportAfterMerge} from '@libs/MergeTransactionUtils';
+import {
+    buildMergedTransactionData,
+    getCurrentReportOwnerAccountID,
+    getCurrentTransaction,
+    getTransactionThreadReportID,
+    isUnsupportedAdminCrossReportMerge,
+    willReportBecomeOneTransactionReportAfterMerge,
+} from '@libs/MergeTransactionUtils';
 import isSearchTopmostFullScreenRoute from '@libs/Navigation/helpers/isSearchTopmostFullScreenRoute';
 import Navigation from '@libs/Navigation/Navigation';
 import type {PlatformStackScreenProps} from '@libs/Navigation/PlatformStackNavigation/types';
@@ -103,19 +110,18 @@ function DynamicConfirmationPage({route}: DynamicConfirmationPageProps) {
 
     const isSourceActionIOUReportArchived = useReportIsArchived(sourceIOUReportID);
 
-    // A restored or stale merge can hold a pair the list would no longer offer. The merge data can also keep an old copy
-    // of a picked expense, so check where both expenses and their reports are now.
+    // A restored or stale merge can hold a pair the list would no longer offer, so check where both expenses are now
     const [onyxTargetTransaction] = useOnyx(`${ONYXKEYS.COLLECTION.TRANSACTION}${getNonEmptyStringOnyxID(mergeTransaction?.targetTransactionID)}`);
     const [onyxSourceTransaction] = useOnyx(`${ONYXKEYS.COLLECTION.TRANSACTION}${getNonEmptyStringOnyxID(mergeTransaction?.sourceTransactionID)}`);
-    const currentTargetTransaction = onyxTargetTransaction ?? currentSearchResults?.data?.[`${ONYXKEYS.COLLECTION.TRANSACTION}${mergeTransaction?.targetTransactionID}`] ?? targetTransaction;
-    const currentSourceTransaction = onyxSourceTransaction ?? currentSearchResults?.data?.[`${ONYXKEYS.COLLECTION.TRANSACTION}${mergeTransaction?.sourceTransactionID}`] ?? sourceTransaction;
+    const currentTargetTransaction = getCurrentTransaction(mergeTransaction?.targetTransactionID, onyxTargetTransaction, currentSearchResults?.data, targetTransaction);
+    const currentSourceTransaction = getCurrentTransaction(mergeTransaction?.sourceTransactionID, onyxSourceTransaction, currentSearchResults?.data, sourceTransaction);
     const [onyxCurrentTargetReport] = useOnyx(`${ONYXKEYS.COLLECTION.REPORT}${getNonEmptyStringOnyxID(currentTargetTransaction?.reportID)}`);
     const [onyxCurrentSourceReport] = useOnyx(`${ONYXKEYS.COLLECTION.REPORT}${getNonEmptyStringOnyxID(currentSourceTransaction?.reportID)}`);
     const isUnsupportedMerge = isUnsupportedAdminCrossReportMerge(
         currentTargetTransaction,
         currentSourceTransaction,
-        (onyxCurrentTargetReport ?? currentSearchResults?.data?.[`${ONYXKEYS.COLLECTION.REPORT}${currentTargetTransaction?.reportID}`])?.ownerAccountID,
-        (onyxCurrentSourceReport ?? currentSearchResults?.data?.[`${ONYXKEYS.COLLECTION.REPORT}${currentSourceTransaction?.reportID}`])?.ownerAccountID,
+        getCurrentReportOwnerAccountID(currentTargetTransaction?.reportID, onyxCurrentTargetReport, currentSearchResults?.data),
+        getCurrentReportOwnerAccountID(currentSourceTransaction?.reportID, onyxCurrentSourceReport, currentSearchResults?.data),
         currentUserAccountIDParam,
     );
 

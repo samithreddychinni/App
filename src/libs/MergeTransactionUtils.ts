@@ -45,6 +45,7 @@ import {
     isOdometerDistanceRequest,
     isPerDiemRequest,
     isScanning,
+    isSplitContainerTransaction,
     isTimeRequest,
     isTransactionPendingDelete,
     isUnreportedTransaction,
@@ -475,8 +476,24 @@ function buildMergedTransactionData(targetTransaction: OnyxEntry<Transaction>, m
 }
 
 /**
- * Whether the pair is a cross-report merge involving another member's report that the backend rejects: the sides belong
- * to different submitters, or either one has an unsupported expense type.
+ * The merge data can keep an old copy of an expense, so prefer where the expense is now.
+ */
+function getCurrentTransaction(
+    transactionID: string | undefined,
+    onyxTransaction: OnyxEntry<Transaction>,
+    searchResultsData: SearchResults['data'] | undefined,
+    storedTransaction: OnyxEntry<Transaction>,
+): OnyxEntry<Transaction> {
+    return onyxTransaction ?? searchResultsData?.[`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`] ?? storedTransaction;
+}
+
+function getCurrentReportOwnerAccountID(reportID: string | undefined, onyxReport: OnyxEntry<Report>, searchResultsData: SearchResults['data'] | undefined) {
+    return (onyxReport ?? searchResultsData?.[`${ONYXKEYS.COLLECTION.REPORT}${reportID}`])?.ownerAccountID;
+}
+
+/**
+ * Whether the backend would reject the pair: one expense has since been split, or it is a cross-report merge involving
+ * another member's report where the sides belong to different submitters or either one has an unsupported expense type.
  */
 function isUnsupportedAdminCrossReportMerge(
     transaction1: OnyxEntry<Transaction>,
@@ -485,6 +502,11 @@ function isUnsupportedAdminCrossReportMerge(
     reportOwnerAccountID2: number | undefined,
     currentUserAccountID: number | undefined,
 ) {
+    // The original of a split is hidden in the split report and can no longer be merged by anyone
+    if ([transaction1, transaction2].some(isSplitContainerTransaction)) {
+        return true;
+    }
+
     if (!transaction1 || !transaction2 || !currentUserAccountID || transaction1.reportID === transaction2.reportID) {
         return false;
     }
@@ -979,6 +1001,8 @@ export {
     getMergeFieldErrorText,
     areTransactionsEligibleForMerge,
     isUnsupportedAdminCrossReportMerge,
+    getCurrentTransaction,
+    getCurrentReportOwnerAccountID,
     DERIVED_MERGE_FIELDS,
     getRateFromMerchant,
     getTransactionsAndReportsFromSearch,

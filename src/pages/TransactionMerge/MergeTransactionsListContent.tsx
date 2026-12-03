@@ -17,7 +17,7 @@ import useReportTransactions from '@hooks/useReportTransactions';
 import useThemeStyles from '@hooks/useThemeStyles';
 
 import {getTransactionsForMerging, setupMergeTransactionData, setupMergeTransactionDataAndNavigate} from '@libs/actions/MergeTransaction';
-import {fillMissingReceiptSource, isUnsupportedAdminCrossReportMerge} from '@libs/MergeTransactionUtils';
+import {fillMissingReceiptSource, getCurrentReportOwnerAccountID, getCurrentTransaction, isUnsupportedAdminCrossReportMerge} from '@libs/MergeTransactionUtils';
 import {getReportOrDraftReport, getTransactionReportName, isIOUReport} from '@libs/ReportUtils';
 import tokenizedSearch from '@libs/tokenizedSearch';
 import {getAmount, getCreated, getCurrency, getDescription, getMerchant, isExpenseUnreported} from '@libs/TransactionUtils';
@@ -102,15 +102,22 @@ function MergeTransactionsListContent({transactionID, mergeTransaction}: MergeTr
 
     // Continuing from this list can swap target and source, so find the expense the merge started from by ID
     const isStartingTransactionSource = sourceTransaction?.transactionID === transactionID;
-    const startingTransaction = isStartingTransactionSource ? sourceTransaction : targetTransaction;
-    const startingTransactionReport = isStartingTransactionSource ? sourceTransactionReport : targetTransactionReport;
+    const startingStoredTransaction = isStartingTransactionSource ? sourceTransaction : targetTransaction;
+    const getLatestTransaction = (storedTransaction: OnyxEntry<Transaction>) =>
+        getCurrentTransaction(
+            storedTransaction?.transactionID,
+            transactions?.[`${ONYXKEYS.COLLECTION.TRANSACTION}${storedTransaction?.transactionID}`],
+            currentSearchResults?.data,
+            storedTransaction,
+        );
     const getReportOwnerAccountID = (reportID: string | undefined) =>
-        allReports?.[`${ONYXKEYS.COLLECTION.REPORT}${reportID}`]?.ownerAccountID ?? currentSearchResults?.data?.[`${ONYXKEYS.COLLECTION.REPORT}${reportID}`]?.ownerAccountID;
-    const startingReportOwnerAccountID = startingTransactionReport?.ownerAccountID ?? getReportOwnerAccountID(startingTransaction?.reportID);
-    const eligibleTransactions = mergeTransaction?.eligibleTransactions?.filter(
-        (transaction) =>
-            !isUnsupportedAdminCrossReportMerge(startingTransaction, transaction, startingReportOwnerAccountID, getReportOwnerAccountID(transaction.reportID), session?.accountID),
-    );
+        getCurrentReportOwnerAccountID(reportID, allReports?.[`${ONYXKEYS.COLLECTION.REPORT}${reportID}`], currentSearchResults?.data);
+    const startingTransaction = getLatestTransaction(startingStoredTransaction);
+    const startingReportOwnerAccountID = getReportOwnerAccountID(startingTransaction?.reportID);
+    const eligibleTransactions = mergeTransaction?.eligibleTransactions?.filter((storedTransaction) => {
+        const transaction = getLatestTransaction(storedTransaction);
+        return !isUnsupportedAdminCrossReportMerge(startingTransaction, transaction, startingReportOwnerAccountID, getReportOwnerAccountID(transaction?.reportID), session?.accountID);
+    });
 
     // The picked expense is the side that isn't the starting one, and it can stop being supported after it was picked
     const pickedTransactionID = isStartingTransactionSource ? mergeTransaction?.targetTransactionID : mergeTransaction?.sourceTransactionID;

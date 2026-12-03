@@ -1590,6 +1590,21 @@ describe('MergeTransactionUtils', () => {
             expect(results).toEqual([true, true, true, true]);
         });
 
+        it('is true for anyone once either expense has been split', () => {
+            // Given an expense whose original moved to the split report after it was picked
+            const splitOriginal = {...otherCash, reportID: CONST.REPORT.SPLIT_REPORT_ID};
+
+            // When it is paired in both orders by the owner, and with unknown owners and no current user
+            const results = [
+                isUnsupportedAdminCrossReportMerge(cash, splitOriginal, OWNER, undefined, OWNER),
+                isUnsupportedAdminCrossReportMerge(splitOriginal, cash, undefined, OWNER, OWNER),
+                isUnsupportedAdminCrossReportMerge(cash, splitOriginal, undefined, undefined, undefined),
+            ];
+
+            // Then all are rejected because the backend cannot merge a split original
+            expect(results).toEqual([true, true, true]);
+        });
+
         it('is false for supported pairs', () => {
             // Given two cash expenses and two unreported expenses
             const unreported = {...cash, reportID: CONST.REPORT.UNREPORTED_REPORT_ID};

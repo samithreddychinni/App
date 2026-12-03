@@ -311,7 +311,7 @@ describe('Confirming a cross-report merge on the confirmation page', () => {
         Onyx.init({keys: ONYXKEYS});
     });
 
-    const renderConfirmationPageAs = async (accountID: number, eligibleTransactions?: Transaction[]) => {
+    const renderConfirmationPageAs = async (accountID: number, eligibleTransactions?: Transaction[], liveSourceExpense: Transaction = sourceExpense) => {
         await act(async () => {
             await Onyx.clear();
             await Onyx.set(ONYXKEYS.SESSION, {accountID});
@@ -321,7 +321,7 @@ describe('Confirming a cross-report merge on the confirmation page', () => {
                 ownerAccountID: OWNER_ACCOUNT_ID,
             });
             await Onyx.set(`${ONYXKEYS.COLLECTION.TRANSACTION}${targetExpense.transactionID}`, targetExpense);
-            await Onyx.set(`${ONYXKEYS.COLLECTION.TRANSACTION}${sourceExpense.transactionID}`, sourceExpense);
+            await Onyx.set(`${ONYXKEYS.COLLECTION.TRANSACTION}${sourceExpense.transactionID}`, liveSourceExpense);
             await Onyx.set(`${ONYXKEYS.COLLECTION.MERGE_TRANSACTION}${MERGE_TRANSACTION_ID}`, {
                 targetTransactionID: targetExpense.transactionID,
                 sourceTransactionID: sourceExpense.transactionID,
@@ -366,6 +366,17 @@ describe('Confirming a cross-report merge on the confirmation page', () => {
         expect(confirmButton).not.toBeOnTheScreen();
     });
 
+    it('does not let even the owner submit once the picked expense has been split', async () => {
+        // Given a stored copy of the picked expense from before it was split
+        const storedCopy = sourceExpense;
+
+        // When the owner opens the confirmation page after the original moved to the split report
+        const confirmButton = await renderConfirmationPageAs(OWNER_ACCOUNT_ID, [storedCopy], {...sourceExpense, reportID: CONST.REPORT.SPLIT_REPORT_ID});
+
+        // Then it cannot be submitted because the backend would reject it
+        expect(confirmButton).not.toBeOnTheScreen();
+    });
+
     it('lets the owner submit the same merge', async () => {
         // Given the same stored merge
         // When the owner of both reports opens its confirmation page
@@ -386,11 +397,11 @@ describe('Continuing from the merge list', () => {
         Onyx.init({keys: ONYXKEYS});
     });
 
-    const pressContinueAs = async (accountID: number) => {
+    const pressContinueAs = async (accountID: number, storedSourceExpense: Transaction = sourceExpense) => {
         const mergeTransaction = {
             targetTransactionID: targetExpense.transactionID,
             sourceTransactionID: sourceExpense.transactionID,
-            eligibleTransactions: [sourceExpense, sameReportExpense],
+            eligibleTransactions: [storedSourceExpense, sameReportExpense],
         };
         await act(async () => {
             await Onyx.clear();
@@ -401,6 +412,7 @@ describe('Continuing from the merge list', () => {
                 ownerAccountID: OWNER_ACCOUNT_ID,
             });
             await Onyx.set(`${ONYXKEYS.COLLECTION.TRANSACTION}${targetExpense.transactionID}`, targetExpense);
+            await Onyx.set(`${ONYXKEYS.COLLECTION.TRANSACTION}${sourceExpense.transactionID}`, sourceExpense);
             await Onyx.set(`${ONYXKEYS.COLLECTION.MERGE_TRANSACTION}${targetExpense.transactionID}`, mergeTransaction);
         });
         render(
@@ -433,6 +445,17 @@ describe('Continuing from the merge list', () => {
         await pressContinueAs(ADMIN_ACCOUNT_ID);
 
         // Then nothing happens because that pair is no longer offered
+        expect(Navigation.navigate).not.toHaveBeenCalled();
+    });
+
+    it('does not continue when the picked expense moved to another report after it was picked', async () => {
+        // Given a stored copy of the pick that still has it on the starting expense's report
+        const staleCopy = {...sourceExpense, reportID: PLAIN_REPORT_ID};
+
+        // When an admin presses Continue after the expense moved to another report
+        await pressContinueAs(ADMIN_ACCOUNT_ID, staleCopy);
+
+        // Then nothing happens because the current pair is no longer offered
         expect(Navigation.navigate).not.toHaveBeenCalled();
     });
 
