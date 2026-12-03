@@ -29,7 +29,7 @@ import {
     isTrackExpenseReport,
 } from '@libs/ReportUtils';
 import {getCurrentSearchQueryJSON} from '@libs/SearchQueryUtils';
-import {getChildTransactions, getOriginalTransactionWithSplitInfo, hasTransactionBeenRejected, isManagedCardTransaction} from '@libs/TransactionUtils';
+import {getChildTransactions, getCompleteSplitTransactions, getOriginalTransactionWithSplitInfo, hasTransactionBeenRejected, isManagedCardTransaction} from '@libs/TransactionUtils';
 
 import type {IOUType} from '@src/CONST';
 import CONST from '@src/CONST';
@@ -582,10 +582,14 @@ function useSelectedTransactionsActions({
         const {isExpenseSplit} = getOriginalTransactionWithSplitInfo(firstTransaction, originalTransaction);
         const parentReport = allReports?.[`${ONYXKEYS.COLLECTION.REPORT}${report?.parentReportID}`];
         const hasMultipleSplits = getChildTransactions(allTransactions, firstTransaction?.comment?.originalTransactionID).length > 1;
+        const shouldShowEditSplitOnDeleteAction = shouldOpenSplitExpenseEditFlowOnDelete(selectedTransactionIDs);
+        // A per diem split already gets "Edit splits" in the Delete slot below
+        const canEditSplits =
+            isExpenseSplit && !shouldShowEditSplitOnDeleteAction && getCompleteSplitTransactions(allTransactions, firstTransaction?.comment?.originalTransactionID).length > 1;
         const canSplitTransaction =
             selectedTransactionsList.length === 1 &&
             report &&
-            !(isExpenseSplit && hasMultipleSplits) &&
+            (!(isExpenseSplit && hasMultipleSplits) || canEditSplits) &&
             isSplitAction(
                 report,
                 [firstTransaction],
@@ -600,7 +604,7 @@ function useSelectedTransactionsActions({
 
         if (canSplitTransaction) {
             options.push({
-                text: translate('iou.split'),
+                text: canEditSplits ? translate('iou.editSplits') : translate('iou.split'),
                 icon: expensifyIcons.ArrowSplit,
                 value: SPLIT,
                 sentryLabel: CONST.SENTRY_LABEL.REPORT.SELECTED_EXPENSES_MENU_SPLIT,
@@ -614,6 +618,7 @@ function useSelectedTransactionsActions({
                         personalPolicy?.outputCurrency,
                         getCurrencyDecimals,
                         getCurrencySymbol,
+                        {searchTransactions: allTransactions},
                     );
                 },
             });
@@ -681,8 +686,6 @@ function useSelectedTransactionsActions({
             });
 
         const canRemoveReportTransaction = canDeleteTransaction(report, rules, isReportArchived);
-
-        const shouldShowEditSplitOnDeleteAction = shouldOpenSplitExpenseEditFlowOnDelete(selectedTransactionIDs);
 
         if (canRemoveReportTransaction && canAllSelectedTransactionsBeRemoved) {
             options.push({

@@ -17,7 +17,7 @@ import * as ReportUtils from '@libs/ReportUtils';
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
 import ROUTES, {DYNAMIC_ROUTES} from '@src/ROUTES';
-import type {ReportAction, Session} from '@src/types/onyx';
+import type {Policy, Report, ReportAction, Session, Transaction} from '@src/types/onyx';
 
 import type {OnyxEntry} from 'react-native-onyx';
 
@@ -1364,5 +1364,125 @@ describe('useSelectedTransactionsActions', () => {
         expect(canDeleteMoneyRequestReportSpy.mock.calls.at(-1)?.[2]).toEqual(
             expect.arrayContaining([expect.objectContaining({reportActionID: submittedAction.reportActionID}), expect.objectContaining({reportActionID: forwardedAction.reportActionID})]),
         );
+    });
+
+    describe('a selected split of an expense', () => {
+        const report: Report = {
+            ...createRandomReport(1, undefined),
+            policyID: 'policy1',
+            type: CONST.REPORT.TYPE.EXPENSE,
+            ownerAccountID: CURRENT_USER_ACCOUNT_ID,
+            stateNum: CONST.REPORT.STATE_NUM.OPEN,
+            statusNum: CONST.REPORT.STATUS_NUM.OPEN,
+        };
+        const policy: Policy = {
+            ...createRandomPolicy(1, CONST.POLICY.TYPE.TEAM),
+            id: 'policy1',
+            role: CONST.POLICY.ROLE.USER,
+            employeeList: {[CURRENT_USER_LOGIN]: {email: CURRENT_USER_LOGIN, role: CONST.POLICY.ROLE.USER}},
+        };
+        type Kind = 'manual' | 'distance' | 'card' | 'per diem';
+
+        function buildSplit(kind: Kind) {
+            const buildExpense = (transactionID: string, amount: number): Transaction => ({
+                ...createRandomTransaction(1),
+                transactionID,
+                reportID: report.reportID,
+                amount,
+                modifiedAmount: '',
+                status: CONST.TRANSACTION.STATUS.POSTED,
+                managedCard: kind === 'card',
+                ...(kind === 'distance' && {iouRequestType: CONST.IOU.REQUEST_TYPE.DISTANCE}),
+                ...(kind === 'per diem' && {iouRequestType: CONST.IOU.REQUEST_TYPE.PER_DIEM}),
+                comment: {originalTransactionID: 'original', source: CONST.IOU.TYPE.SPLIT},
+            });
+            const original: Transaction = {...buildExpense('original', -300), reportID: CONST.REPORT.SPLIT_REPORT_ID, comment: {}};
+            return {original, children: ['child1', 'child2', 'child3'].map((transactionID) => buildExpense(transactionID, -100))};
+        }
+
+        async function getOptions(transactions: Transaction[], reportOverrides: Partial<Report> = {}) {
+            const shownReport = {...report, ...reportOverrides};
+            await Onyx.merge(ONYXKEYS.SESSION, {accountID: CURRENT_USER_ACCOUNT_ID, email: CURRENT_USER_LOGIN});
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${shownReport.reportID}`, shownReport);
+            for (const transaction of transactions) {
+                await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${transaction.transactionID}`, transaction);
+            }
+            mockSelectedTransactionIDs.push('child1');
+            const {result} = renderHookWithProvider(() =>
+                useSelectedTransactionsActions({
+                    report: shownReport,
+                    policy,
+                    reportActions: [],
+                    allTransactionsLength: 3,
+                    session: {accountID: CURRENT_USER_ACCOUNT_ID},
+                    beginExportWithTemplate: mockBeginExportWithTemplate,
+                }),
+            );
+            await waitFor(() => {
+                expect(result.current.options.length).toBeGreaterThan(0);
+            });
+            return result.current.options;
+        }
+
+        it.each<Kind>(['manual', 'distance', 'card'])('offers Edit splits for one %s split among several', async (kind) => {
+            // Given one of three splits ticked in the report table
+            const {original, children} = buildSplit(kind);
+
+            // When the split entry is picked
+            const splitOptions = (await getOptions([original, ...children])).filter((option) => option.text === 'iou.editSplits');
+            splitOptions.at(0)?.onSelected?.();
+
+            // Then the existing splits are opened for editing with every split the table knows about
+            expect(splitOptions).toHaveLength(1);
+            const options = jest.mocked(initSplitExpense).mock.lastCall?.[8];
+            expect(Object.keys(options?.searchTransactions ?? {})).toHaveLength(4);
+        });
+
+        it('offers Edit splits only once for a per diem split', async () => {
+            // Given a per diem split, whose Delete entry already reads "Edit splits"
+            const {original, children} = buildSplit('per diem');
+            mockShouldOpenSplitExpenseEditFlowOnDelete.mockReturnValue(true);
+            jest.spyOn(ReportUtils, 'canDeleteMoneyRequestReport').mockReturnValue(true);
+            jest.spyOn(ReportUtils, 'canDeleteTransaction').mockReturnValue(true);
+
+            // When the bulk actions are built
+            const options = await getOptions([original, ...children]);
+
+            // Then there is no second entry with the same name
+            expect(options.filter((option) => option.text === 'iou.editSplits').map((option) => option.value)).toEqual([CONST.REPORT.SECONDARY_ACTIONS.DELETE]);
+        });
+
+        it('offers no Edit splits when some splits are not loaded', async () => {
+            // Given only two of the three splits
+            const {original, children} = buildSplit('manual');
+
+            // When the bulk actions are built
+            const options = await getOptions([original, children[0], children[1]]);
+
+            // Then editing stays closed, since saving could delete the third
+            expect(options.map((option) => option.value)).not.toContain(CONST.REPORT.SECONDARY_ACTIONS.SPLIT);
+        });
+
+        it('offers no Edit splits on an approved report', async () => {
+            // Given splits on an approved report
+            const {original, children} = buildSplit('manual');
+
+            // When the bulk actions are built
+            const options = await getOptions([original, ...children], {stateNum: CONST.REPORT.STATE_NUM.APPROVED, statusNum: CONST.REPORT.STATUS_NUM.APPROVED});
+
+            // Then there is no split entry
+            expect(options.map((option) => option.value)).not.toContain(CONST.REPORT.SECONDARY_ACTIONS.SPLIT);
+        });
+
+        it('keeps Split for the only split left', async () => {
+            // Given a split whose single child accounts for the whole original expense
+            const {original, children} = buildSplit('manual');
+
+            // When the bulk actions are built
+            const options = await getOptions([{...original, amount: -100}, children[0]]);
+
+            // Then it can be split again, as before
+            expect(options.find((option) => option.value === CONST.REPORT.SECONDARY_ACTIONS.SPLIT)?.text).toBe('iou.split');
+        });
     });
 });
