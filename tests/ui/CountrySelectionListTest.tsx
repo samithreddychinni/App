@@ -198,11 +198,11 @@ describe('CountrySelectionList', () => {
 
     it('keeps the countries listed and searchable offline, with confirm disabled until reconnecting', () => {
         const props = {selectedCountry: initialCountry, countries, onCountrySelected: jest.fn(), onConfirm: jest.fn()};
-        // Given the list opened online with a country selected
+        // Given the list opened online with a country selected, so the step starts out confirmable
         const {rerender} = render(<CountrySelectionList {...props} />);
         expect(mockedSelectionList.mock.lastCall?.[0].confirmButtonOptions?.isDisabled).toBe(false);
 
-        // When the connection drops while the list is open
+        // When the connection drops while the list is open, because that used to replace the whole step
         jest.mocked(useNetwork).mockReturnValue({isOffline: true});
         mockedSelectionList.mockClear();
         rerender(<CountrySelectionList {...props} />);
@@ -211,7 +211,7 @@ describe('CountrySelectionList', () => {
         expect(mockedSelectionList.mock.lastCall?.[0].data).toHaveLength(countries.length);
         expect(mockedSelectionList.mock.lastCall?.[0].confirmButtonOptions?.isDisabled).toBe(true);
 
-        // When the user searches while offline
+        // When the user searches while offline, since finding a country needs no server
         act(() => {
             mockedSelectionList.mock.lastCall?.[0].textInputOptions?.onChangeText?.('Albania');
         });
@@ -219,7 +219,7 @@ describe('CountrySelectionList', () => {
         // Then the search filters the list locally
         expect(mockedSelectionList.mock.lastCall?.[0].data.map((item) => item.keyForList)).toContain('AL');
 
-        // When the connection returns
+        // When the connection returns, because the offline block must only be temporary
         jest.mocked(useNetwork).mockReturnValue({isOffline: false});
         rerender(<CountrySelectionList {...props} />);
 

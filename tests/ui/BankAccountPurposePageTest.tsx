@@ -22,7 +22,7 @@ describe('BankAccountPurposePage', () => {
         render(<BankAccountPurposePage />);
         expect(jest.mocked(ScreenWrapper).mock.lastCall?.[0].shouldShowOfflineIndicator).toBe(false);
 
-        // When the user moves on to the country step
+        // When the user moves on to the country step, which no longer has a full page offline view
         act(() => {
             jest.mocked(BankAccountPurpose).mock.lastCall?.[0].showCountrySelectionStep();
         });
