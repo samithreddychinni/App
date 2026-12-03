@@ -1,4 +1,4 @@
-import {canEditFieldOfMoneyRequest, canEditMultipleTransactions} from '@libs/ReportUtils';
+import {canEditMultipleTransactions} from '@libs/ReportUtils';
 
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
@@ -486,45 +486,5 @@ describe('canEditMultipleTransactions', () => {
 
         // When the snapshot-only actions show the report was forwarded after the last submit, bulk editing must be blocked
         expect(canEditMultipleTransactions([transaction1, transaction2], reportActions, reports, policies, undefined, false, snapshotWithForward)).toBe(false);
-    });
-});
-
-describe('canEditFieldOfMoneyRequest for unreported managed card expenses', () => {
-    beforeAll(async () => {
-        Onyx.init({keys: ONYXKEYS});
-        await Onyx.set(ONYXKEYS.SESSION, {accountID: currentUserAccountID, email: currentUserEmail});
-        await waitForBatchedUpdates();
-    });
-
-    const buildTrackAction = (transaction: Transaction, actorAccountID: number) => ({
-        ...createRandomReportAction(10),
-        actionName: CONST.REPORT.ACTIONS.TYPE.IOU,
-        actorAccountID,
-        reportID: 'selfDM',
-        originalMessage: {IOUTransactionID: transaction.transactionID, type: CONST.IOU.REPORT_ACTION_TYPE.TRACK, amount: transaction.amount, currency: transaction.currency},
-    });
-
-    it.each([CONST.EDIT_REQUEST_FIELD.DESCRIPTION, CONST.EDIT_REQUEST_FIELD.CATEGORY, CONST.EDIT_REQUEST_FIELD.TAG])('does not let an admin edit the %s of a member\'s unreported card expense', (field) => {
-        // Given a member's unreported managed card expense that an admin opens from their card feed
-        const transaction: Transaction = {...createRandomTransaction(10), transactionID: 't10', reportID: CONST.REPORT.UNREPORTED_REPORT_ID, managedCard: true};
-        const memberAction = buildTrackAction(transaction, 777);
-
-        // When checking whether the admin can edit the field
-        const result = canEditFieldOfMoneyRequest({rules: undefined, reportAction: memberAction, fieldToEdit: field, transaction, reportNameValuePairs: undefined});
-
-        // Then it is not editable, because the backend only lets the card holder edit it (error 666)
-        expect(result).toBe(false);
-    });
-
-    it('still lets the card holder edit the description of their own unreported card expense', () => {
-        // Given the current user's own unreported managed card expense
-        const transaction: Transaction = {...createRandomTransaction(11), transactionID: 't11', reportID: CONST.REPORT.UNREPORTED_REPORT_ID, managedCard: true};
-        const ownAction = buildTrackAction(transaction, currentUserAccountID);
-
-        // When checking whether they can edit the description
-        const result = canEditFieldOfMoneyRequest({rules: undefined, reportAction: ownAction, fieldToEdit: CONST.EDIT_REQUEST_FIELD.DESCRIPTION, transaction, reportNameValuePairs: undefined});
-
-        // Then it stays editable
-        expect(result).toBe(true);
     });
 });

@@ -6724,11 +6724,6 @@ function resolveCanEditFieldOfMoneyRequest({
 
     // If we're editing fields such as category, tag, description, billable, etc. the check above should be enough for handling the permission
     if (!restrictedFields.includes(fieldToEdit)) {
-        // Admins see members' unreported managed card expenses and may move them to a report, but only the owner can edit them
-        const isUnreportedExpense = !transaction?.reportID || transaction.reportID === CONST.REPORT.UNREPORTED_REPORT_ID;
-        if (isUnreportedExpense && moneyRequestAction?.actorAccountID !== deprecatedCurrentUserAccountID) {
-            return false;
-        }
         return canEditRequest;
     }
 
