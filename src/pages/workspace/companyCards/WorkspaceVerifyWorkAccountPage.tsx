@@ -1,11 +1,9 @@
 import ValidateCodeActionContent from '@components/ValidateCodeActionModal/ValidateCodeActionContent';
 
-import useCardFeedsForActivePolicies from '@hooks/useCardFeedsForActivePolicies';
 import useLocalize from '@hooks/useLocalize';
 import useOnyx from '@hooks/useOnyx';
 import usePrimaryContactMethod from '@hooks/usePrimaryContactMethod';
 
-import {getFeedInfo} from '@libs/CardFeedUtils';
 import {getCardFeedWithDomainID} from '@libs/CardUtils';
 import {getMicroSecondOnyxErrorWithTranslationKey} from '@libs/ErrorUtils';
 import {expensifyLoginsSelector} from '@libs/UserUtils';
@@ -25,10 +23,10 @@ import CONST from '@src/CONST';
 import type {TranslationPaths} from '@src/languages/types';
 import ONYXKEYS from '@src/ONYXKEYS';
 import type SCREENS from '@src/SCREENS';
-import type {CompanyCardFeedWithDomainID, CompanyCardFeedWithNumber} from '@src/types/onyx/CardFeeds';
+import type {CompanyCardFeedWithNumber} from '@src/types/onyx/CardFeeds';
 import type {Errors} from '@src/types/onyx/OnyxCommon';
 
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 
 type WorkspaceVerifyWorkAccountPageProps = PlatformStackScreenProps<SettingsNavigatorParamList, typeof SCREENS.WORKSPACE.COMPANY_CARD_VERIFY_WORK_EMAIL>;
 
@@ -39,11 +37,19 @@ function WorkspaceVerifyWorkAccountPageContent({route}: WorkspaceVerifyWorkAccou
     const {translate} = useLocalize();
     const [loginList] = useOnyx(ONYXKEYS.LOGINS, {selector: expensifyLoginsSelector});
     const workEmail = usePrimaryContactMethod();
+    const workEmailLoginKey = workEmail ? Object.keys(loginList ?? {}).find((login) => login.toLowerCase() === workEmail.toLowerCase()) : undefined;
 
     const [getAccessiblePoliciesAction] = useOnyx(ONYXKEYS.VALIDATE_USER_AND_GET_ACCESSIBLE_POLICIES);
-    const {cardFeedsByPolicy} = useCardFeedsForActivePolicies();
-    const isWorkEmailValidated = workEmail ? !!loginList?.[workEmail]?.validatedDate : false;
-    const feedInfo = getFeedInfo(feed, cardFeedsByPolicy);
+    const isWorkEmailValidated = workEmailLoginKey ? !!loginList?.[workEmailLoginKey]?.validatedDate : false;
+    // The route value is `${fundID}_${feed}`. Split at the first '_' only, because names like plaid.ins_123 contain one.
+    const separatorIndex = feed.indexOf('_');
+    const fundID = Number(feed.slice(0, separatorIndex));
+    const feedName = feed.slice(separatorIndex + 1) as CompanyCardFeedWithNumber;
+    // Read the domain key directly because unlinked and 0-card CSV feeds are omitted from active-policy feed maps.
+    const [feedSettings] = useOnyx(`${ONYXKEYS.COLLECTION.SHARED_NVP_PRIVATE_DOMAIN_MEMBER}${fundID || CONST.DEFAULT_NUMBER_ID}`, {
+        selector: (cardFeeds) => cardFeeds?.settings?.companyCards?.[feedName],
+    });
+    const hasRequestedLink = useRef(false);
     const [feedWithError, setFeedWithError] = useState<{error?: Errors} | undefined>(undefined);
     const [loading, setLoading] = useState(false);
 
@@ -63,27 +69,27 @@ function WorkspaceVerifyWorkAccountPageContent({route}: WorkspaceVerifyWorkAccou
     };
 
     useEffect(() => {
-        if (!feedInfo) {
+        // Wait for the feed to load from Onyx, so an unknown feed or a missing country is never sent. The ref stops later feed updates from linking again.
+        if (!feedSettings || !isWorkEmailValidated || hasRequestedLink.current) {
             return;
         }
-        if (isWorkEmailValidated) {
-            setLoading(true);
-            const feedValue = getCardFeedWithDomainID(feedInfo.feed, feedInfo.fundID) as CompanyCardFeedWithDomainID;
-            linkCardFeedToPolicy(Number(feedInfo.fundID), policyID, CONST.COMPANY_CARD.LINK_FEED_TYPE.COMPANY_CARD, feedInfo?.country, feedInfo.feed as CompanyCardFeedWithNumber)
-                .then(() => {
-                    updateSelectedFeed(feedValue, policyID);
-                    Navigation.closeRHPFlow();
-                })
-                .catch((error: TranslationPaths) => {
-                    setFeedWithError({
-                        error: getMicroSecondOnyxErrorWithTranslationKey(error),
-                    });
-                })
-                .finally(() => {
-                    setLoading(false);
+        hasRequestedLink.current = true;
+        setLoading(true);
+        const feedValue = getCardFeedWithDomainID(feedName, fundID);
+        linkCardFeedToPolicy(fundID, policyID, CONST.COMPANY_CARD.LINK_FEED_TYPE.COMPANY_CARD, feedSettings.country, feedName)
+            .then(() => {
+                updateSelectedFeed(feedValue, policyID);
+                Navigation.closeRHPFlow();
+            })
+            .catch((error: TranslationPaths) => {
+                setFeedWithError({
+                    error: getMicroSecondOnyxErrorWithTranslationKey(error),
                 });
-        }
-    }, [feed, feedInfo, isWorkEmailValidated, policyID]);
+            })
+            .finally(() => {
+                setLoading(false);
+            });
+    }, [feedName, feedSettings, fundID, isWorkEmailValidated, policyID]);
 
     return (
         <ValidateCodeActionContent
