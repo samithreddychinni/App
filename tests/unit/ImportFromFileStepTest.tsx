@@ -6,11 +6,13 @@ import OnyxListItemProvider from '@components/OnyxListItemProvider';
 
 import * as Link from '@libs/actions/Link';
 import localFileDownload from '@libs/localFileDownload';
+import Navigation from '@libs/Navigation/Navigation';
 
 import ImportFromFileStep from '@pages/workspace/companyCards/addNew/ImportFromFileStep';
 
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
+import ROUTES from '@src/ROUTES';
 
 import React from 'react';
 import Onyx from 'react-native-onyx';
@@ -103,5 +105,123 @@ describe('ImportFromFileStep inline help links', () => {
 
         fireEvent.press(helpGuideLink);
         expect(openLinkSpy).toHaveBeenCalledWith(CONST.COMPANY_CARDS_CREATE_FILE_FEED_HELP_URL, expect.any(String), false, undefined);
+    });
+});
+
+describe('ImportFromFileStep layout name prefill', () => {
+    const WORKSPACE_ACCOUNT_ID = 11111;
+    const DOMAIN_ACCOUNT_ID = 22222;
+    const OTHER_DOMAIN_ACCOUNT_ID = 33333;
+
+    beforeAll(() => {
+        Onyx.init({keys: ONYXKEYS});
+    });
+
+    beforeEach(async () => {
+        await act(async () => {
+            await Onyx.clear();
+            await waitForBatchedUpdatesWithAct();
+        });
+    });
+
+    afterEach(() => {
+        jest.clearAllMocks();
+    });
+
+    it('prefills Company Card Upload 1 when no existing uploads exist and allows proceeding with Next', async () => {
+        renderImportFromFileStep();
+        await waitForBatchedUpdatesWithAct();
+
+        expect(screen.getByText('Company Card Upload 1')).toBeOnTheScreen();
+
+        fireEvent.press(screen.getByText('Next'));
+        expect(Navigation.navigate).toHaveBeenCalledWith(ROUTES.WORKSPACE_COMPANY_CARDS_IMPORT_SPREADSHEET.getRoute(POLICY_ID));
+    });
+
+    it('picks the next available number across workspace and linked domain feeds while ignoring unrelated domains', async () => {
+        await act(async () => {
+            await Onyx.set(`${ONYXKEYS.COLLECTION.POLICY}${POLICY_ID}`, {
+                id: POLICY_ID,
+                name: 'Test Workspace',
+                policyAccountID: WORKSPACE_ACCOUNT_ID,
+            });
+            await Onyx.set(`${ONYXKEYS.COLLECTION.SHARED_NVP_PRIVATE_DOMAIN_MEMBER}${WORKSPACE_ACCOUNT_ID}`, {
+                settings: {
+                    companyCardNicknames: {
+                        ccupload1: 'Company Card Upload 1',
+                    },
+                    companyCards: {
+                        ccupload1: {
+                            uploadLayoutSettings: {layoutName: 'Company Card Upload 1'},
+                        },
+                    },
+                },
+            });
+            await Onyx.set(`${ONYXKEYS.COLLECTION.SHARED_NVP_PRIVATE_DOMAIN_MEMBER}${DOMAIN_ACCOUNT_ID}`, {
+                settings: {
+                    companyCardNicknames: {
+                        ccupload1: 'Company Card Upload 3',
+                    },
+                    companyCards: {
+                        ccupload1: {
+                            linkedPolicyIDs: [POLICY_ID],
+                            uploadLayoutSettings: {layoutName: 'Company Card Upload 3'},
+                        },
+                    },
+                },
+            });
+            await Onyx.set(`${ONYXKEYS.COLLECTION.SHARED_NVP_PRIVATE_DOMAIN_MEMBER}${OTHER_DOMAIN_ACCOUNT_ID}`, {
+                settings: {
+                    companyCardNicknames: {
+                        ccupload1: 'Company Card Upload 2',
+                    },
+                    companyCards: {
+                        ccupload1: {
+                            linkedPolicyIDs: ['other-policy'],
+                            uploadLayoutSettings: {layoutName: 'Company Card Upload 2'},
+                        },
+                    },
+                },
+            });
+            await waitForBatchedUpdatesWithAct();
+        });
+
+        renderImportFromFileStep();
+        await waitForBatchedUpdatesWithAct();
+
+        expect(screen.getByText('Company Card Upload 2')).toBeOnTheScreen();
+    });
+
+    it('preserves a custom layout name and keeps required validation when cleared to an empty string', async () => {
+        await act(async () => {
+            await Onyx.set(ONYXKEYS.ADD_NEW_COMPANY_CARD, {
+                currentStep: CONST.COMPANY_CARDS.STEP.IMPORT_FROM_FILE,
+                data: {companyCardLayoutName: 'Custom Feed Name'},
+            });
+            await waitForBatchedUpdatesWithAct();
+        });
+
+        const {rerender} = renderImportFromFileStep();
+        await waitForBatchedUpdatesWithAct();
+        expect(screen.getByText('Custom Feed Name')).toBeOnTheScreen();
+
+        await act(async () => {
+            await Onyx.merge(ONYXKEYS.ADD_NEW_COMPANY_CARD, {
+                data: {companyCardLayoutName: ''},
+            });
+            await waitForBatchedUpdatesWithAct();
+        });
+        rerender(
+            <ComposeProviders components={[OnyxListItemProvider, LocaleContextProvider]}>
+                <ImportFromFileStep />
+            </ComposeProviders>,
+        );
+        await waitForBatchedUpdatesWithAct();
+
+        expect(screen.queryByText('Company Card Upload 1')).not.toBeOnTheScreen();
+
+        fireEvent.press(screen.getByText('Next'));
+        expect(Navigation.navigate).not.toHaveBeenCalled();
+        expect(screen.getByText('The Company card layout name is required')).toBeOnTheScreen();
     });
 });

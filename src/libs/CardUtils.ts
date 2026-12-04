@@ -47,6 +47,7 @@ import type {Errors} from '@src/types/onyx/OnyxCommon';
 import type {SelectedTimezone} from '@src/types/onyx/PersonalDetails';
 import type {Connections} from '@src/types/onyx/Policy';
 import type {ACHDataReimbursementAccount} from '@src/types/onyx/ReimbursementAccount';
+import type {SavedCSVColumnLayoutList} from '@src/types/onyx/SavedCSVColumnLayout';
 import {isEmptyObject} from '@src/types/utils/EmptyObject';
 import type IconAsset from '@src/types/utils/IconAsset';
 
@@ -1748,6 +1749,86 @@ function getCSVFeedType(companyCards: CompanyFeeds | undefined): CompanyCardFeed
     return `${csvPrefix}${firstAvailableNumber}`;
 }
 
+/**
+ * Returns the lowest available `"<prefix> N"` name (1-based) not already present in `existingNames`.
+ * Comparison is case-insensitive and trimmed so renamed or re-cased entries do not collide.
+ */
+function getNextAvailableCSVUploadName(existingNames: Iterable<string>, prefix: string): string {
+    const normalizedNames = new Set<string>();
+    for (const name of existingNames) {
+        const normalized = name.trim().toLowerCase();
+        if (normalized) {
+            normalizedNames.add(normalized);
+        }
+    }
+
+    const normalizedPrefix = prefix.trim().toLowerCase();
+    let nextNumber = 1;
+    while (normalizedNames.has(`${normalizedPrefix} ${nextNumber}`)) {
+        nextNumber++;
+    }
+
+    return `${prefix} ${nextNumber}`;
+}
+
+/**
+ * Collects active company card feed names across both the workspace's combined feeds
+ * (which include linked domain feeds) and the target workspace/domain account's own feeds.
+ */
+function getExistingCompanyCardFeedNames(cardFeeds: OnyxEntry<CombinedCardFeeds>, workspaceCardFeeds: OnyxEntry<CardFeeds>): string[] {
+    const names: string[] = [];
+
+    for (const feedData of Object.values(cardFeeds ?? {})) {
+        if (!feedData || feedData.pendingAction === CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE || feedData.feed === CONST.EXPENSIFY_CARD.BANK) {
+            continue;
+        }
+        if (feedData.customFeedName) {
+            names.push(feedData.customFeedName);
+        }
+    }
+
+    const companyCards = workspaceCardFeeds?.settings?.companyCards ?? {};
+    const nicknames = workspaceCardFeeds?.settings?.companyCardNicknames;
+    for (const [feedKey, feedData] of Object.entries(companyCards)) {
+        if (!feedData || feedData.pendingAction === CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE || feedKey === CONST.EXPENSIFY_CARD.BANK) {
+            continue;
+        }
+        const effectiveName = nicknames?.[feedKey as CompanyCardFeedWithNumber] || feedData.uploadLayoutSettings?.layoutName;
+        if (effectiveName) {
+            names.push(effectiveName);
+        }
+    }
+
+    return names;
+}
+
+/**
+ * Collects display names of active personal cards in the user's Wallet, excluding company cards,
+ * the placeholder cash card, and cards pending deletion.
+ */
+function getExistingPersonalCardNames(cardList: OnyxEntry<CardList>, customCardNames: OnyxEntry<Record<string, string>>, savedColumnLayouts: OnyxEntry<SavedCSVColumnLayoutList>): string[] {
+    const names: string[] = [];
+
+    for (const [cardID, card] of Object.entries(cardList ?? {})) {
+        if (
+            !card ||
+            !isPersonalCard(card) ||
+            card.cardName === CONST.COMPANY_CARDS.CARD_NAME.CASH ||
+            card.pendingAction === CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE ||
+            (card.state !== undefined && !CONST.EXPENSIFY_CARD.ACTIVE_STATES.includes(card.state))
+        ) {
+            continue;
+        }
+
+        const effectiveName = customCardNames?.[cardID] ?? card.nameValuePairs?.cardTitle ?? card.cardName ?? savedColumnLayouts?.[cardID]?.name;
+        if (effectiveName) {
+            names.push(effectiveName);
+        }
+    }
+
+    return names;
+}
+
 function getFeedType(feedKey: CompanyCardFeed, cardFeeds: OnyxEntry<CombinedCardFeeds>): CompanyCardFeedWithNumber {
     if (CUSTOM_FEEDS.some((feed) => feed === feedKey)) {
         const filteredFeeds = Object.keys(cardFeeds ?? {})
@@ -2788,6 +2869,9 @@ export {
     getAllCardsForWorkspace,
     isCardHiddenFromSearch,
     getCSVFeedType,
+    getNextAvailableCSVUploadName,
+    getExistingCompanyCardFeedNames,
+    getExistingPersonalCardNames,
     getFeedType,
     isCardConnectionBroken,
     hasCardConnectionIssue,

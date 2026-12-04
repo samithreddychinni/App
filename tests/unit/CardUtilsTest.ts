@@ -46,6 +46,8 @@ import {
     getDefaultCommercialFeedDisplayName,
     getDefaultExpensifyCardLimitType,
     getDisplayedExpensifyCardLimitType,
+    getExistingCompanyCardFeedNames,
+    getExistingPersonalCardNames,
     getExpensifyCardLimitChangeWarningKey,
     getExpensifyCardLimitError,
     getExpensifyCardLimitTypeChangeWarningKey,
@@ -61,6 +63,7 @@ import {
     getFeedType,
     getFilteredCardList,
     getMonthFromExpirationDateString,
+    getNextAvailableCSVUploadName,
     getOriginalCompanyFeeds,
     getPlaidCountryForFeed,
     getPlaidInstitutionIconUrl,
@@ -6003,5 +6006,128 @@ describe('canResolveTransactionCard', () => {
 
         // Then it cannot, since a move the backend refuses costs the whole batch
         expect(canResolve).toBe(false);
+    });
+});
+
+describe('getNextAvailableCSVUploadName, getExistingCompanyCardFeedNames, and getExistingPersonalCardNames', () => {
+    it('returns the lowest available 1-based upload name, ignoring case and extra whitespace', () => {
+        expect(getNextAvailableCSVUploadName([], CONST.COMPANY_CARDS.DEFAULT_CSV_UPLOAD_NAME_PREFIX)).toBe('Company Card Upload 1');
+        expect(getNextAvailableCSVUploadName(['Amex Corporate', 'Company Card Upload 0', 'Company Card Upload -1'], CONST.COMPANY_CARDS.DEFAULT_CSV_UPLOAD_NAME_PREFIX)).toBe(
+            'Company Card Upload 1',
+        );
+        expect(getNextAvailableCSVUploadName(['  company card upload 1  ', 'Company Card Upload 2'], CONST.COMPANY_CARDS.DEFAULT_CSV_UPLOAD_NAME_PREFIX)).toBe('Company Card Upload 3');
+        expect(getNextAvailableCSVUploadName(['Personal Card Upload 1', 'Personal Card Upload 3'], CONST.PERSONAL_CARDS.DEFAULT_CSV_UPLOAD_NAME_PREFIX)).toBe('Personal Card Upload 2');
+    });
+
+    it('collects active company card feed names across linked combined feeds and workspace/domain feeds', () => {
+        const combinedFeeds = {
+            '200_ccupload1': {
+                feed: 'ccupload1',
+                domainID: 200,
+                customFeedName: 'Company Card Upload 1',
+            },
+            '200_ccupload2': {
+                feed: 'ccupload2',
+                domainID: 200,
+                customFeedName: 'Company Card Upload 3',
+                pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE,
+            },
+            '100_Expensify Card': {
+                feed: CONST.EXPENSIFY_CARD.BANK,
+                domainID: 100,
+                customFeedName: 'Company Card Upload 2',
+            },
+        } as unknown as CombinedCardFeeds;
+
+        const workspaceCardFeeds = {
+            settings: {
+                companyCardNicknames: {
+                    ccupload1: 'Renamed Feed',
+                    ccupload2: 'Company Card Upload 2',
+                },
+                companyCards: {
+                    ccupload1: {
+                        uploadLayoutSettings: {layoutName: 'Company Card Upload 4'},
+                    },
+                    ccupload2: {
+                        uploadLayoutSettings: {layoutName: 'Company Card Upload 2'},
+                    },
+                    ccupload3: {
+                        pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE,
+                        uploadLayoutSettings: {layoutName: 'Company Card Upload 5'},
+                    },
+                },
+            },
+        } as unknown as CardFeeds;
+
+        const names = getExistingCompanyCardFeedNames(combinedFeeds, workspaceCardFeeds);
+        expect(names).toContain('Company Card Upload 1');
+        expect(names).toContain('Renamed Feed');
+        expect(names).toContain('Company Card Upload 2');
+        expect(names).not.toContain('Company Card Upload 3');
+        expect(names).not.toContain('Company Card Upload 4');
+        expect(names).not.toContain('Company Card Upload 5');
+    });
+
+    it('collects active personal card names and excludes company cards, cash, inactive, deleted, and orphaned layouts', () => {
+        const cardList: CardList = {
+            '1': {
+                ...createRandomCard(1),
+                cardID: 1,
+                fundID: '0',
+                bank: CONST.PERSONAL_CARDS.BANK_NAME.CSV,
+                state: CONST.EXPENSIFY_CARD.STATE.OPEN,
+                nameValuePairs: {cardTitle: 'Personal Card Upload 1'},
+            },
+            '2': {
+                ...createRandomCard(2),
+                cardID: 2,
+                fundID: '0',
+                bank: CONST.PERSONAL_CARDS.BANK_NAME.CSV,
+                state: CONST.EXPENSIFY_CARD.STATE.OPEN,
+                nameValuePairs: {cardTitle: 'Personal Card Upload 2'},
+            },
+            '3': {
+                ...createRandomCard(3),
+                cardID: 3,
+                fundID: '999',
+                bank: 'vcf1',
+                state: CONST.EXPENSIFY_CARD.STATE.OPEN,
+                nameValuePairs: {cardTitle: 'Personal Card Upload 3'},
+            },
+            '4': {
+                ...createRandomCard(4),
+                cardID: 4,
+                fundID: '0',
+                bank: '',
+                cardName: CONST.COMPANY_CARDS.CARD_NAME.CASH,
+                state: CONST.EXPENSIFY_CARD.STATE.OPEN,
+            },
+            '5': {
+                ...createRandomCard(5),
+                cardID: 5,
+                fundID: '0',
+                bank: CONST.PERSONAL_CARDS.BANK_NAME.CSV,
+                state: CONST.EXPENSIFY_CARD.STATE.OPEN,
+                pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE,
+                nameValuePairs: {cardTitle: 'Personal Card Upload 4'},
+            },
+            '6': {
+                ...createRandomCard(6),
+                cardID: 6,
+                fundID: '0',
+                bank: CONST.PERSONAL_CARDS.BANK_NAME.CSV,
+                state: CONST.EXPENSIFY_CARD.STATE.CLOSED,
+                nameValuePairs: {cardTitle: 'Personal Card Upload 5'},
+            },
+        };
+        const customCardNames = {'2': 'Renamed Personal Card'};
+        const savedColumnLayouts = {
+            '2': {name: 'Personal Card Upload 2'},
+            '99': {name: 'Personal Card Upload 6'},
+        } as unknown as Parameters<typeof getExistingPersonalCardNames>[2];
+
+        const names = getExistingPersonalCardNames(cardList, customCardNames, savedColumnLayouts);
+        expect(names).toEqual(['Personal Card Upload 1', 'Renamed Personal Card']);
     });
 });

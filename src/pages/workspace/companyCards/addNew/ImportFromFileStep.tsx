@@ -8,12 +8,15 @@ import ScreenWrapper from '@components/ScreenWrapper';
 import ScrollView from '@components/ScrollView';
 import Text from '@components/Text';
 
+import useCardFeeds from '@hooks/useCardFeeds';
 import useEnvironment from '@hooks/useEnvironment';
 import {useMemoizedLazyExpensifyIcons} from '@hooks/useLazyAsset';
 import useLocalize from '@hooks/useLocalize';
 import useOnyx from '@hooks/useOnyx';
+import usePolicy from '@hooks/usePolicy';
 import useThemeStyles from '@hooks/useThemeStyles';
 
+import {getExistingCompanyCardFeedNames, getNextAvailableCSVUploadName} from '@libs/CardUtils';
 import localFileDownload from '@libs/localFileDownload';
 
 import Navigation from '@navigation/Navigation';
@@ -28,10 +31,11 @@ import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
 import ROUTES from '@src/ROUTES';
 import type SCREENS from '@src/SCREENS';
+import isLoadingOnyxValue from '@src/types/utils/isLoadingOnyxValue';
 
 import {useRoute} from '@react-navigation/native';
 import {authTokenTypeSelector} from '@selectors/Session';
-import React, {useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {View} from 'react-native';
 
 import WrappingText from './WrappingText';
@@ -58,10 +62,39 @@ function ImportFromFileStep() {
     const [session] = useOnyx(ONYXKEYS.SESSION, {selector: authTokenTypeSelector});
     const icons = useMemoizedLazyExpensifyIcons(['Download']);
     const route = useRoute<PlatformStackRouteProp<WorkspaceSplitNavigatorParamList, typeof SCREENS.WORKSPACE.DYNAMIC_WORKSPACE_COMPANY_CARDS_ADD_NEW>>();
-    const [addNewCard] = useOnyx(ONYXKEYS.ADD_NEW_COMPANY_CARD);
+    const [addNewCard, addNewCardMetadata] = useOnyx(ONYXKEYS.ADD_NEW_COMPANY_CARD);
     const companyCardLayoutName = addNewCard?.data?.companyCardLayoutName ?? '';
     const [hasError, setHasError] = useState(false);
     const {policyID} = route.params;
+    const policy = usePolicy(policyID);
+    const workspaceAccountID = policy?.policyAccountID ?? CONST.DEFAULT_NUMBER_ID;
+    const feedDomainAccountID = addNewCard?.data?.domainAccountID ?? workspaceAccountID;
+    const [allCardFeeds, allFeedsResult] = useCardFeeds(policyID);
+    const [workspaceCardFeeds, workspaceCardFeedsMetadata] = useOnyx(`${ONYXKEYS.COLLECTION.SHARED_NVP_PRIVATE_DOMAIN_MEMBER}${feedDomainAccountID}`);
+    const hasPrefilledRef = useRef(false);
+    const isLoadingData = isLoadingOnyxValue(addNewCardMetadata, allFeedsResult, workspaceCardFeedsMetadata);
+
+    useEffect(() => {
+        return () => {
+            hasPrefilledRef.current = false;
+        };
+    }, []);
+
+    useEffect(() => {
+        if (hasPrefilledRef.current || isLoadingData) {
+            return;
+        }
+        if (addNewCard?.data?.companyCardLayoutName !== undefined) {
+            hasPrefilledRef.current = true;
+            return;
+        }
+        hasPrefilledRef.current = true;
+        const existingNames = getExistingCompanyCardFeedNames(allCardFeeds, workspaceCardFeeds);
+        const defaultName = getNextAvailableCSVUploadName(existingNames, CONST.COMPANY_CARDS.DEFAULT_CSV_UPLOAD_NAME_PREFIX);
+        setAddNewCompanyCardStepAndData({
+            data: {companyCardLayoutName: defaultName},
+        });
+    }, [addNewCard?.data?.companyCardLayoutName, allCardFeeds, isLoadingData, workspaceCardFeeds]);
 
     const handleBackButtonPress = () => {
         setAddNewCompanyCardStepAndData({step: CONST.COMPANY_CARDS.STEP.SELECT_FEED_TYPE});

@@ -10,7 +10,8 @@ import useLocalize from '@hooks/useLocalize';
 import useOnyx from '@hooks/useOnyx';
 import useThemeStyles from '@hooks/useThemeStyles';
 
-import {setImportTransactionSettings} from '@libs/actions/ImportSpreadsheet';
+import {closeImportPage, setImportTransactionCardName, setImportTransactionSettings} from '@libs/actions/ImportSpreadsheet';
+import {getExistingPersonalCardNames, getNextAvailableCSVUploadName} from '@libs/CardUtils';
 import Navigation from '@libs/Navigation/Navigation';
 
 import ToggleSettingOptionRow from '@pages/workspace/workflows/ToggleSettingsOptionRow';
@@ -20,22 +21,49 @@ import {callIfAuthenticated} from '@userActions/Session';
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
 import ROUTES from '@src/ROUTES';
+import isLoadingOnyxValue from '@src/types/utils/isLoadingOnyxValue';
 
 import {authTokenTypeSelector} from '@selectors/Session';
-import React, {useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {View} from 'react-native';
 
 function ImportTransactionsPage() {
     const [session] = useOnyx(ONYXKEYS.SESSION, {selector: authTokenTypeSelector});
     const styles = useThemeStyles();
     const {translate} = useLocalize();
-    const [importedSpreadsheet] = useOnyx(ONYXKEYS.IMPORTED_SPREADSHEET);
+    const [importedSpreadsheet, importedSpreadsheetMetadata] = useOnyx(ONYXKEYS.IMPORTED_SPREADSHEET);
+    const [cardList, cardListMetadata] = useOnyx(ONYXKEYS.CARD_LIST);
+    const [customCardNames, customCardNamesMetadata] = useOnyx(ONYXKEYS.NVP_EXPENSIFY_COMPANY_CARDS_CUSTOM_NAMES);
+    const [savedColumnLayouts, savedColumnLayoutsMetadata] = useOnyx(ONYXKEYS.NVP_SAVED_CSV_COLUMN_LAYOUT_LIST);
+    const hasPrefilledRef = useRef(false);
+    const isLoadingData = isLoadingOnyxValue(importedSpreadsheetMetadata, cardListMetadata, customCardNamesMetadata, savedColumnLayoutsMetadata);
 
     const cardDisplayName = importedSpreadsheet?.importTransactionSettings?.cardDisplayName ?? '';
     const currency = importedSpreadsheet?.importTransactionSettings?.currency ?? 'USD';
     const [isReimbursable, setIsReimbursable] = useState(importedSpreadsheet?.importTransactionSettings?.isReimbursable ?? true);
     const [flipAmountSign, setFlipAmountSign] = useState(importedSpreadsheet?.importTransactionSettings?.flipAmountSign ?? false);
     const [shouldShowError, setShouldShowError] = useState(false);
+
+    useEffect(() => {
+        return () => {
+            hasPrefilledRef.current = false;
+            closeImportPage();
+        };
+    }, []);
+
+    useEffect(() => {
+        if (hasPrefilledRef.current || isLoadingData) {
+            return;
+        }
+        if (importedSpreadsheet?.importTransactionSettings?.cardDisplayName !== undefined) {
+            hasPrefilledRef.current = true;
+            return;
+        }
+        hasPrefilledRef.current = true;
+        const existingNames = getExistingPersonalCardNames(cardList, customCardNames, savedColumnLayouts);
+        const defaultName = getNextAvailableCSVUploadName(existingNames, CONST.PERSONAL_CARDS.DEFAULT_CSV_UPLOAD_NAME_PREFIX);
+        setImportTransactionCardName(defaultName);
+    }, [cardList, customCardNames, importedSpreadsheet?.importTransactionSettings?.cardDisplayName, isLoadingData, savedColumnLayouts]);
 
     const navigateToCardNameSelection = () => {
         Navigation.navigate(ROUTES.SETTINGS_WALLET_IMPORT_TRANSACTIONS_CARD_NAME);
@@ -46,17 +74,18 @@ function ImportTransactionsPage() {
     };
 
     const handleNext = () => {
-        if (!cardDisplayName) {
+        const trimmedCardDisplayName = cardDisplayName.trim();
+        if (!trimmedCardDisplayName) {
             setShouldShowError(true);
             return;
         }
         // Store import settings in Onyx so they're available when importing
-        setImportTransactionSettings(cardDisplayName, currency, isReimbursable, flipAmountSign);
+        setImportTransactionSettings(trimmedCardDisplayName, currency, isReimbursable, flipAmountSign);
         // No cardID = creating a new card
         Navigation.navigate(ROUTES.SETTINGS_WALLET_IMPORT_TRANSACTIONS_SPREADSHEET.getRoute());
     };
 
-    const shouldShowCardDisplayNameError = shouldShowError && !cardDisplayName;
+    const shouldShowCardDisplayNameError = shouldShowError && !cardDisplayName.trim();
 
     return (
         <ScreenWrapper testID="ImportTransactionsPage">
@@ -73,7 +102,7 @@ function ImportTransactionsPage() {
                             value={cardDisplayName || undefined}
                         >
                             {shouldShowCardDisplayNameError && <MenuItem.BrickRoadIndicator status={CONST.BRICK_ROAD_INDICATOR_STATUS.ERROR} />}
-                            {!cardDisplayName && !shouldShowCardDisplayNameError && <MenuItem.RightLabel>{translate('common.required')}</MenuItem.RightLabel>}
+                            {!cardDisplayName.trim() && !shouldShowCardDisplayNameError && <MenuItem.RightLabel>{translate('common.required')}</MenuItem.RightLabel>}
                             <MenuItem.Chevron />
                         </MenuItemField.Row>
                         {shouldShowCardDisplayNameError && (

@@ -6605,8 +6605,10 @@ const CONST = {
             AMEX_FILE_DOWNLOAD: 'americanexpressfd.us',
             CSV: 'upload',
         },
+        DEFAULT_CSV_UPLOAD_NAME_PREFIX: 'Personal Card Upload',
     },
     COMPANY_CARDS: {
+        DEFAULT_CSV_UPLOAD_NAME_PREFIX: 'Company Card Upload',
         CONSENT_EXPIRY_WARNING_DAYS: {
             ONE_MONTH: 30,
             TWO_WEEKS: 14,
