@@ -9,7 +9,7 @@ import SearchPageNarrow from '@pages/Search/SearchPageNarrow';
 import type * as Reanimated from 'react-native-reanimated';
 import type {ScrollEvent} from 'react-native-reanimated';
 
-import React from 'react';
+import React, {Activity} from 'react';
 import {StyleSheet} from 'react-native';
 
 import createMock from '../utils/createMock';
@@ -71,18 +71,20 @@ function getQueryJSON(query: string): SearchQueryJSON {
 const expenses = getQueryJSON('type:expense');
 const reports = getQueryJSON('type:expense-report');
 
-function getPage(queryJSON: SearchQueryJSON, contentQueryJSON: SearchQueryJSON) {
+function getPage(queryJSON: SearchQueryJSON, contentQueryJSON: SearchQueryJSON, mode: 'visible' | 'hidden' = 'visible') {
     return (
-        <SearchPageNarrow
-            queryJSON={queryJSON}
-            contentQueryJSON={contentQueryJSON}
-            isMobileSelectionModeEnabled={false}
-            onSortPressedCallback={() => {}}
-            searchOverlayContent={null}
-            onSearchContentReady={() => {}}
-            hasFilterBars={false}
-            isOverlayActive={false}
-        />
+        <Activity mode={mode}>
+            <SearchPageNarrow
+                queryJSON={queryJSON}
+                contentQueryJSON={contentQueryJSON}
+                isMobileSelectionModeEnabled={false}
+                onSortPressedCallback={() => {}}
+                searchOverlayContent={null}
+                onSearchContentReady={() => {}}
+                hasFilterBars={false}
+                isOverlayActive={false}
+            />
+        </Activity>
     );
 }
 
@@ -129,6 +131,20 @@ describe('SearchPageNarrow floating header', () => {
 
         // Then the header is shown, since the Reports list may be too short to ever scroll it back
         expect(getHeaderTop()).toBe(0);
+    });
+
+    it('keeps the header hidden when a covered page is revealed on the same search', async () => {
+        // Given Expenses scrolled far enough to hide the header
+        const rerender = await renderScrolledExpenses();
+        const hiddenTop = getHeaderTop();
+
+        // When the page is covered and revealed, which runs its effects again
+        rerender(getPage(expenses, expenses, 'hidden'));
+        await act(async () => {});
+        await showPage(rerender, expenses);
+
+        // Then the header stays where the list left it
+        expect(getHeaderTop()).toBe(hiddenTop);
     });
 
     it('measures the new list from its own top', async () => {

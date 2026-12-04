@@ -164,10 +164,17 @@ function SearchPageNarrow({
 
     // The page stays mounted when its search changes, so the new list must not inherit how far the previous one hid the header.
     // The content hash is watched too: the previous list stays scrollable, and can hide the header again, until the new results arrive.
+    // The ref keeps an effect re-run for the same search, such as a covered screen being revealed, from moving the header.
+    const headerSearchHashes = `${queryJSON?.hash}/${contentQueryJSON?.hash}`;
+    const headerSearchHashesRef = useRef(headerSearchHashes);
     useEffect(() => {
+        if (headerSearchHashesRef.current === headerSearchHashes) {
+            return;
+        }
+        headerSearchHashesRef.current = headerSearchHashes;
         topBarOffset.set(StyleUtils.searchHeaderDefaultOffset);
         scrollOffset.set(0);
-    }, [queryJSON?.hash, contentQueryJSON?.hash, topBarOffset, scrollOffset, StyleUtils.searchHeaderDefaultOffset]);
+    }, [headerSearchHashes, topBarOffset, scrollOffset, StyleUtils.searchHeaderDefaultOffset]);
 
     // Lets the scroll-away header come back when the list reaches its top (see ScrollAwayHeaderContainer).
     const onListScrollForScrollAwayHeader = (offset: number) => scrollAwayHeaderRef.current?.onListScroll(offset);
