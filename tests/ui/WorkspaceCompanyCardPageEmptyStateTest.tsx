@@ -15,6 +15,7 @@ const POLICY_ID = 'policy123';
 let mockIsUserValidated = false;
 let mockIsActingAsDelegate = false;
 let mockIsDelegateAccessRestricted = false;
+let mockPolicyAccountID = 123;
 let mockOtherFeeds: Array<{value: string}> = [];
 let mockCapturedOnResume: ((payload?: () => void) => void) | undefined;
 const mockVerifyAccountAndResume = jest.fn<void, [payload?: () => void]>();
@@ -34,12 +35,13 @@ jest.mock('@components/DelegateNoAccessModalProvider', () => ({
 }));
 
 jest.mock('@components/FeatureList', () => {
-    const {Pressable} = jest.requireActual<{Pressable: React.ComponentType<{testID: string; accessibilityRole: 'button'; onPress: () => void}>}>('react-native');
-    function FeatureList({onCtaPress}: {onCtaPress: () => void}) {
+    const {Pressable} = jest.requireActual<{Pressable: React.ComponentType<{testID: string; accessibilityRole: 'button'; disabled?: boolean; onPress: () => void}>}>('react-native');
+    function FeatureList({onCtaPress, isButtonDisabled}: {onCtaPress: () => void; isButtonDisabled?: boolean}) {
         return (
             <Pressable
                 testID="addCardsCta"
                 accessibilityRole="button"
+                disabled={isButtonDisabled}
                 onPress={onCtaPress}
             />
         );
@@ -70,7 +72,7 @@ jest.mock('@hooks/useOtherFeedsForFeedSelector', () => ({
 
 jest.mock('@hooks/usePolicy', () => ({
     __esModule: true,
-    default: () => ({id: POLICY_ID, policyAccountID: 123, outputCurrency: 'USD'}),
+    default: () => ({id: POLICY_ID, policyAccountID: mockPolicyAccountID, outputCurrency: 'USD'}),
 }));
 
 jest.mock('@hooks/usePolicyFeatureWriteAccess', () => ({
@@ -114,6 +116,7 @@ describe('WorkspaceCompanyCardPageEmptyState', () => {
         mockIsUserValidated = false;
         mockIsActingAsDelegate = false;
         mockIsDelegateAccessRestricted = false;
+        mockPolicyAccountID = 123;
         mockOtherFeeds = [];
         mockCapturedOnResume = undefined;
     });
@@ -182,5 +185,20 @@ describe('WorkspaceCompanyCardPageEmptyState', () => {
         expect(mockShowDelegateNoAccessModal).not.toHaveBeenCalled();
         expect(mockClearAddNewCardFlow).toHaveBeenCalledTimes(1);
         expect(mockNavigate).toHaveBeenCalledWith(DYNAMIC_ROUTES.WORKSPACE_COMPANY_CARDS_ADD_NEW.path);
+    });
+
+    it('keeps Add cards enabled when policyAccountID is 0 if feeds from other workspaces exist, and disables it otherwise', () => {
+        mockPolicyAccountID = 0;
+        mockIsUserValidated = true;
+        mockOtherFeeds = [{value: 'feed1'}];
+        const {rerender} = renderEmptyState();
+
+        expect(screen.getByTestId('addCardsCta')).toBeEnabled();
+        pressAddCards();
+        expect(mockNavigate).toHaveBeenCalledWith(ROUTES.WORKSPACE_COMPANY_CARDS_SELECT_FEED.getRoute(POLICY_ID));
+
+        mockOtherFeeds = [];
+        rerender(<WorkspaceCompanyCardPageEmptyState policyID={POLICY_ID} />);
+        expect(screen.getByTestId('addCardsCta')).toBeDisabled();
     });
 });

@@ -15,6 +15,7 @@ import {useMemoizedLazyIllustrations} from '@hooks/useLazyAsset';
 import useLocalize from '@hooks/useLocalize';
 import useNetwork from '@hooks/useNetwork';
 import useOnyx from '@hooks/useOnyx';
+import useOtherFeedsForFeedSelector from '@hooks/useOtherFeedsForFeedSelector';
 import {useAllPersonalDetails} from '@hooks/usePersonalDetails';
 import usePolicy from '@hooks/usePolicy';
 import useResponsiveLayout from '@hooks/useResponsiveLayout';
@@ -122,6 +123,7 @@ function WorkspaceCompanyCardsTable({
     const isFeedConnectionBroken = feedName ? cardFeedErrors[feedName]?.shouldPromptBrokenConnection : false;
 
     const policy = usePolicy(policyID);
+    const otherFeeds = useOtherFeedsForFeedSelector(policyID);
     const [connectionSyncProgress] = useOnyx(`${ONYXKEYS.COLLECTION.POLICY_CONNECTION_SYNC_PROGRESS}${policyID}`);
     const [countryByIp] = useOnyx(ONYXKEYS.COUNTRY);
     const [customCardNames] = useOnyx(ONYXKEYS.NVP_EXPENSIFY_COMPANY_CARDS_CUSTOM_NAMES);
@@ -141,9 +143,10 @@ function WorkspaceCompanyCardsTable({
     const hasNoAssignedCard = Object.keys(assignedCards ?? {}).length === 0;
 
     // Keep settled page failures actionable even before the workspace account ID resolves. A workspace whose account ID
-    // resolved to 0 can't show feeds, since Onyx discards collection writes for member ID '0', so it keeps the error even
-    // after a page request succeeds. Hide it during requests so retries can load.
-    const hasNoWorkspaceAccount = domainOrWorkspaceAccountID === CONST.DEFAULT_NUMBER_ID && isPolicyLoaded;
+    // resolved to 0 can't show or create workspace-owned feeds, since Onyx discards collection writes for member ID '0',
+    // so it keeps the error even after a page request succeeds unless there are domain feeds from other workspaces to link.
+    // Hide it during requests so retries can load.
+    const hasNoWorkspaceAccount = domainOrWorkspaceAccountID === CONST.DEFAULT_NUMBER_ID && isPolicyLoaded && otherFeeds.length === 0;
     const shouldShowWorkspaceFeedsLoadError = !isOffline && !isPageRequestLoading && (hasPageLoadError || hasNoWorkspaceAccount);
     const workspaceCardFeedsErrors = shouldShowWorkspaceFeedsLoadError
         ? {

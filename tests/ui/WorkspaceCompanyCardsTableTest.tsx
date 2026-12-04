@@ -1,6 +1,7 @@
 import {act, render, screen} from '@testing-library/react-native';
 
 import ComposeProviders from '@components/ComposeProviders';
+import {CurrentUserPersonalDetailsProvider} from '@components/CurrentUserPersonalDetailsProvider';
 import {LocaleContextProvider} from '@components/LocaleContextProvider';
 import OnyxListItemProvider from '@components/OnyxListItemProvider';
 import WorkspaceCompanyCardsTable from '@components/Tables/WorkspaceCompanyCardsTable';
@@ -35,7 +36,7 @@ jest.mock('@hooks/useLazyAsset', () => ({
 
 jest.mock('@hooks/useCardFeedErrors', () => ({
     __esModule: true,
-    default: () => ({cardFeedErrors: {}}),
+    default: () => ({cardFeedErrors: {}, shouldShowRbrForFeedNameWithDomainID: {}}),
 }));
 
 jest.mock('@hooks/useNetwork', () => ({
@@ -152,7 +153,7 @@ function renderTable(
     {isPolicyLoaded = true, isPageFetchPending = false, domainOrWorkspaceAccountID = DOMAIN_OR_WORKSPACE_ACCOUNT_ID}: RenderTableOverrides = {},
 ) {
     return render(
-        <ComposeProviders components={[OnyxListItemProvider, LocaleContextProvider]}>
+        <ComposeProviders components={[OnyxListItemProvider, CurrentUserPersonalDetailsProvider, LocaleContextProvider]}>
             <WorkspaceCompanyCardsTable
                 policyID={POLICY_ID}
                 isPolicyLoaded={isPolicyLoaded}
@@ -326,6 +327,40 @@ describe('WorkspaceCompanyCardsTable unresolved workspace account ID', () => {
         expect(screen.getByText(TestHelper.translateLocal('common.tryAgain'))).toBeTruthy();
         expect(screen.queryByTestId('WorkspaceCompanyCardsTableLoadingIndicator')).toBeNull();
         expect(screen.queryByTestId('WorkspaceCompanyCardPageEmptyState')).toBeNull();
+    });
+
+    it('shows the empty state instead of the feeds load error when account ID is 0 and domain feeds from other workspaces can be linked', async () => {
+        // Given a domain admin whose policy has account ID 0, no linked feeds yet, and an unlinked domain feed available to link
+        const domainID = 22222222;
+        const adminAccountID = 999;
+        await Onyx.merge(ONYXKEYS.SESSION, {accountID: adminAccountID});
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY}${POLICY_ID}`, {id: POLICY_ID, policyAccountID: CONST.DEFAULT_NUMBER_ID});
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.DOMAIN}${domainID}`, {
+            accountID: domainID,
+            email: 'admin@acme.corp',
+            [`${CONST.DOMAIN.EXPENSIFY_ADMIN_ACCESS_PREFIX}${adminAccountID}`]: adminAccountID,
+        });
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.SHARED_NVP_PRIVATE_DOMAIN_MEMBER}${domainID}`, {
+            settings: {
+                companyCards: {
+                    [BANK_NAME]: {preferredPolicy: '', liabilityType: 'corporate'},
+                },
+                oAuthAccountDetails: {
+                    [BANK_NAME]: {credentials: 'xxxx', expiration: 9999999999, accountList: ['Card 1']},
+                },
+            },
+        });
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.RAM_ONLY_COMPANY_CARDS_PAGE_LOADING_STATE}${POLICY_ID}`, {
+            isLoadingPage: false,
+            hasLoadingError: false,
+            hasOnceLoadedPage: true,
+        });
+
+        renderTable(buildCompanyCards({workspaceCardFeedsStatus: {}}), false, {domainOrWorkspaceAccountID: CONST.DEFAULT_NUMBER_ID});
+        await waitForBatchedUpdates();
+
+        expect(screen.queryByText(TestHelper.translateLocal('workspace.companyCards.error.workspaceFeedsCouldNotBeLoadedTitle'))).toBeNull();
+        expect(screen.getByTestId('WorkspaceCompanyCardPageEmptyState')).toBeTruthy();
     });
 
     it('shows a terminal page error despite unresolved account and initial loading guards and keeps failed retries actionable', async () => {
