@@ -143,7 +143,7 @@ function WorkspaceCompanyCardsTable({
     const hasNoAssignedCard = Object.keys(assignedCards ?? {}).length === 0;
 
     // Keep settled page failures actionable even before the workspace account ID resolves. A workspace whose account ID
-    // resolved to 0 can't show or create workspace-owned feeds, since Onyx discards collection writes for member ID '0',
+    // resolved to 0 can't show workspace-owned feeds, since Onyx discards collection writes for member ID '0',
     // so it keeps the error even after a page request succeeds unless there are domain feeds from other workspaces to link.
     // Hide it during requests so retries can load.
     const hasNoWorkspaceAccount = domainOrWorkspaceAccountID === CONST.DEFAULT_NUMBER_ID && isPolicyLoaded && otherFeeds.length === 0;

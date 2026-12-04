@@ -40,7 +40,6 @@ let mockOtherFeeds: CardFeedListItem[] = [];
 let mockCommittedFeedName: CompanyCardFeedWithDomainID | undefined;
 let mockCompanyCardFeeds: Partial<Record<CompanyCardFeedWithDomainID, CombinedCardFeed>> = {};
 let mockPrimaryContactMethod = 'admin@example.com';
-let mockPolicyAccountID = 123;
 let mockCapturedOnResume: ((payload?: () => void) => void) | undefined;
 const mockVerifyAccountAndResume = jest.fn<void, [payload?: () => void]>();
 
@@ -78,12 +77,11 @@ jest.mock(
 );
 
 jest.mock('@components/MenuItem/presets/MenuItemAction', () => {
-    const {Pressable} = jest.requireActual<{Pressable: React.ComponentType<{testID: string; accessibilityRole: 'button'; disabled?: boolean; onPress: () => void}>}>('react-native');
-    return ({onPress, isDisabled}: {onPress: () => void; isDisabled?: boolean}) => (
+    const {Pressable} = jest.requireActual<{Pressable: React.ComponentType<{testID: string; accessibilityRole: 'button'; onPress: () => void}>}>('react-native');
+    return ({onPress}: {onPress: () => void}) => (
         <Pressable
             testID="addCardsMenuItem"
             accessibilityRole="button"
-            disabled={isDisabled}
             onPress={onPress}
         />
     );
@@ -134,7 +132,7 @@ jest.mock('@hooks/useOtherFeedsForFeedSelector', () => ({
 
 jest.mock('@hooks/usePolicy', () => ({
     __esModule: true,
-    default: () => ({id: POLICY_ID, name: 'Acme', policyAccountID: mockPolicyAccountID}),
+    default: () => ({id: POLICY_ID, name: 'Acme'}),
 }));
 
 jest.mock('@hooks/usePolicyFeatureWriteAccess', () => ({
@@ -212,7 +210,6 @@ describe('WorkspaceCompanyCardFeedSelectorPage', () => {
         mockCommittedFeedName = undefined;
         mockCompanyCardFeeds = {};
         mockPrimaryContactMethod = 'admin@example.com';
-        mockPolicyAccountID = 123;
         mockCapturedOnResume = undefined;
     });
 
@@ -368,22 +365,5 @@ describe('WorkspaceCompanyCardFeedSelectorPage', () => {
         });
         expect(mockClearAddNewCardFlow).toHaveBeenCalledTimes(1);
         expect(mockNavigate).toHaveBeenCalledWith(expectedRoute());
-    });
-
-    it('disables Add cards when policyAccountID is 0', () => {
-        // Given a validated admin on a workspace without a workspace account and an unlinked feed from another workspace
-        mockPolicyAccountID = 0;
-        mockIsUserValidated = true;
-        mockOtherFeeds = [OTHER_WORKSPACE_FEED];
-        renderFeedSelectorPage();
-
-        // When the user inspects or presses the Add cards row
-        const addCardsRow = screen.getByTestId('addCardsMenuItem');
-        expect(addCardsRow).toBeDisabled();
-        pressAddCards();
-
-        // Then the add-new-card flow is not launched because a workspace-owned feed cannot be created without a workspace account
-        expect(mockClearAddNewCardFlow).not.toHaveBeenCalled();
-        expect(mockNavigate).not.toHaveBeenCalled();
     });
 });

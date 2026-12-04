@@ -49,7 +49,9 @@ function WorkspaceVerifyWorkAccountPageContent({route}: WorkspaceVerifyWorkAccou
     const [feedSettings] = useOnyx(`${ONYXKEYS.COLLECTION.SHARED_NVP_PRIVATE_DOMAIN_MEMBER}${fundID || CONST.DEFAULT_NUMBER_ID}`, {
         selector: (cardFeeds) => cardFeeds?.settings?.companyCards?.[feedName],
     });
-    const hasRequestedLink = useRef(false);
+    const [linkAttempt, setLinkAttempt] = useState(0);
+    const requestedAttempt = useRef<number | undefined>(undefined);
+    const hasLinkFailed = useRef(false);
     const [feedWithError, setFeedWithError] = useState<{error?: Errors} | undefined>(undefined);
     const [loading, setLoading] = useState(false);
 
@@ -61,6 +63,12 @@ function WorkspaceVerifyWorkAccountPageContent({route}: WorkspaceVerifyWorkAccou
     };
 
     const validateAccountAndMerge = (validateCode: string) => {
+        // The email is already validated when linking fails, so submitting again only retries the link.
+        if (hasLinkFailed.current) {
+            hasLinkFailed.current = false;
+            setLinkAttempt(linkAttempt + 1);
+            return;
+        }
         validateUserAndGetAccessiblePolicies(validateCode);
     };
 
@@ -69,11 +77,11 @@ function WorkspaceVerifyWorkAccountPageContent({route}: WorkspaceVerifyWorkAccou
     };
 
     useEffect(() => {
-        // Wait for the feed to load from Onyx, so an unknown feed or a missing country is never sent. The ref stops later feed updates from linking again.
-        if (!feedSettings || !isWorkEmailValidated || hasRequestedLink.current) {
+        // Wait for the feed to load from Onyx, so an unknown feed or a missing country is never sent. The ref allows one request per attempt, even if the feed updates.
+        if (!feedSettings || !isWorkEmailValidated || requestedAttempt.current === linkAttempt) {
             return;
         }
-        hasRequestedLink.current = true;
+        requestedAttempt.current = linkAttempt;
         setLoading(true);
         const feedValue = getCardFeedWithDomainID(feedName, fundID);
         linkCardFeedToPolicy(fundID, policyID, CONST.COMPANY_CARD.LINK_FEED_TYPE.COMPANY_CARD, feedSettings.country, feedName)
@@ -82,6 +90,7 @@ function WorkspaceVerifyWorkAccountPageContent({route}: WorkspaceVerifyWorkAccou
                 Navigation.closeRHPFlow();
             })
             .catch((error: TranslationPaths) => {
+                hasLinkFailed.current = true;
                 setFeedWithError({
                     error: getMicroSecondOnyxErrorWithTranslationKey(error),
                 });
@@ -89,7 +98,7 @@ function WorkspaceVerifyWorkAccountPageContent({route}: WorkspaceVerifyWorkAccou
             .finally(() => {
                 setLoading(false);
             });
-    }, [feedName, feedSettings, fundID, isWorkEmailValidated, policyID]);
+    }, [feedName, feedSettings, fundID, isWorkEmailValidated, linkAttempt, policyID]);
 
     return (
         <ValidateCodeActionContent

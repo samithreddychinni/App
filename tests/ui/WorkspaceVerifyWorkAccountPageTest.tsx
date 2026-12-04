@@ -216,6 +216,36 @@ describe('WorkspaceVerifyWorkAccountPage', () => {
         expect(mockCloseRHPFlow).toHaveBeenCalledTimes(1);
     });
 
+    it('retries the link once when a code is submitted again after a failure', async () => {
+        // Given a verified email whose first link request failed
+        const chaseFeed = CONST.COMPANY_CARD.FEED_BANK_NAME.CHASE;
+        mockLinkCardFeedToPolicy.mockRejectedValueOnce('common.genericErrorMessage');
+        await seedFeed(chaseFeed, CONST.COUNTRY.GB);
+        renderVerifyWorkAccountPage(`${DOMAIN_ID}_${chaseFeed}`);
+        await waitForBatchedUpdatesWithAct();
+        await validateWorkEmail();
+        await waitFor(() => expect(mockValidateCodeActionContent.mock.lastCall?.[0].validateError).toBeDefined());
+
+        // When the feed updates, which must not retry on its own
+        await act(async () => {
+            await seedFeed(chaseFeed, CONST.COUNTRY.CA);
+        });
+        expect(mockLinkCardFeedToPolicy).toHaveBeenCalledTimes(1);
+
+        // When the user types, which clears the error, and submits a code again
+        act(() => {
+            mockValidateCodeActionContent.mock.lastCall?.[0].clearError();
+        });
+        await act(async () => {
+            mockValidateCodeActionContent.mock.lastCall?.[0].handleSubmitForm('123456');
+            await waitForBatchedUpdates();
+        });
+
+        // Then the link is sent exactly once more and the flow finishes
+        expect(mockLinkCardFeedToPolicy).toHaveBeenCalledTimes(2);
+        expect(mockCloseRHPFlow).toHaveBeenCalledTimes(1);
+    });
+
     it('surfaces and clears an error when linking fails after verification', async () => {
         // Given an unlinked feed whose link request rejects
         mockLinkCardFeedToPolicy.mockRejectedValue('common.genericErrorMessage');
