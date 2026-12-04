@@ -25,6 +25,24 @@ function hasCustomCategories(policyCategories: OnyxEntry<PolicyCategories>): boo
 }
 
 /**
+ * Checks if a policy has any disabled categories (excluding categories pending deletion)
+ */
+function hasDisabledCategories(policyCategories: OnyxEntry<PolicyCategories>): boolean {
+    if (!policyCategories) {
+        return false;
+    }
+
+    return Object.values(policyCategories).some((category) => category && category.pendingAction !== CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE && category.enabled === false);
+}
+
+/**
+ * Checks if a policy has any customized categories (categories not in the default list or disabled categories)
+ */
+function hasCustomizedCategories(policyCategories: OnyxEntry<PolicyCategories>): boolean {
+    return hasCustomCategories(policyCategories) || hasDisabledCategories(policyCategories);
+}
+
+/**
  * Checks whether a policy max expense amount (e.g. `maxExpenseAmountNoReceipt`) is actually configured.
  *
  * `0` is a valid limit meaning "always required", so a falsy check would wrongly treat an explicit $0.00 as unset.
@@ -136,4 +154,4 @@ function getRulesDocumentSourceURL(rulesDocumentURL: string | undefined, policyI
     );
 }
 
-export {hasCustomCategories, isMaxExpenseAmountSet, hasConfiguredRules, getTagApproverRule, getRulesDocumentSourceURL};
+export {hasCustomCategories, hasCustomizedCategories, isMaxExpenseAmountSet, hasConfiguredRules, getTagApproverRule, getRulesDocumentSourceURL};

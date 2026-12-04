@@ -739,6 +739,51 @@ describe('useGettingStartedItems', () => {
                 expect(categoriesItem?.isComplete).toBe(true);
             });
         });
+
+        it('should be completed when a default category is disabled and incomplete again when re-enabled', async () => {
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY_CATEGORIES}${POLICY_ID}`, {
+                [CONST.POLICY.DEFAULT_CATEGORIES.ADVERTISING]: {
+                    name: CONST.POLICY.DEFAULT_CATEGORIES.ADVERTISING,
+                    enabled: false,
+                },
+                [CONST.POLICY.DEFAULT_CATEGORIES.TRAVEL]: {
+                    name: CONST.POLICY.DEFAULT_CATEGORIES.TRAVEL,
+                    enabled: true,
+                },
+            });
+            await setupManageTeamScenario({accounting: 'none', policy: {areCategoriesEnabled: true, areCompanyCardsEnabled: true}});
+
+            const {result} = renderHook(() => useGettingStartedItems());
+            await waitForBatchedUpdates();
+
+            expect(result.current.items.find((item) => item.key === 'customizeCategories')?.isComplete).toBe(true);
+
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY_CATEGORIES}${POLICY_ID}`, {
+                [CONST.POLICY.DEFAULT_CATEGORIES.ADVERTISING]: {
+                    name: CONST.POLICY.DEFAULT_CATEGORIES.ADVERTISING,
+                    enabled: true,
+                },
+            });
+            await waitForBatchedUpdates();
+
+            expect(result.current.items.find((item) => item.key === 'customizeCategories')?.isComplete).toBe(false);
+        });
+
+        it('should not be completed when a default category is only pending deletion', async () => {
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY_CATEGORIES}${POLICY_ID}`, {
+                [CONST.POLICY.DEFAULT_CATEGORIES.ADVERTISING]: {
+                    name: CONST.POLICY.DEFAULT_CATEGORIES.ADVERTISING,
+                    enabled: false,
+                    pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE,
+                },
+            });
+            await setupManageTeamScenario({accounting: 'none', policy: {areCategoriesEnabled: true}});
+
+            const {result} = renderHook(() => useGettingStartedItems());
+            await waitForBatchedUpdates();
+
+            expect(result.current.items.find((item) => item.key === 'customizeCategories')?.isComplete).toBe(false);
+        });
     });
 
     describe('row 3 - Link company cards', () => {
@@ -1649,6 +1694,21 @@ describe('useGettingStartedItems', () => {
                 expect(categoriesItem?.isComplete).toBe(true);
             });
 
+            it('should have customizeCategories isComplete=true when a default category is disabled', async () => {
+                await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY_CATEGORIES}${POLICY_ID}`, {
+                    [CONST.POLICY.DEFAULT_CATEGORIES.ADVERTISING]: {
+                        name: CONST.POLICY.DEFAULT_CATEGORIES.ADVERTISING,
+                        enabled: false,
+                    },
+                });
+                await setupTrackWorkspaceScenario();
+
+                const {result} = renderHook(() => useGettingStartedItems());
+                await waitForBatchedUpdates();
+
+                expect(result.current.items.find((item) => item.key === 'customizeCategories')?.isComplete).toBe(true);
+            });
+
             it('should still render customizeCategories (not connectAccounting) when the policy has an accounting integration connected', async () => {
                 await setupTrackWorkspaceScenario({
                     policy: {
@@ -1976,6 +2036,21 @@ describe('useGettingStartedItems', () => {
                 expect(customResult.current.items.find((item) => item.key === 'customizeSpendCategories')?.isComplete).toBe(true);
             });
 
+            it('should mark customizeSpendCategories complete when a default category is disabled', async () => {
+                await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY_CATEGORIES}${POLICY_ID}`, {
+                    [CONST.POLICY.DEFAULT_CATEGORIES.ADVERTISING]: {
+                        name: CONST.POLICY.DEFAULT_CATEGORIES.ADVERTISING,
+                        enabled: false,
+                    },
+                });
+                await setupTrackPersonalScenario({policy: {areCategoriesEnabled: true}});
+
+                const {result} = renderHook(() => useGettingStartedItems());
+                await waitForBatchedUpdates();
+
+                expect(result.current.items.find((item) => item.key === 'customizeSpendCategories')?.isComplete).toBe(true);
+            });
+
             it('should give addFirstReceipt an onPress (not a route) that opens the create expense flow on the Scan tab', async () => {
                 startMoneyRequest.mockClear();
                 await setupTrackPersonalScenario({policy: {areCategoriesEnabled: true}});
@@ -2263,6 +2338,21 @@ describe('useGettingStartedItems', () => {
                 expect(customResult.current.items.find((item) => item.key === 'customizeExpenseCategories')?.isComplete).toBe(true);
             });
 
+            it('should mark customizeExpenseCategories complete when a default category is disabled', async () => {
+                await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY_CATEGORIES}${POLICY_ID}`, {
+                    [CONST.POLICY.DEFAULT_CATEGORIES.ADVERTISING]: {
+                        name: CONST.POLICY.DEFAULT_CATEGORIES.ADVERTISING,
+                        enabled: false,
+                    },
+                });
+                await setupSubmitScenario();
+
+                const {result} = renderHook(() => useGettingStartedItems());
+                await waitForBatchedUpdates();
+
+                expect(result.current.items.find((item) => item.key === 'customizeExpenseCategories')?.isComplete).toBe(true);
+            });
+
             it('should resolve linkPersonalCard to the wallet route and reflect linked-card state', async () => {
                 await setupSubmitScenario();
 
@@ -2369,6 +2459,24 @@ describe('useGettingStartedItems', () => {
 
             expect(result.current.shouldShowSection).toBe(true);
             expect(result.current.items.some((item) => !item.isComplete)).toBe(true);
+        });
+
+        it('should hide the section when disabling a default category completes the last remaining to-do', async () => {
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY_CATEGORIES}${POLICY_ID}`, {
+                [CONST.POLICY.DEFAULT_CATEGORIES.ADVERTISING]: {
+                    name: CONST.POLICY.DEFAULT_CATEGORIES.ADVERTISING,
+                    enabled: false,
+                },
+            });
+            await addOwnExpense();
+            await Onyx.merge(ONYXKEYS.CARD_LIST, {testCard: {cardID: 1}});
+            await setupSubmitScenario();
+
+            const {result} = renderHook(() => useGettingStartedItems());
+            await waitForBatchedUpdates();
+
+            expect(result.current.shouldShowSection).toBe(false);
+            expect(result.current.items).toEqual([]);
         });
     });
 });

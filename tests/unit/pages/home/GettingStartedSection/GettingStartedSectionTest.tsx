@@ -462,6 +462,36 @@ describe('GettingStartedSection', () => {
 
             expect(screen.getByText(/homePage\.gettingStartedSection\.connectAccounting:/)).toBeTruthy();
         });
+
+        it('categories row shows Done when a default category is disabled and Begin when all are enabled', async () => {
+            await setManageTeamUserState({
+                integration: 'other',
+                areCategoriesEnabled: true,
+                policyCategories: {
+                    [CONST.POLICY.DEFAULT_CATEGORIES.ADVERTISING]: {
+                        name: CONST.POLICY.DEFAULT_CATEGORIES.ADVERTISING,
+                        enabled: true,
+                    },
+                },
+            });
+
+            renderGettingStartedSection();
+            await waitForBatchedUpdates();
+
+            expect(screen.getByText('homePage.gettingStartedSection.customizeCategories')).toBeTruthy();
+            // Create a workspace is always Done (1 badge); Categories should show Begin (not a second Done).
+            expect(screen.getAllByText('homePage.gettingStartedSection.done')).toHaveLength(1);
+
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY_CATEGORIES}${TEST_POLICY_ID}`, {
+                [CONST.POLICY.DEFAULT_CATEGORIES.ADVERTISING]: {
+                    name: CONST.POLICY.DEFAULT_CATEGORIES.ADVERTISING,
+                    enabled: false,
+                },
+            });
+            await waitForBatchedUpdates();
+
+            expect(screen.getAllByText('homePage.gettingStartedSection.done')).toHaveLength(2);
+        });
     });
 
     describe('footer help', () => {

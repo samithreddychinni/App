@@ -122,6 +122,7 @@ import {
     getXeroSuppliers,
     hasAccountingConnections,
     hasConfiguredRules,
+    hasCustomizedCategories,
     hasDependentTags,
     hasDynamicExternalWorkflow,
     hasEligibleBankAccountShareRecipient,
@@ -7304,6 +7305,48 @@ describe('PolicyUtils', () => {
             it('returns false when categories have no active rule fields', () => {
                 const categories = {Advertising: {name: 'Advertising', enabled: true, 'GL Code': '1234'}};
                 expect(hasConfiguredRules(createMock<Policy>({}), categories, false)).toBe(false);
+            });
+        });
+
+        describe('hasCustomizedCategories', () => {
+            it('returns false when policyCategories is undefined or empty', () => {
+                expect(hasCustomizedCategories(undefined)).toBe(false);
+                expect(hasCustomizedCategories({})).toBe(false);
+            });
+
+            it('returns false when all default categories are enabled', () => {
+                const categories: PolicyCategories = {
+                    [CONST.POLICY.DEFAULT_CATEGORIES.ADVERTISING]: {name: CONST.POLICY.DEFAULT_CATEGORIES.ADVERTISING, enabled: true},
+                    [CONST.POLICY.DEFAULT_CATEGORIES.TRAVEL]: {name: CONST.POLICY.DEFAULT_CATEGORIES.TRAVEL, enabled: true},
+                };
+                expect(hasCustomizedCategories(categories)).toBe(false);
+            });
+
+            it('returns true when one or more default categories are disabled', () => {
+                const categories: PolicyCategories = {
+                    [CONST.POLICY.DEFAULT_CATEGORIES.ADVERTISING]: {name: CONST.POLICY.DEFAULT_CATEGORIES.ADVERTISING, enabled: false},
+                    [CONST.POLICY.DEFAULT_CATEGORIES.TRAVEL]: {name: CONST.POLICY.DEFAULT_CATEGORIES.TRAVEL, enabled: true},
+                };
+                expect(hasCustomizedCategories(categories)).toBe(true);
+            });
+
+            it('returns false when a default category is disabled only because it is pending deletion', () => {
+                const categories: PolicyCategories = {
+                    [CONST.POLICY.DEFAULT_CATEGORIES.ADVERTISING]: {
+                        name: CONST.POLICY.DEFAULT_CATEGORIES.ADVERTISING,
+                        enabled: false,
+                        pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE,
+                    },
+                    [CONST.POLICY.DEFAULT_CATEGORIES.TRAVEL]: {name: CONST.POLICY.DEFAULT_CATEGORIES.TRAVEL, enabled: true},
+                };
+                expect(hasCustomizedCategories(categories)).toBe(false);
+            });
+
+            it('returns true when a custom category exists even if enabled', () => {
+                const categories: PolicyCategories = {
+                    Custom: {name: 'Custom', enabled: true},
+                };
+                expect(hasCustomizedCategories(categories)).toBe(true);
             });
         });
 
