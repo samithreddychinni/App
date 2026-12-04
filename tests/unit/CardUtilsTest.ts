@@ -1137,6 +1137,28 @@ describe('CardUtils', () => {
             expect(feedKeys).toContain(CONST.COMPANY_CARD.FEED_BANK_NAME.PEX);
             expect(feedKeys).toContain(CONST.COMPANY_CARD.FEED_BANK_NAME.CSV);
         });
+
+        it('Should keep CSV upload feeds with no assigned cards only when shouldIncludeEmptyCSVFeeds is true', () => {
+            // Given a mix of CSV upload feeds and a non-CSV gray-zone feed with no assigned cards
+            const domainID = 12345;
+            const cardFeeds: CardFeeds = {
+                settings: {
+                    companyCards: {
+                        [CONST.COMPANY_CARD.FEED_BANK_NAME.CSV]: {pending: false},
+                        [CONST.COMPANY_CARD.FEED_BANK_NAME.CSV_CLASSIC]: {pending: false},
+                        [CONST.COMPANY_CARD.FEED_BANK_NAME.STRIPE]: {pending: false},
+                    },
+                },
+            };
+
+            // When queried with the default flag vs shouldIncludeEmptyCSVFeeds = true
+            const defaultKeys = Object.keys(getOriginalCompanyFeeds(cardFeeds, {}, domainID));
+            const selectorKeys = Object.keys(getOriginalCompanyFeeds(cardFeeds, {}, domainID, true));
+
+            // Then default callers keep filtering empty CSV feeds while selector callers include them and still filter other gray-zone feeds
+            expect(defaultKeys).toEqual([]);
+            expect(selectorKeys).toEqual([CONST.COMPANY_CARD.FEED_BANK_NAME.CSV, CONST.COMPANY_CARD.FEED_BANK_NAME.CSV_CLASSIC]);
+        });
     });
 
     describe('feedHasCards', () => {

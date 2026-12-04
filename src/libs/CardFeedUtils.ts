@@ -475,7 +475,8 @@ function getVisibleCompanyCardFeedsForSelector(
             continue;
         }
 
-        for (const [key, feedData] of ObjectUtils.typedEntries(getOriginalCompanyFeeds(cardFeeds, feedKeysWithCards, numericFundID))) {
+        // Pass true for shouldIncludeEmptyCSVFeeds so unlinked CSV feeds with 0 assigned cards stay linkable under "From other workspaces".
+        for (const [key, feedData] of ObjectUtils.typedEntries(getOriginalCompanyFeeds(cardFeeds, feedKeysWithCards, numericFundID, true))) {
             // Skip an entry without a feed key, because it has no feed to show.
             if (!key) {
                 continue;

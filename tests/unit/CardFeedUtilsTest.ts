@@ -630,6 +630,21 @@ describe('getVisibleCompanyCardFeedsForSelector', () => {
         expect(result).toHaveLength(1);
         expect(result.at(0)?.subtitle).toBeUndefined();
     });
+
+    it('includes domain CSV feeds with 0 assigned cards for a domain admin', () => {
+        // Given a domain admin with NewDot and Classic CSV feeds that have no assigned cards yet
+        const cardFeeds = createCompanyCardFeeds({
+            [CONST.COMPANY_CARD.FEED_BANK_NAME.CSV]: {},
+            [CONST.COMPANY_CARD.FEED_BANK_NAME.CSV_CLASSIC]: {},
+        });
+        const domains: OnyxCollection<Domain> = {[`domain_${fundID}`]: createAdminDomain(fundID, currentUserAccountID)};
+
+        // When the feed selector queries visible feeds with an empty assigned-cards map
+        const result = getVisibleCompanyCardFeedsForSelector(cardFeeds, translateLocal, {}, {}, domains, currentUserAccountID);
+
+        // Then both CSV feeds stay visible so they can be linked under From other workspaces
+        expect(result.map(({id}) => id)).toEqual([`${fundID}_${CONST.COMPANY_CARD.FEED_BANK_NAME.CSV}`, `${fundID}_${CONST.COMPANY_CARD.FEED_BANK_NAME.CSV_CLASSIC}`]);
+    });
 });
 
 describe('getAssignedCardFeedAccess', () => {

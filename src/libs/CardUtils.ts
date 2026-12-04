@@ -973,9 +973,9 @@ function feedHasCards(feedName: string, domainID: number, feedKeysWithCards: Fee
  * Feed visibility rules (when feedKeysWithCards is provided):
  * - Commercial feeds (isCustomFeed): always shown
  * - Direct feeds (isDirectFeed): shown if they have oAuthAccountDetails OR assigned cards
- * - Gray zone feeds (everything else): shown only if they have assigned cards
+ * - Gray zone feeds (everything else): shown only if they have assigned cards, unless `shouldIncludeEmptyCSVFeeds` keeps CSV upload feeds without assigned cards
  */
-function getOriginalCompanyFeeds(cardFeeds: OnyxEntry<CardFeeds>, feedKeysWithCards?: FeedKeysWithAssignedCards, domainID?: number): CompanyFeeds {
+function getOriginalCompanyFeeds(cardFeeds: OnyxEntry<CardFeeds>, feedKeysWithCards?: FeedKeysWithAssignedCards, domainID?: number, shouldIncludeEmptyCSVFeeds = false): CompanyFeeds {
     const oAuthAccountDetails = cardFeeds?.settings?.oAuthAccountDetails;
     const resolvedDomainID = domainID ?? CONST.DEFAULT_NUMBER_ID;
     return Object.fromEntries(
@@ -997,8 +997,9 @@ function getOriginalCompanyFeeds(cardFeeds: OnyxEntry<CardFeeds>, feedKeysWithCa
                 return false;
             }
 
-            // "Gray zone" feeds (not commercial AND not direct) are only shown when they have assigned cards.
-            if (!isCustomFeed(key) && !isDirectFeed(key) && !feedHasCards(key, resolvedDomainID, feedKeysWithCards)) {
+            // "Gray zone" feeds (not commercial AND not direct) are only shown when they have assigned cards,
+            // unless a caller such as the feed selector keeps empty CSV upload feeds so they can still be linked.
+            if (!isCustomFeed(key) && !isDirectFeed(key) && !(shouldIncludeEmptyCSVFeeds && isCSVUploadFeed(key)) && !feedHasCards(key, resolvedDomainID, feedKeysWithCards)) {
                 return false;
             }
 

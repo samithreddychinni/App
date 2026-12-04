@@ -101,4 +101,51 @@ describe('useOtherFeedsForFeedSelector integration with useCardFeeds', () => {
             expect(result.current.otherFeeds).toEqual([]);
         });
     });
+
+    it('surfaces an unlinked domain CSV feed with 0 assigned cards under From other workspaces until linked', async () => {
+        // Given a domain admin whose workspace has policyAccountID 0 and an unlinked domain CSV feed with 0 assigned cards
+        const csvFeed = CONST.COMPANY_CARD.FEED_BANK_NAME.CSV;
+        const csvFeedKey = getCardFeedWithDomainID(csvFeed, domainID);
+
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.SHARED_NVP_PRIVATE_DOMAIN_MEMBER}${domainID}`, {
+            settings: {
+                companyCards: {
+                    [csvFeed]: {preferredPolicy: '', liabilityType: 'corporate'},
+                },
+            },
+        });
+        await waitForBatchedUpdates();
+
+        // When companyCardFeeds and otherFeeds are read together
+        const {result} = renderHook(
+            () => ({
+                companyCards: useCompanyCards({policyID}),
+                otherFeeds: useOtherFeedsForFeedSelector(policyID),
+            }),
+            {wrapper},
+        );
+        await waitForBatchedUpdates();
+
+        // Then the unlinked CSV feed stays out of companyCardFeeds and appears under From other workspaces
+        await waitFor(() => {
+            expect(result.current.companyCards.companyCardFeeds).not.toHaveProperty([csvFeedKey]);
+            expect(result.current.otherFeeds.map((item) => item.value)).toEqual([`${domainID}_${csvFeed}`]);
+        });
+
+        // When the admin links the CSV feed to the workspace
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.SHARED_NVP_PRIVATE_DOMAIN_MEMBER}${domainID}`, {
+            settings: {
+                companyCards: {
+                    [csvFeed]: {linkedPolicyIDs: [policyID]},
+                },
+            },
+        });
+        await waitForBatchedUpdates();
+
+        // Then it moves into companyCardFeeds and leaves From other workspaces
+        await waitFor(() => {
+            expect(result.current.companyCards.companyCardFeeds).toHaveProperty([csvFeedKey]);
+            expect(result.current.otherFeeds).toEqual([]);
+        });
+    });
 });
