@@ -47,6 +47,7 @@ import ONYXKEYS from '@src/ONYXKEYS';
 import ROUTES, {DYNAMIC_ROUTES} from '@src/ROUTES';
 import type SCREENS from '@src/SCREENS';
 import type {Errors} from '@src/types/onyx/OnyxCommon';
+import isLoadingOnyxValue from '@src/types/utils/isLoadingOnyxValue';
 
 import {accountIDSelector} from '@selectors/Session';
 import {Str} from 'expensify-common';
@@ -68,7 +69,9 @@ function ConfirmationStep({route}: ConfirmationStepProps) {
     const policy = usePolicy(policyID);
     const {currencyList} = useCurrencyListState();
     const bankName = assignCard?.cardToAssign?.bankName ?? getCompanyCardFeed(feed);
-    const [cardFeeds] = useCardFeeds(policyID);
+    const [cardFeeds, cardFeedsResult] = useCardFeeds(policyID);
+    // A stale or deep-linked route can name a feed this workspace doesn't have. Without a workspace account there is no account to assign it on.
+    const isFeedUnavailable = !isLoadingOnyxValue(cardFeedsResult) && !cardFeeds?.[feed] && !policy?.policyAccountID;
 
     const cardToAssign = assignCard?.cardToAssign;
 
@@ -187,6 +190,7 @@ function ConfirmationStep({route}: ConfirmationStepProps) {
             featureName={CONST.POLICY.MORE_FEATURES.ARE_COMPANY_CARDS_ENABLED}
             policyFeature={CONST.POLICY.POLICY_FEATURE.COMPANY_CARDS}
             policyFeatureAccess={CONST.POLICY.POLICY_FEATURE_ACCESS.WRITE}
+            shouldBeBlocked={isFeedUnavailable}
         >
             <InteractiveStepWrapper
                 wrapperID="ConfirmationStep"

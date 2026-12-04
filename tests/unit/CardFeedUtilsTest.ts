@@ -631,6 +631,28 @@ describe('getVisibleCompanyCardFeedsForSelector', () => {
         expect(result.at(0)?.subtitle).toBeUndefined();
     });
 
+    it('names a CSV feed by its layout name unless it has a nickname', () => {
+        // Given two CSV feeds with layout names, one of which also has a nickname
+        const cardFeeds: OnyxCollection<CardFeeds> = {
+            [`sharedNVP_private_domain_member_${fundID}`]: {
+                settings: {
+                    companyCardNicknames: {[CONST.COMPANY_CARD.FEED_BANK_NAME.CSV_CLASSIC]: 'Nickname'},
+                    companyCards: {
+                        [CONST.COMPANY_CARD.FEED_BANK_NAME.CSV]: {uploadLayoutSettings: {layoutName: 'Employee travel'}},
+                        [CONST.COMPANY_CARD.FEED_BANK_NAME.CSV_CLASSIC]: {uploadLayoutSettings: {layoutName: 'Supplier invoices'}},
+                    },
+                },
+            },
+        };
+        const domains: OnyxCollection<Domain> = {[`domain_${fundID}`]: createAdminDomain(fundID, currentUserAccountID)};
+
+        // When the feed selector lists them
+        const result = getVisibleCompanyCardFeedsForSelector(cardFeeds, translateLocal, {}, {}, domains, currentUserAccountID);
+
+        // Then each is distinguishable, and a nickname wins
+        expect(result.map(({name}) => name)).toEqual(['Employee travel', 'Nickname']);
+    });
+
     it('includes domain CSV feeds with 0 assigned cards for a domain admin', () => {
         // Given a domain admin with NewDot and Classic CSV feeds that have no assigned cards yet
         const cardFeeds = createCompanyCardFeeds({

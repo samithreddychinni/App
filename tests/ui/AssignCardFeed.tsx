@@ -801,6 +801,29 @@ describe('AssignCardFeed', () => {
         });
     });
 
+    describe('ConfirmationStep - unavailable feed', () => {
+        it('does not offer assignment for a feed that is missing on a workspace without a workspace account', async () => {
+            // Given a stale route to a feed that a workspace without its own account does not have
+            await TestHelper.signInWithTestUser();
+            const policy = {...LHNTestUtils.getFakePolicy(), areCompanyCardsEnabled: true, role: CONST.POLICY.ROLE.ADMIN, policyAccountID: CONST.DEFAULT_NUMBER_ID};
+            await act(async () => {
+                await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY}${policy.id}`, policy);
+                setHasRadio(true);
+                await Onyx.merge(ONYXKEYS.ASSIGN_CARD, createMockAssignCardData({feedType: 'commercial'}));
+            });
+
+            // When the confirmation step opens
+            const {unmount} = renderConfirmationStep({policyID: policy.id, feed: COMMERCIAL_FEED, cardID: CARD_ID});
+            await waitForBatchedUpdatesWithAct();
+
+            // Then there is nothing to press
+            expect(screen.queryByTestId(CONST.ASSIGN_CARD_BUTTON_TEST_ID)).not.toBeOnTheScreen();
+
+            unmount();
+            await waitForBatchedUpdatesWithAct();
+        });
+    });
+
     describe('ConfirmationStep - Direct feed card assignment', () => {
         it('should render assign card button for direct feed', async () => {
             await TestHelper.signInWithTestUser();

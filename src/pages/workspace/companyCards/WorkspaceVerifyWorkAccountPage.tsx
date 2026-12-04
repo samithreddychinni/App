@@ -54,6 +54,14 @@ function WorkspaceVerifyWorkAccountPageContent({route}: WorkspaceVerifyWorkAccou
     const hasLinkFailed = useRef(false);
     const [feedWithError, setFeedWithError] = useState<{error?: Errors} | undefined>(undefined);
     const [loading, setLoading] = useState(false);
+    const isMounted = useRef(true);
+
+    useEffect(() => {
+        isMounted.current = true;
+        return () => {
+            isMounted.current = false;
+        };
+    }, []);
 
     const sendValidateCode = () => {
         if (!workEmail) {
@@ -87,6 +95,10 @@ function WorkspaceVerifyWorkAccountPageContent({route}: WorkspaceVerifyWorkAccou
         linkCardFeedToPolicy(fundID, policyID, CONST.COMPANY_CARD.LINK_FEED_TYPE.COMPANY_CARD, feedSettings.country, feedName)
             .then(() => {
                 updateSelectedFeed(feedValue, policyID);
+                // If the user already left, closing would dismiss whatever they opened since.
+                if (!isMounted.current) {
+                    return;
+                }
                 Navigation.closeRHPFlow();
             })
             .catch((error: TranslationPaths) => {

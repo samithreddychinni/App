@@ -216,6 +216,31 @@ describe('WorkspaceVerifyWorkAccountPage', () => {
         expect(mockCloseRHPFlow).toHaveBeenCalledTimes(1);
     });
 
+    it('does not close the RHP if the user left before the link finished', async () => {
+        // Given a link request that is still pending
+        let resolveLink: (value: unknown) => void = () => {};
+        mockLinkCardFeedToPolicy.mockReturnValue(
+            new Promise((resolve) => {
+                resolveLink = resolve;
+            }),
+        );
+        await seedFeed(CONST.COMPANY_CARD.FEED_BANK_NAME.CHASE, CONST.COUNTRY.GB);
+        const {unmount} = renderVerifyWorkAccountPage(`${DOMAIN_ID}_${CONST.COMPANY_CARD.FEED_BANK_NAME.CHASE}`);
+        await waitForBatchedUpdatesWithAct();
+        await validateWorkEmail();
+
+        // When the page is closed and the request then succeeds
+        unmount();
+        await act(async () => {
+            resolveLink({jsonCode: CONST.JSON_CODE.SUCCESS});
+            await waitForBatchedUpdates();
+        });
+
+        // Then the linked feed is still selected but nothing else is closed
+        expect(mockUpdateSelectedFeed).toHaveBeenCalledTimes(1);
+        expect(mockCloseRHPFlow).not.toHaveBeenCalled();
+    });
+
     it('retries the link once when a code is submitted again after a failure', async () => {
         // Given a verified email whose first link request failed
         const chaseFeed = CONST.COMPANY_CARD.FEED_BANK_NAME.CHASE;

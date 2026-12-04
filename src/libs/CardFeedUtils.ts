@@ -483,6 +483,7 @@ function getVisibleCompanyCardFeedsForSelector(
             }
             const country = feedData && 'country' in feedData ? (feedData.country ?? '') : '';
             const linkedPolicyIDs = feedData && 'linkedPolicyIDs' in feedData ? feedData.linkedPolicyIDs : undefined;
+            const layoutName = feedData && 'uploadLayoutSettings' in feedData ? feedData.uploadLayoutSettings?.layoutName : undefined;
             const feed = key;
             const id = `${fundID}_${feed}`;
             if (seenFeedIDs.has(id)) {
@@ -495,7 +496,7 @@ function getVisibleCompanyCardFeedsForSelector(
                 country,
                 fundID,
                 linkedPolicyIDs,
-                name: getCustomOrFormattedFeedName(translate, feed, cardFeeds?.settings?.companyCardNicknames?.[feed], false) ?? feed,
+                name: getCustomOrFormattedFeedName(translate, feed, cardFeeds?.settings?.companyCardNicknames?.[feed] || layoutName, false) ?? feed,
                 subtitle: getCompanyFeedSubtitle(fundID, adminPolicyNameByFundID, domains),
             });
         }
