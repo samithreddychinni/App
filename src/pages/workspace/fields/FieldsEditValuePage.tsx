@@ -6,6 +6,7 @@ import ScreenWrapper from '@components/ScreenWrapper';
 import TextInput from '@components/TextInput';
 
 import useAutoFocusInput from '@hooks/useAutoFocusInput';
+import useDiscardChangesConfirmation from '@hooks/useDiscardChangesConfirmation';
 import useLocalize from '@hooks/useLocalize';
 import useOnyx from '@hooks/useOnyx';
 import usePolicyFeatureWriteAccess from '@hooks/usePolicyFeatureWriteAccess';
@@ -27,7 +28,7 @@ import type {Policy} from '@src/types/onyx';
 import type {OnyxEntry} from 'react-native-onyx';
 import type {ValueOf} from 'type-fest';
 
-import React from 'react';
+import React, {useState} from 'react';
 import {Keyboard} from 'react-native';
 
 type FieldsEditValuePageProps = {
@@ -48,6 +49,12 @@ function FieldsEditValuePage({policy, policyID, valueIndex, featureName, policyF
 
     const currentValueName = formDraft?.listValues?.[valueIndex] ?? '';
 
+    const [typedValue, setTypedValue] = useState<string>();
+    const {suppressDiscardPrompt} = useDiscardChangesConfirmation({
+        getHasUnsavedChanges: () => typedValue !== undefined && typedValue.trim() !== currentValueName,
+        shouldCloseRHPOnDiscard: true,
+    });
+
     const validate = (values: FormOnyxValues<typeof ONYXKEYS.FORMS.WORKSPACE_REPORT_FIELDS_FORM>) =>
         validateReportFieldListValueName(values[INPUT_IDS.NEW_VALUE_NAME].trim(), currentValueName, formDraft?.[INPUT_IDS.LIST_VALUES] ?? [], INPUT_IDS.NEW_VALUE_NAME, translate);
 
@@ -61,6 +68,7 @@ function FieldsEditValuePage({policy, policyID, valueIndex, featureName, policyF
             });
         }
         Keyboard.dismiss();
+        suppressDiscardPrompt();
         Navigation.goBack();
     };
 
@@ -95,6 +103,7 @@ function FieldsEditValuePage({policy, policyID, valueIndex, featureName, policyF
                         label={translate('common.value')}
                         accessibilityLabel={translate('common.value')}
                         inputID={INPUT_IDS.NEW_VALUE_NAME}
+                        onValueChange={(value) => setTypedValue(String(value))}
                         role={CONST.ROLE.PRESENTATION}
                         ref={inputCallbackRef}
                         disabled={!canWrite}

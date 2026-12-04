@@ -7,6 +7,7 @@ import MenuItemField from '@components/MenuItem/presets/MenuItemField';
 import ScreenWrapper from '@components/ScreenWrapper';
 import TextPicker from '@components/TextPicker';
 
+import useDiscardChangesConfirmation from '@hooks/useDiscardChangesConfirmation';
 import useLocalize from '@hooks/useLocalize';
 import useOnyx from '@hooks/useOnyx';
 import useReviewWorkspaceSettingsTaskCompletion from '@hooks/useReviewWorkspaceSettingsTaskCompletion';
@@ -68,6 +69,12 @@ function CreateFieldsPage({policy, policyID, isInvoiceField, listValuesRoute, ge
 
     const availableListValuesLength = (formDraft?.[INPUT_IDS.DISABLED_LIST_VALUES] ?? []).filter((disabledListValue) => !disabledListValue).length;
 
+    // The new field only exists in the form draft until Save, so guard it from every step of the flow
+    const {suppressDiscardPrompt} = useDiscardChangesConfirmation({
+        shouldPromptWhenUnfocused: true,
+        getHasUnsavedChanges: () => !!(formDraft?.[INPUT_IDS.NAME] || formDraft?.[INPUT_IDS.TYPE] || formDraft?.[INPUT_IDS.INITIAL_VALUE] || formDraft?.[INPUT_IDS.LIST_VALUES]?.length),
+    });
+
     const submitForm = (values: FormOnyxValues<typeof ONYXKEYS.FORMS.WORKSPACE_REPORT_FIELDS_FORM>) => {
         const shouldClearListInitialValue = values[INPUT_IDS.TYPE] === CONST.REPORT_FIELD_TYPES.LIST && availableListValuesLength === 0;
         createReportField({
@@ -82,6 +89,7 @@ function CreateFieldsPage({policy, policyID, isInvoiceField, listValuesRoute, ge
             reviewWorkspaceSettingsTaskData: getReviewWorkspaceSettingsTaskCompletion(),
         });
         setInitialCreateReportFieldsForm();
+        suppressDiscardPrompt();
         Navigation.goBack();
     };
 
