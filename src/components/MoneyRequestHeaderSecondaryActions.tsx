@@ -176,6 +176,9 @@ function MoneyRequestHeaderSecondaryActions({reportID, onBackButtonPress}: Money
     const [reportNameValuePairs] = useOnyx(ONYXKEYS.COLLECTION.REPORT_NAME_VALUE_PAIRS);
     const [rules] = useOnyx(ONYXKEYS.COLLECTION.RULE);
     const [cardList] = useOnyx(ONYXKEYS.CARD_LIST);
+    const [nonPersonalAndWorkspaceCards] = useOnyx(ONYXKEYS.DERIVED.NON_PERSONAL_AND_WORKSPACE_CARD_LIST);
+    const [allCardFeeds] = useOnyx(ONYXKEYS.COLLECTION.SHARED_NVP_PRIVATE_DOMAIN_MEMBER);
+    const [allPolicies] = useOnyx(ONYXKEYS.COLLECTION.POLICY);
 
     // NVP subscriptions
     const [policyRecentlyUsedCurrencies] = useOnyx(ONYXKEYS.RECENTLY_USED_CURRENCIES);
@@ -387,7 +390,7 @@ function MoneyRequestHeaderSecondaryActions({reportID, onBackButtonPress}: Money
 
     // Secondary actions
     const secondaryActions = (() => {
-        if (!transaction || !parentReportAction || !parentReport) {
+        if (!transaction || !parentReportAction) {
             return [];
         }
         return getSecondaryTransactionThreadActions({
@@ -410,6 +413,12 @@ function MoneyRequestHeaderSecondaryActions({reportID, onBackButtonPress}: Money
             isRestrictedToPreferredPolicy,
             rules,
             cardList,
+            cardFeedAdminParams: {
+                nonPersonalAndWorkspaceCards,
+                allCardFeeds,
+                policies: allPolicies,
+                currentUserLogin,
+            },
         });
     })();
 

@@ -9,7 +9,7 @@ import {
 } from '@libs/ReportSecondaryActionUtils';
 
 import CONST from '@src/CONST';
-import {getValidConnectedIntegration, isPreferredExporter} from '@src/libs/PolicyUtils';
+import {getValidConnectedIntegration, isPolicyAdmin, isPreferredExporter} from '@src/libs/PolicyUtils';
 import * as ReportActionsUtils from '@src/libs/ReportActionsUtils';
 import * as ReportUtils from '@src/libs/ReportUtils';
 import * as TransactionUtils from '@src/libs/TransactionUtils';
@@ -7521,6 +7521,111 @@ describe('getSecondaryTransactionThreadActions', () => {
                 expect(getThreadActions([submittedAction])).toContain(CONST.REPORT.TRANSACTION_SECONDARY_ACTIONS.SPLIT);
                 expect(getThreadActions([submittedAction, forwardedAction])).not.toContain(CONST.REPORT.TRANSACTION_SECONDARY_ACTIONS.SPLIT);
             });
+        });
+
+        it('includes Delete for a card-feed admin viewing an unreported member company card expense when parentReport is undefined', () => {
+            const isPolicyAdminMock = jest.mocked(isPolicyAdmin);
+            isPolicyAdminMock.mockImplementation((cardPolicy) => cardPolicy?.role === CONST.POLICY.ROLE.ADMIN);
+            try {
+                const adminPolicy = {
+                    id: 'POLICY_1',
+                    role: CONST.POLICY.ROLE.ADMIN,
+                    owner: 'admin@example.com',
+                } as Policy;
+                const unreportedCardTransaction = {
+                    transactionID: 'TX_UNREPORTED',
+                    reportID: CONST.REPORT.UNREPORTED_REPORT_ID,
+                    cardID: 42,
+                    managedCard: true,
+                } as Transaction;
+                const trackAction = {
+                    reportActionID: 'ACTION_1',
+                    actionName: CONST.REPORT.ACTIONS.TYPE.IOU,
+                    actorAccountID: EMPLOYEE_ACCOUNT_ID,
+                    originalMessage: {
+                        IOUTransactionID: 'TX_UNREPORTED',
+                        type: CONST.IOU.REPORT_ACTION_TYPE.TRACK,
+                    },
+                } as ReportAction;
+                const cardFeedAdminParams = {
+                    nonPersonalAndWorkspaceCards: {
+                        // eslint-disable-next-line @typescript-eslint/naming-convention
+                        '42': {
+                            cardID: 42,
+                            bank: 'plaid',
+                            domainName: 'domain1',
+                            fundID: '554433',
+                            state: 3,
+                            cardName: 'Card 3333',
+                        },
+                    },
+                    allCardFeeds: {
+                        [`${ONYXKEYS.COLLECTION.SHARED_NVP_PRIVATE_DOMAIN_MEMBER}554433`]: {
+                            settings: {
+                                companyCards: {
+                                    plaid: {
+                                        preferredPolicy: 'POLICY_1',
+                                    },
+                                },
+                            },
+                        },
+                    },
+                    policies: {
+                        [`${ONYXKEYS.COLLECTION.POLICY}POLICY_1`]: adminPolicy,
+                    },
+                    currentUserLogin: 'admin@example.com',
+                };
+                const actions = getSecondaryTransactionThreadActions({
+                    currentUserLogin: 'admin@example.com',
+                    currentUserAccountID: 999,
+                    parentReport: undefined,
+                    parentReportOwnerLogin: undefined,
+                    parentReportManagerLogin: undefined,
+                    parentReportActions: {[trackAction.reportActionID]: trackAction},
+                    reportTransaction: unreportedCardTransaction,
+                    reportAction: trackAction,
+                    originalTransaction: undefined,
+                    policy: undefined,
+                    isChatReportArchived: false,
+                    rules: {},
+                    cardList: undefined,
+                    cardFeedAdminParams,
+                });
+
+                expect(actions).toContain(CONST.REPORT.TRANSACTION_SECONDARY_ACTIONS.DELETE);
+
+                const nonAdminPolicy = {
+                    id: 'POLICY_1',
+                    role: CONST.POLICY.ROLE.USER,
+                    owner: 'admin@example.com',
+                } as Policy;
+                const nonAdminActions = getSecondaryTransactionThreadActions({
+                    currentUserLogin: 'other@example.com',
+                    currentUserAccountID: 888,
+                    parentReport: undefined,
+                    parentReportOwnerLogin: undefined,
+                    parentReportManagerLogin: undefined,
+                    parentReportActions: {[trackAction.reportActionID]: trackAction},
+                    reportTransaction: unreportedCardTransaction,
+                    reportAction: trackAction,
+                    originalTransaction: undefined,
+                    policy: undefined,
+                    isChatReportArchived: false,
+                    rules: {},
+                    cardList: undefined,
+                    cardFeedAdminParams: {
+                        ...cardFeedAdminParams,
+                        policies: {
+                            [`${ONYXKEYS.COLLECTION.POLICY}POLICY_1`]: nonAdminPolicy,
+                        },
+                        currentUserLogin: 'other@example.com',
+                    },
+                });
+
+                expect(nonAdminActions).not.toContain(CONST.REPORT.TRANSACTION_SECONDARY_ACTIONS.DELETE);
+            } finally {
+                isPolicyAdminMock.mockReturnValue(true);
+            }
         });
     });
 

@@ -19,7 +19,7 @@ import type {
 import type {OnyxCollection, OnyxEntry} from 'react-native-onyx';
 import type {ValueOf} from 'type-fest';
 
-import type {CanDeleteMoneyRequestReportParams} from './ReportUtils';
+import type {CanDeleteMoneyRequestReportParams, TransactionCardFeedAdminParams} from './ReportUtils';
 
 import {isBillReport} from './BillUtils';
 import {areTransactionsEligibleForMerge} from './MergeTransactionUtils';
@@ -775,7 +775,7 @@ function isChangeWorkspaceAction(report: Report, policies: OnyxCollection<Policy
 }
 
 type IsDeleteActionParams = Omit<CanDeleteMoneyRequestReportParams, 'report' | 'reportActions'> & {
-    report: Report;
+    report: OnyxEntry<Report>;
     reportActions: ReportAction[] | undefined;
 };
 
@@ -1369,10 +1369,11 @@ function getSecondaryTransactionThreadActions({
     isRestrictedToPreferredPolicy = false,
     rules,
     cardList,
+    cardFeedAdminParams,
 }: {
     currentUserLogin: string;
     currentUserAccountID: number;
-    parentReport: Report;
+    parentReport: OnyxEntry<Report>;
     /**
      * Login of the parent report owner. Optional so the existing test callers keep compiling, because
      * isAwaitingFirstLevelApproval still falls back to the personal details store when it is omitted.
@@ -1399,10 +1400,12 @@ function getSecondaryTransactionThreadActions({
     isRestrictedToPreferredPolicy?: boolean;
     rules: OnyxCollection<Rule>;
     cardList: OnyxEntry<CardList>;
+    cardFeedAdminParams?: TransactionCardFeedAdminParams;
 }): Array<ValueOf<typeof CONST.REPORT.TRANSACTION_SECONDARY_ACTIONS>> {
     const options: Array<ValueOf<typeof CONST.REPORT.TRANSACTION_SECONDARY_ACTIONS>> = [];
 
     if (
+        !!parentReport &&
         !!reportAction &&
         isHoldActionForTransaction(parentReport, reportTransaction, reportAction, policy, currentUserAccountID, rules, parentReportOwnerLogin, parentReportManagerLogin, parentReportActions)
     ) {
@@ -1413,7 +1416,7 @@ function getSecondaryTransactionThreadActions({
         options.push(CONST.REPORT.TRANSACTION_SECONDARY_ACTIONS.REMOVE_HOLD);
     }
 
-    if (canRejectReportAction(parentReport, currentUserAccountID, policy)) {
+    if (!!parentReport && canRejectReportAction(parentReport, currentUserAccountID, policy)) {
         options.push(CONST.REPORT.TRANSACTION_SECONDARY_ACTIONS.REJECT);
     }
 
@@ -1422,6 +1425,7 @@ function getSecondaryTransactionThreadActions({
     const parentReportActionsList = Object.values(parentReportActions ?? {});
 
     if (
+        !!parentReport &&
         isSplitAction(
             parentReport,
             [reportTransaction],
@@ -1450,15 +1454,16 @@ function getSecondaryTransactionThreadActions({
         options.push(CONST.REPORT.TRANSACTION_SECONDARY_ACTIONS.SPLIT);
     }
 
-    if (isMergeAction(parentReport, [reportTransaction], rules, parentReportOwnerLogin, policy)) {
+    if (!!parentReport && isMergeAction(parentReport, [reportTransaction], rules, parentReportOwnerLogin, policy)) {
         options.push(CONST.REPORT.TRANSACTION_SECONDARY_ACTIONS.MERGE);
     }
 
-    if (isDuplicateAction(parentReport, [reportTransaction])) {
+    if (!!parentReport && isDuplicateAction(parentReport, [reportTransaction])) {
         options.push(CONST.REPORT.TRANSACTION_SECONDARY_ACTIONS.DUPLICATE);
     }
 
     if (
+        !!parentReport &&
         reportTransaction?.transactionID &&
         reportAction &&
         canEditFieldOfMoneyRequest({
@@ -1480,7 +1485,8 @@ function getSecondaryTransactionThreadActions({
     // MOVE_EXPENSE) so the rows hide on an archived self-DM. These conditions mirror the Inbox track-expense whisper
     // in ChatActionableButtons.
     const {isExpenseSplit: isSelfDMExpenseSplit} = getOriginalTransactionWithSplitInfo(reportTransaction, originalTransaction);
-    const canConvertFromTrack = isTrackExpenseReportNew(transactionThreadReport, parentReport, reportAction) && canUserPerformWriteActionReportUtils(parentReport, isChatReportArchived);
+    const canConvertFromTrack =
+        !!parentReport && isTrackExpenseReportNew(transactionThreadReport, parentReport, reportAction) && canUserPerformWriteActionReportUtils(parentReport, isChatReportArchived);
     if (canConvertFromTrack) {
         // A self-DM split has no personal destination, so it can never go to a friend (matches ChatActionableButtons,
         // which hides "Submit to a friend" for a split unconditionally). Per diem and time expenses need a workspace,
@@ -1510,6 +1516,7 @@ function getSecondaryTransactionThreadActions({
             reportActions: parentReportActionsList,
             isReportLevelDelete: false,
             isReportArchived: isArchivedReport(reportNameValuePairs?.[`${ONYXKEYS.COLLECTION.REPORT_NAME_VALUE_PAIRS}${parentReport?.reportID}`]),
+            cardFeedAdminParams,
         })
     ) {
         options.push(CONST.REPORT.TRANSACTION_SECONDARY_ACTIONS.DELETE);
