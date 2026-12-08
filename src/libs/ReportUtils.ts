@@ -2951,9 +2951,9 @@ function isIOURequest(report: OnyxInputOrEntry<Report>): boolean {
  */
 function isTrackExpenseReport(report: OnyxInputOrEntry<Report>): boolean {
     if (isThread(report)) {
-        const selfDMReportID = findSelfDMReportID();
+        const parentReport = getReportOrDraftReport({reportID: report.parentReportID});
         const parentReportAction = allReportActions?.[`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${report.parentReportID}`]?.[report.parentReportActionID];
-        return !isEmptyObject(parentReportAction) && selfDMReportID === report.parentReportID && isTrackExpenseAction(parentReportAction);
+        return !isEmptyObject(parentReportAction) && (!parentReport || isSelfDM(parentReport)) && isTrackExpenseAction(parentReportAction);
     }
     return false;
 }
@@ -3107,7 +3107,7 @@ function isReportTransactionThreadNew(
     if (parentReport?.type === CONST.REPORT.TYPE.IOU || parentReport?.type === CONST.REPORT.TYPE.EXPENSE) {
         return isTransactionThread(parentReportAction);
     }
-    return parentReport?.chatType === CONST.REPORT.CHAT_TYPE.SELF_DM && isTrackExpenseAction(parentReportAction);
+    return (!parentReport || parentReport.chatType === CONST.REPORT.CHAT_TYPE.SELF_DM) && isTrackExpenseAction(parentReportAction);
 }
 
 /**
