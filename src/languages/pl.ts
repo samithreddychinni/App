@@ -13446,7 +13446,7 @@ Dodaj więcej zasad wydatków, żeby chronić płynność finansową firmy.`,
     },
     productMarketingWindow: {
         insights: {
-            heading: 'Analizy: Twoje wydatki wyjaśnione.',
+            heading: 'Analityka: Twoje wydatki wyjaśnione.',
             body: 'Sprawdź jednym kliknięciem, dokąd trafiają Twoje pieniądze, co spowalnia zamknięcie miesiąca i jakie liczby za tym stoją.',
         },
     },

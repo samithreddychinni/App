@@ -13692,7 +13692,7 @@ ${reportName}`,
     },
     productMarketingWindow: {
         insights: {
-            heading: 'Análisis: tus gastos, explicados.',
+            heading: 'Información: tus gastos, explicados.',
             body: 'Ve adónde va tu dinero, qué está ralentizando tu cierre y los números detrás de todo con un solo clic.',
         },
     },
