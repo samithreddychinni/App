@@ -16641,6 +16641,198 @@ describe('SearchUIUtils', () => {
                 expect(canDelete).toBe(false);
             });
         });
+
+        describe('unreported third-party company card expenses as a workspace admin', () => {
+            const ADMIN_ACCOUNT_ID = 1111;
+            const MEMBER_ACCOUNT_ID = 2222;
+            const ADMIN_LOGIN = 'admin@example.com';
+            const CARD_ID = 7777;
+            const FUND_ID = '8888';
+            const FEED_BANK = 'oauth.chase.com';
+            const POLICY_ID = 'POLICY_CARD_ADMIN';
+            const OTHER_POLICY_ID = 'POLICY_OTHER';
+
+            const adminPolicy = createMock<OnyxTypes.Policy>({
+                id: POLICY_ID,
+                name: 'Card Workspace',
+                role: CONST.POLICY.ROLE.ADMIN,
+                policyAccountID: Number(FUND_ID),
+            });
+            const nonAdminPolicy = createMock<OnyxTypes.Policy>({
+                id: POLICY_ID,
+                name: 'Card Workspace',
+                role: CONST.POLICY.ROLE.USER,
+                policyAccountID: Number(FUND_ID),
+            });
+            const unrelatedAdminPolicy = createMock<OnyxTypes.Policy>({
+                id: OTHER_POLICY_ID,
+                name: 'Other Workspace',
+                role: CONST.POLICY.ROLE.ADMIN,
+                policyAccountID: 9999,
+            });
+
+            const memberCard = createMock<OnyxTypes.Card>({
+                cardID: CARD_ID,
+                accountID: MEMBER_ACCOUNT_ID,
+                fundID: FUND_ID,
+                bank: FEED_BANK,
+            });
+            const expensifyCard = createMock<OnyxTypes.Card>({
+                cardID: CARD_ID,
+                accountID: MEMBER_ACCOUNT_ID,
+                fundID: FUND_ID,
+                bank: CONST.EXPENSIFY_CARD.BANK,
+            });
+            const allCardFeeds: OnyxCollection<OnyxTypes.CardFeeds> = {
+                [`${ONYXKEYS.COLLECTION.SHARED_NVP_PRIVATE_DOMAIN_MEMBER}${FUND_ID}`]: {
+                    settings: {
+                        companyCards: {
+                            [FEED_BANK]: {
+                                liabilityType: CONST.TRANSACTION.LIABILITY_TYPE.RESTRICT,
+                                preferredPolicy: POLICY_ID,
+                            },
+                        },
+                    },
+                } as OnyxTypes.CardFeeds,
+            };
+
+            const buildUnreportedCardTransaction = (overrides: Partial<OnyxTypes.Transaction> = {}) =>
+                createMock<OnyxTypes.Transaction>({
+                    transactionID: 'txn_unreported_card',
+                    reportID: CONST.REPORT.UNREPORTED_REPORT_ID,
+                    cardID: CARD_ID,
+                    managedCard: true,
+                    bank: FEED_BANK,
+                    comment: {
+                        liabilityType: CONST.TRANSACTION.LIABILITY_TYPE.RESTRICT,
+                    },
+                    ...overrides,
+                });
+
+            it('shows delete for a workspace admin even when cardholder deletion is disabled', () => {
+                const transaction = buildUnreportedCardTransaction();
+                const iouAction = createMock<OnyxTypes.ReportAction>({
+                    reportActionID: 'act_1',
+                    actorAccountID: MEMBER_ACCOUNT_ID,
+                    actionName: CONST.REPORT.ACTIONS.TYPE.IOU,
+                    originalMessage: {IOUTransactionID: transaction.transactionID, type: CONST.IOU.REPORT_ACTION_TYPE.TRACK},
+                });
+                const currentSearchResults = createMock<OnyxTypes.SearchResults['data']>({
+                    [`${ONYXKEYS.COLLECTION.TRANSACTION}${transaction.transactionID}`]: transaction,
+                });
+                const selectedTransactions = createMock<Record<string, SelectedTransactionInfo>>({
+                    [transaction.transactionID]: {
+                        transaction,
+                        reportAction: iouAction,
+                        reportID: CONST.REPORT.UNREPORTED_REPORT_ID,
+                        ownerAccountID: MEMBER_ACCOUNT_ID,
+                        isSelected: true,
+                    },
+                });
+
+                const canDelete = SearchUIUtils.shouldShowDeleteOption(
+                    selectedTransactions,
+                    currentSearchResults,
+                    ADMIN_ACCOUNT_ID,
+                    undefined,
+                    undefined,
+                    {},
+                    undefined,
+                    [],
+                    CONST.SEARCH.DATA_TYPES.EXPENSE,
+                    {[CARD_ID]: memberCard},
+                    allCardFeeds,
+                    {[`${ONYXKEYS.COLLECTION.POLICY}${POLICY_ID}`]: adminPolicy},
+                    ADMIN_LOGIN,
+                );
+
+                expect(canDelete).toBe(true);
+            });
+
+            it('hides delete for an Expensify Card unreported expense even for a workspace admin', () => {
+                const transaction = buildUnreportedCardTransaction({bank: CONST.EXPENSIFY_CARD.BANK});
+                const currentSearchResults = createMock<OnyxTypes.SearchResults['data']>({
+                    [`${ONYXKEYS.COLLECTION.TRANSACTION}${transaction.transactionID}`]: transaction,
+                });
+                const selectedTransactions = createMock<Record<string, SelectedTransactionInfo>>({
+                    [transaction.transactionID]: {
+                        transaction,
+                        reportID: CONST.REPORT.UNREPORTED_REPORT_ID,
+                        ownerAccountID: MEMBER_ACCOUNT_ID,
+                        isSelected: true,
+                    },
+                });
+
+                const canDelete = SearchUIUtils.shouldShowDeleteOption(
+                    selectedTransactions,
+                    currentSearchResults,
+                    ADMIN_ACCOUNT_ID,
+                    undefined,
+                    undefined,
+                    {},
+                    undefined,
+                    [],
+                    CONST.SEARCH.DATA_TYPES.EXPENSE,
+                    {[CARD_ID]: expensifyCard},
+                    allCardFeeds,
+                    {[`${ONYXKEYS.COLLECTION.POLICY}${POLICY_ID}`]: adminPolicy},
+                    ADMIN_LOGIN,
+                );
+
+                expect(canDelete).toBe(false);
+            });
+
+            it('hides delete for a non-admin member or an admin of an unrelated workspace', () => {
+                const transaction = buildUnreportedCardTransaction();
+                const currentSearchResults = createMock<OnyxTypes.SearchResults['data']>({
+                    [`${ONYXKEYS.COLLECTION.TRANSACTION}${transaction.transactionID}`]: transaction,
+                });
+                const selectedTransactions = createMock<Record<string, SelectedTransactionInfo>>({
+                    [transaction.transactionID]: {
+                        transaction,
+                        reportID: CONST.REPORT.UNREPORTED_REPORT_ID,
+                        ownerAccountID: MEMBER_ACCOUNT_ID,
+                        isSelected: true,
+                    },
+                });
+
+                expect(
+                    SearchUIUtils.shouldShowDeleteOption(
+                        selectedTransactions,
+                        currentSearchResults,
+                        ADMIN_ACCOUNT_ID,
+                        undefined,
+                        undefined,
+                        {},
+                        undefined,
+                        [],
+                        CONST.SEARCH.DATA_TYPES.EXPENSE,
+                        {[CARD_ID]: memberCard},
+                        allCardFeeds,
+                        {[`${ONYXKEYS.COLLECTION.POLICY}${POLICY_ID}`]: nonAdminPolicy},
+                        ADMIN_LOGIN,
+                    ),
+                ).toBe(false);
+
+                expect(
+                    SearchUIUtils.shouldShowDeleteOption(
+                        selectedTransactions,
+                        currentSearchResults,
+                        ADMIN_ACCOUNT_ID,
+                        undefined,
+                        undefined,
+                        {},
+                        undefined,
+                        [],
+                        CONST.SEARCH.DATA_TYPES.EXPENSE,
+                        {[CARD_ID]: memberCard},
+                        allCardFeeds,
+                        {[`${ONYXKEYS.COLLECTION.POLICY}${OTHER_POLICY_ID}`]: unrelatedAdminPolicy},
+                        ADMIN_LOGIN,
+                    ),
+                ).toBe(false);
+            });
+        });
     });
     describe('getToFieldValueForTransaction', () => {
         const mockTransaction: OnyxTypes.Transaction = {

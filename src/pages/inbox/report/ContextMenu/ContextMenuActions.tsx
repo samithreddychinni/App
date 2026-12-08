@@ -192,6 +192,7 @@ import {
     wasActionTakenByCurrentUser,
 } from '@libs/ReportActionsUtils';
 import {getReportName} from '@libs/ReportNameUtils';
+import type {TransactionCardFeedAdminParams} from '@libs/ReportUtils';
 import {
     canDeleteReportAction,
     canEditReportAction,
@@ -367,6 +368,7 @@ type ShouldShow = (args: {
      */
     personalDetails: OnyxEntry<PersonalDetailsList>;
     cardList: OnyxEntry<CardList>;
+    cardFeedAdminParams?: TransactionCardFeedAdminParams;
 }) => boolean;
 
 type ContextMenuActionPayload = {
@@ -1944,6 +1946,7 @@ const ContextMenuActions: ContextMenuAction[] = [
             personalDetails,
             cardList,
             isMoneyRequestReportArchived,
+            cardFeedAdminParams,
         }) => {
             // A single-expense report preview also exposes its embedded money request action.
             // Preserve the expense-delete flow for its author. Otherwise, use the preview action so an admin
@@ -1983,6 +1986,7 @@ const ContextMenuActions: ContextMenuAction[] = [
                     personalDetails,
                     cardList,
                     isMoneyRequestReportArchived,
+                    cardFeedAdminParams,
                 ) &&
                 !isArchivedRoom &&
                 !isChronosReport &&

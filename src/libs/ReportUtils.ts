@@ -27,6 +27,7 @@ import SCREENS from '@src/SCREENS';
 import type {
     BankAccountList,
     Card,
+    CardFeeds,
     CardList,
     GuideAccountIDsDerivedValue,
     IntroSelected,
@@ -114,6 +115,7 @@ import {getAnchorHref, isAttachmentAnchorTag, isOwnAttachmentURL} from './Attach
 import {convertAttendeesToArray, normalizeAttendees} from './AttendeeUtils';
 import {isBillReport, shouldHideBillReport} from './BillUtils';
 import {buildOnboardingMessagesWithoutManageTeam} from './buildOnboardingMessages';
+import {getAssignedCardFeedAccess} from './CardFeedUtils';
 import {isCardWithPotentialFraud} from './CardUtils';
 import {getCategoryGLCode} from './CategoryUtils';
 import {convertToDisplayStringEnLocale} from './CurrencyUtils';
@@ -4018,7 +4020,32 @@ function shouldCurrentUserSubmitReport(iouReport: OnyxEntry<Report>, chatReport:
     return isOwnReportAndRetracted || isWaitingForSubmissionFromCurrentUser(chatReport, policy);
 }
 
-function canDeleteCardTransaction(transaction: OnyxEntry<Transaction>, policy: OnyxEntry<Policy>, cardList: OnyxEntry<CardList>): boolean {
+type TransactionCardFeedAdminParams = {
+    nonPersonalAndWorkspaceCards?: OnyxEntry<CardList>;
+    allCardFeeds?: OnyxCollection<CardFeeds>;
+    policies?: OnyxCollection<Policy>;
+    currentUserLogin?: string;
+};
+
+/**
+ * Checks whether the current user is a workspace admin of the third-party company card feed that owns `transaction`.
+ */
+function isAdminOfTransactionCardFeed(transaction: OnyxEntry<Transaction>, params?: TransactionCardFeedAdminParams): boolean {
+    if (!isManagedCardTransaction(transaction) || isExpensifyCardTransaction(transaction) || !transaction?.cardID) {
+        return false;
+    }
+
+    const card = params?.nonPersonalAndWorkspaceCards?.[transaction.cardID];
+    if (!card) {
+        return false;
+    }
+
+    const {policyID} = getAssignedCardFeedAccess(card, params?.allCardFeeds, params?.policies, params?.currentUserLogin);
+    const cardPolicy = policyID ? params?.policies?.[`${ONYXKEYS.COLLECTION.POLICY}${policyID}`] : undefined;
+    return isPolicyAdminPolicyUtils(cardPolicy, params?.currentUserLogin);
+}
+
+function canDeleteCardTransaction(transaction: OnyxEntry<Transaction>, policy: OnyxEntry<Policy>, cardList: OnyxEntry<CardList>, isCardFeedAdmin = false): boolean {
     if (isExpensifyCardTransaction(transaction)) {
         return false;
     }
@@ -4028,7 +4055,7 @@ function canDeleteCardTransaction(transaction: OnyxEntry<Transaction>, policy: O
         return true;
     }
 
-    if (policy?.role === CONST.POLICY.ROLE.ADMIN) {
+    if (policy?.role === CONST.POLICY.ROLE.ADMIN || isCardFeedAdmin) {
         return true;
     }
 
@@ -4051,6 +4078,7 @@ type CanDeleteMoneyRequestReportParams = {
     cardList: OnyxEntry<CardList>;
     isReportLevelDelete?: boolean;
     isReportArchived?: boolean;
+    cardFeedAdminParams?: TransactionCardFeedAdminParams;
 };
 
 /**
@@ -4070,6 +4098,7 @@ function canDeleteMoneyRequestReport({
     cardList,
     isReportLevelDelete = false,
     isReportArchived = false,
+    cardFeedAdminParams,
 }: CanDeleteMoneyRequestReportParams): boolean {
     if (isReportArchived) {
         return false;
@@ -4105,12 +4134,13 @@ function canDeleteMoneyRequestReport({
     }
 
     const isUnreported = isSelfDM(report) || transaction?.reportID === CONST.REPORT.UNREPORTED_REPORT_ID;
-    const canCardTransactionBeDeleted = canDeleteCardTransaction(transaction, policy, cardList);
+    const isUnreportedCardAdmin = isUnreported && isAdminOfTransactionCardFeed(transaction, cardFeedAdminParams);
+    const canCardTransactionBeDeleted = canDeleteCardTransaction(transaction, policy, cardList, isUnreportedCardAdmin);
 
     if (isUnreported) {
         // A legacy unreported expense can have no IOU action, so its owner is decided from the transaction and the user's own cards
         const isUnreportedOwner = iouAction ? isOwner : !!transaction && isUnreportedTransactionOwnedByCurrentUser(transaction, isTransactionOwner(transaction, cardList));
-        return isUnreportedOwner && canCardTransactionBeDeleted;
+        return (isUnreportedOwner || isUnreportedCardAdmin) && canCardTransactionBeDeleted;
     }
 
     // Admins can delete a draft report even when they are not its submitter, but not its individual expenses.
@@ -4161,6 +4191,7 @@ function canDeleteReportAction(
     personalDetails: OnyxEntry<PersonalDetailsList>,
     cardList: OnyxEntry<CardList>,
     isReportArchived = false,
+    cardFeedAdminParams?: TransactionCardFeedAdminParams,
 ): boolean {
     const report = getReportOrDraftReport({reportID});
     const isActionOwner = reportAction?.actorAccountID === currentUserAccountID;
@@ -4171,7 +4202,8 @@ function canDeleteReportAction(
     }
 
     if (isMoneyRequestAction(reportAction)) {
-        const canCardTransactionBeDeleted = canDeleteCardTransaction(transaction, policy, cardList);
+        const isUnreportedCardAdmin = isTrackExpenseAction(reportAction) && isAdminOfTransactionCardFeed(transaction, cardFeedAdminParams);
+        const canCardTransactionBeDeleted = canDeleteCardTransaction(transaction, policy, cardList, isUnreportedCardAdmin);
         // For now, users cannot delete split actions
         const isSplitAction = getOriginalMessage(reportAction)?.type === CONST.IOU.REPORT_ACTION_TYPE.SPLIT;
 
@@ -4189,6 +4221,10 @@ function canDeleteReportAction(
                 return canCardTransactionBeDeleted;
             }
             return true;
+        }
+
+        if (isTrackExpenseAction(reportAction) && isUnreportedCardAdmin) {
+            return canCardTransactionBeDeleted;
         }
     }
 
@@ -16833,6 +16869,7 @@ export {
     getRootParentReport,
     getRouteFromLink,
     canDeleteCardTransaction,
+    isAdminOfTransactionCardFeed,
     isTeachersUniteReport,
     getTaskAssigneeChatOnyxData,
     getTransactionCommentObject,
@@ -17126,6 +17163,7 @@ export {
 
 export type {
     CanDeleteMoneyRequestReportParams,
+    TransactionCardFeedAdminParams,
     RuleDependent,
     SortableColumnName,
     Ancestor,

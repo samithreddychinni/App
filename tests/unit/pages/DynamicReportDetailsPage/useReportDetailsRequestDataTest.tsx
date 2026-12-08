@@ -158,6 +158,79 @@ describe('useReportDetailsRequestData', () => {
         expect(result.current.shouldShowDeleteButton).toBe(false);
     });
 
+    it('should show the delete row for a workspace admin viewing a member unreported third-party card expense', async () => {
+        const cardID = 5555;
+        const fundID = '6666';
+        const bank = 'oauth.chase.com';
+        const policyID = 'POLICY_DETAILS_ADMIN';
+        const selfDMReportID = 'self_dm_member';
+
+        await Onyx.set(ONYXKEYS.SESSION, {accountID: CURRENT_USER_ACCOUNT_ID, email: 'admin@test.com'});
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${selfDMReportID}`, {
+            reportID: selfDMReportID,
+            chatType: CONST.REPORT.CHAT_TYPE.SELF_DM,
+        });
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${TRANSACTION_THREAD_REPORT_ID}`, {
+            reportID: TRANSACTION_THREAD_REPORT_ID,
+            parentReportID: selfDMReportID,
+            parentReportActionID: IOU_ACTION_ID,
+            type: CONST.REPORT.TYPE.CHAT,
+        });
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${selfDMReportID}`, {
+            [IOU_ACTION_ID]: {
+                ...buildIOUAction({actorAccountID: OTHER_ACCOUNT_ID, reportID: selfDMReportID}),
+                originalMessage: {
+                    IOUTransactionID: TRANSACTION_ID,
+                    type: CONST.IOU.REPORT_ACTION_TYPE.TRACK,
+                },
+            },
+        });
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${TRANSACTION_ID}`, {
+            transactionID: TRANSACTION_ID,
+            reportID: CONST.REPORT.UNREPORTED_REPORT_ID,
+            cardID,
+            managedCard: true,
+            bank,
+            comment: {
+                liabilityType: CONST.TRANSACTION.LIABILITY_TYPE.RESTRICT,
+            },
+        });
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.WORKSPACE_CARDS_LIST}${fundID}_${bank}`, {
+            [cardID]: {
+                cardID,
+                accountID: OTHER_ACCOUNT_ID,
+                fundID,
+                bank,
+            },
+        });
+        await Onyx.set(ONYXKEYS.DERIVED.NON_PERSONAL_AND_WORKSPACE_CARD_LIST, {
+            [cardID]: {
+                cardID,
+                accountID: OTHER_ACCOUNT_ID,
+                fundID,
+                bank,
+            } as OnyxTypes.Card,
+        });
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.SHARED_NVP_PRIVATE_DOMAIN_MEMBER}${fundID}`, {
+            settings: {
+                companyCards: {
+                    [bank]: {
+                        preferredPolicy: policyID,
+                    },
+                },
+            },
+        });
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY}${policyID}`, {
+            id: policyID,
+            role: CONST.POLICY.ROLE.ADMIN,
+            policyAccountID: Number(fundID),
+        });
+        await waitForBatchedUpdates();
+
+        const {result} = await renderRequestData(TRANSACTION_THREAD_REPORT_ID);
+        expect(result.current.shouldShowDeleteButton).toBe(true);
+    });
+
     it('should resolve the single expense of a money report through its transaction thread', async () => {
         // Given an IOU report with exactly one expense and its transaction thread
         await setMoneyRequestData();

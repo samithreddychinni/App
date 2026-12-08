@@ -8615,6 +8615,10 @@ type DeleteOptionData = {
     personalDetails: OnyxEntry<OnyxTypes.PersonalDetailsList>;
     cardList: OnyxEntry<OnyxTypes.CardList>;
     allReportActions: OnyxCollection<OnyxTypes.ReportActions>;
+    nonPersonalAndWorkspaceCards?: OnyxEntry<OnyxTypes.CardList>;
+    allCardFeeds?: OnyxCollection<OnyxTypes.CardFeeds>;
+    policies?: OnyxCollection<OnyxTypes.Policy>;
+    currentUserLogin?: string;
 };
 
 function canDeleteSearchReport(
@@ -8647,7 +8651,18 @@ function canDeleteSearchReport(
 function canDeleteSearchTransaction(
     transactionID: string,
     selectedTransaction: SelectedTransactionInfo | undefined,
-    {currentSearchResults, currentUserAccountID, rules, personalDetails, cardList, allReportActions}: DeleteOptionData,
+    {
+        currentSearchResults,
+        currentUserAccountID,
+        rules,
+        personalDetails,
+        cardList,
+        allReportActions,
+        nonPersonalAndWorkspaceCards,
+        allCardFeeds,
+        policies,
+        currentUserLogin,
+    }: DeleteOptionData,
 ) {
     const transaction = currentSearchResults?.[`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`] ?? selectedTransaction?.transaction;
     if (!transaction) {
@@ -8675,6 +8690,12 @@ function canDeleteSearchTransaction(
         cardList,
         isReportLevelDelete: false,
         isReportArchived: isArchivedReport(currentSearchResults?.[`${ONYXKEYS.COLLECTION.REPORT_NAME_VALUE_PAIRS}${parentReportID}`]),
+        cardFeedAdminParams: {
+            nonPersonalAndWorkspaceCards,
+            allCardFeeds,
+            policies,
+            currentUserLogin,
+        },
     });
 }
 
@@ -8688,8 +8709,23 @@ function shouldShowDeleteOption(
     allReportActions: OnyxCollection<OnyxTypes.ReportActions>,
     selectedReports: SelectedReports[] = [],
     searchDataType?: SearchDataTypes,
+    nonPersonalAndWorkspaceCards?: OnyxEntry<OnyxTypes.CardList>,
+    allCardFeeds?: OnyxCollection<OnyxTypes.CardFeeds>,
+    policies?: OnyxCollection<OnyxTypes.Policy>,
+    currentUserLogin?: string,
 ) {
-    const deleteOptionData = {currentSearchResults, currentUserAccountID, rules, personalDetails, cardList, allReportActions};
+    const deleteOptionData = {
+        currentSearchResults,
+        currentUserAccountID,
+        rules,
+        personalDetails,
+        cardList,
+        allReportActions,
+        nonPersonalAndWorkspaceCards,
+        allCardFeeds,
+        policies,
+        currentUserLogin,
+    };
     if (selectedReports.length && searchDataType !== CONST.SEARCH.DATA_TYPES.EXPENSE) {
         const transactionsByReportID = getTransactionsByReportID(currentSearchResults ?? {});
         return selectedReports.every((selectedReport) =>

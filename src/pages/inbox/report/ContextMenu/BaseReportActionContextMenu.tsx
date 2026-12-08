@@ -269,6 +269,9 @@ function BaseReportActionContextMenu({
     const [conciergeReportID] = useOnyx(ONYXKEYS.CONCIERGE_REPORT_ID);
     const [rules] = useOnyx(ONYXKEYS.COLLECTION.RULE);
     const [cardList] = useOnyx(ONYXKEYS.CARD_LIST);
+    const [nonPersonalAndWorkspaceCards] = useOnyx(ONYXKEYS.DERIVED.NON_PERSONAL_AND_WORKSPACE_CARD_LIST);
+    const [allCardFeeds] = useOnyx(ONYXKEYS.COLLECTION.SHARED_NVP_PRIVATE_DOMAIN_MEMBER);
+    const [policies] = useOnyx(ONYXKEYS.COLLECTION.POLICY);
     const [conciergeChat] = useOnyx(`${ONYXKEYS.COLLECTION.REPORT}${conciergeReportID}`);
     const personalDetails = usePersonalDetails();
     const reportAttributes = useReportAttributes();
@@ -338,6 +341,12 @@ function BaseReportActionContextMenu({
                 rules,
                 personalDetails,
                 cardList,
+                cardFeedAdminParams: {
+                    nonPersonalAndWorkspaceCards,
+                    allCardFeeds,
+                    policies,
+                    currentUserLogin: currentUserPersonalDetails?.login,
+                },
             }),
     );
 

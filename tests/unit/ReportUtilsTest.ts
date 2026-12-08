@@ -8459,6 +8459,57 @@ describe('ReportUtils', () => {
                 // Then the action decides, so the fallback for expenses without an action doesn't let the current user delete it
                 expect(canDelete).toBe(false);
             });
+
+            it('should allow a workspace admin of the card feed to delete a member unreported third-party card expense', () => {
+                const cardID = 9306;
+                const fundID = '554433';
+                const bank = 'oauth.chase.com';
+                const policyID = 'POLICY_UNREPORTED_CARD_ADMIN';
+                const transaction = {...buildLegacyUnreportedTransaction(9306, true), cardID};
+                const iouAction = buildIOUActionForTransaction(CONST.REPORT.UNREPORTED_REPORT_ID, transaction.transactionID, currentUserAccountID + 1);
+                const memberCard = {
+                    cardID,
+                    accountID: currentUserAccountID + 1,
+                    fundID,
+                    bank,
+                } as OnyxTypes.Card;
+                const adminPolicy = {
+                    id: policyID,
+                    role: CONST.POLICY.ROLE.ADMIN,
+                    policyAccountID: Number(fundID),
+                } as OnyxTypes.Policy;
+                const allCardFeeds = {
+                    [`${ONYXKEYS.COLLECTION.SHARED_NVP_PRIVATE_DOMAIN_MEMBER}${fundID}`]: {
+                        settings: {
+                            companyCards: {
+                                [bank]: {
+                                    preferredPolicy: policyID,
+                                },
+                            },
+                        },
+                    } as OnyxTypes.CardFeeds,
+                };
+
+                const canDelete = canDeleteMoneyRequestReport({
+                    report: undefined,
+                    reportTransactions: [transaction],
+                    reportActions: [iouAction],
+                    currentUserAccountID,
+                    rules: undefined,
+                    reportOwnerLogin: undefined,
+                    reportManagerLogin: undefined,
+                    policy: undefined,
+                    cardList: {},
+                    cardFeedAdminParams: {
+                        nonPersonalAndWorkspaceCards: {[cardID]: memberCard},
+                        allCardFeeds,
+                        policies: {[`${ONYXKEYS.COLLECTION.POLICY}${policyID}`]: adminPolicy},
+                        currentUserLogin: 'admin@example.com',
+                    },
+                });
+
+                expect(canDelete).toBe(true);
+            });
         });
     });
 

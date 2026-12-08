@@ -624,6 +624,8 @@ function useSearchBulkActions({queryJSON}: UseSearchBulkActionsParams) {
     const [personalPolicyID] = useOnyx(ONYXKEYS.PERSONAL_POLICY_ID);
     const [bankAccountList] = useOnyx(ONYXKEYS.BANK_ACCOUNT_LIST);
     const [policies] = useOnyx(ONYXKEYS.COLLECTION.POLICY);
+    const [nonPersonalAndWorkspaceCards] = useOnyx(ONYXKEYS.DERIVED.NON_PERSONAL_AND_WORKSPACE_CARD_LIST);
+    const [allCardFeeds] = useOnyx(ONYXKEYS.COLLECTION.SHARED_NVP_PRIVATE_DOMAIN_MEMBER);
     const [integrationsExportTemplates] = useOnyx(ONYXKEYS.NVP_INTEGRATION_SERVER_EXPORT_TEMPLATES);
     const [csvExportLayouts] = useOnyx(ONYXKEYS.NVP_CSV_EXPORT_LAYOUTS);
     const [transactions] = useOnyx(ONYXKEYS.COLLECTION.TRANSACTION);
@@ -3381,6 +3383,10 @@ function useSearchBulkActions({queryJSON}: UseSearchBulkActionsParams) {
                     personalDetails,
                     cardList,
                     allReportActions,
+                    nonPersonalAndWorkspaceCards,
+                    allCardFeeds,
+                    policies,
+                    currentUserLogin,
                 });
             if (shouldShowDeleteOptionForAllMatchingItems) {
                 allMatchingOptions.push(deleteOption);
@@ -3734,6 +3740,10 @@ function useSearchBulkActions({queryJSON}: UseSearchBulkActionsParams) {
             allReportActions,
             selectedReports,
             queryJSON?.type,
+            nonPersonalAndWorkspaceCards,
+            allCardFeeds,
+            policies,
+            currentUserLogin,
         );
 
         const isSplittable = !!firstTransactionMeta?.canSplit;

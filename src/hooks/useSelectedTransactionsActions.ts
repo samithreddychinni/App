@@ -24,8 +24,10 @@ import {
     canRejectReportAction,
     canUserPerformWriteAction as canUserPerformWriteActionReportUtils,
     getReportOrDraftReport,
+    isAdminOfTransactionCardFeed,
     isInvoiceReport,
     isMoneyRequestReport as isMoneyRequestReportUtils,
+    isSelfDM,
     isTrackExpenseReport,
 } from '@libs/ReportUtils';
 import {getCurrentSearchQueryJSON} from '@libs/SearchQueryUtils';
@@ -100,6 +102,8 @@ function useSelectedTransactionsActions({
     const [allReportActions] = useOnyx(ONYXKEYS.COLLECTION.REPORT_ACTIONS);
     const [allPolicies] = useOnyx(ONYXKEYS.COLLECTION.POLICY);
     const [cardList] = useOnyx(ONYXKEYS.CARD_LIST);
+    const [nonPersonalAndWorkspaceCards] = useOnyx(ONYXKEYS.DERIVED.NON_PERSONAL_AND_WORKSPACE_CARD_LIST);
+    const [allCardFeeds] = useOnyx(ONYXKEYS.COLLECTION.SHARED_NVP_PRIVATE_DOMAIN_MEMBER);
     const [outstandingReportsByPolicyID] = useOnyx(ONYXKEYS.DERIVED.OUTSTANDING_REPORTS_BY_POLICY_ID);
     const [integrationsExportTemplates] = useOnyx(ONYXKEYS.NVP_INTEGRATION_SERVER_EXPORT_TEMPLATES);
     const [csvExportLayouts] = useOnyx(ONYXKEYS.NVP_CSV_EXPORT_LAYOUTS);
@@ -650,6 +654,12 @@ function useSelectedTransactionsActions({
             });
         }
 
+        const cardFeedAdminParams = {
+            nonPersonalAndWorkspaceCards,
+            allCardFeeds,
+            policies: allPolicies,
+            currentUserLogin: session?.email,
+        };
         const canAllSelectedTransactionsBeRemoved =
             !isReportArchived &&
             selectedTransactionsList.every((transaction) => {
@@ -673,6 +683,7 @@ function useSelectedTransactionsActions({
                             reportManagerLogin,
                             policy,
                             cardList,
+                            cardFeedAdminParams,
                         })
                     );
                 }
@@ -682,7 +693,9 @@ function useSelectedTransactionsActions({
                 }
 
                 if (isManagedCardTransaction(transaction)) {
-                    return canDeleteCardTransaction(transaction, policy, cardList);
+                    const isUnreportedCardAdmin =
+                        (isSelfDM(report) || transaction.reportID === CONST.REPORT.UNREPORTED_REPORT_ID) && isAdminOfTransactionCardFeed(transaction, cardFeedAdminParams);
+                    return canDeleteCardTransaction(transaction, policy, cardList, isUnreportedCardAdmin);
                 }
 
                 return typeof action?.actorAccountID === 'number' && typeof session?.accountID === 'number' && action.actorAccountID === session?.accountID;

@@ -16,6 +16,7 @@ import {getOneTransactionThreadReportID, getOriginalMessage, isDeletedAction, is
 import {
     canDeleteCardTransaction,
     canDeleteTransaction,
+    isAdminOfTransactionCardFeed,
     isInvoiceReport as isInvoiceReportUtil,
     isMoneyRequest as isMoneyRequestUtil,
     isMoneyRequestReport as isMoneyRequestReportUtil,
@@ -24,6 +25,7 @@ import {
 } from '@libs/ReportUtils';
 import {isDemoTransaction, isManagedCardTransaction} from '@libs/TransactionUtils';
 
+import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
 import type * as OnyxTypes from '@src/types/onyx';
 
@@ -50,6 +52,9 @@ function useReportDetailsRequestData(reportID: string): ReportDetailsRequestData
     const currentUserAccountID = currentUserPersonalDetails?.accountID;
     const [rules] = useOnyx(ONYXKEYS.COLLECTION.RULE);
     const [cardList] = useOnyx(ONYXKEYS.CARD_LIST);
+    const [nonPersonalAndWorkspaceCards] = useOnyx(ONYXKEYS.DERIVED.NON_PERSONAL_AND_WORKSPACE_CARD_LIST);
+    const [allCardFeeds] = useOnyx(ONYXKEYS.COLLECTION.SHARED_NVP_PRIVATE_DOMAIN_MEMBER);
+    const [policies] = useOnyx(ONYXKEYS.COLLECTION.POLICY);
     const isPolicyAdmin = isPolicyAdminUtil(policy);
     const isMoneyRequestReport = isMoneyRequestReportUtil(report);
     const isMoneyRequest = isMoneyRequestUtil(report);
@@ -92,11 +97,19 @@ function useReportDetailsRequestData(reportID: string): ReportDetailsRequestData
         reportActions: requestParentReportAction ? [requestParentReportAction] : [],
         policy,
     });
+    const isUnreportedCardAdmin =
+        (isSelfDMTrackExpenseReport || iouTransaction?.reportID === CONST.REPORT.UNREPORTED_REPORT_ID) &&
+        isAdminOfTransactionCardFeed(iouTransaction, {
+            nonPersonalAndWorkspaceCards,
+            allCardFeeds,
+            policies,
+            currentUserLogin: currentUserPersonalDetails?.login,
+        });
     const canDeleteRequest =
-        (isActionOwner || (isPolicyAdmin && isManagedCardTransaction(iouTransaction))) &&
-        (canDeleteTransaction(moneyRequestReport, rules, isMoneyRequestReportArchived) || isSelfDMTrackExpenseReport) &&
+        (isActionOwner || ((isPolicyAdmin || isUnreportedCardAdmin) && isManagedCardTransaction(iouTransaction))) &&
+        (canDeleteTransaction(moneyRequestReport, rules, isMoneyRequestReportArchived) || isSelfDMTrackExpenseReport || iouTransaction?.reportID === CONST.REPORT.UNREPORTED_REPORT_ID) &&
         !isDeletedParentAction;
-    const shouldShowDeleteButton = (canDeleteRequest && canDeleteCardTransaction(iouTransaction, policy, cardList)) || isDemoTransaction(iouTransaction);
+    const shouldShowDeleteButton = (canDeleteRequest && canDeleteCardTransaction(iouTransaction, policy, cardList, isUnreportedCardAdmin)) || isDemoTransaction(iouTransaction);
     const shouldShowEditSplitOnDeleteAction = iouTransactionID ? shouldOpenSplitExpenseEditFlowOnDelete([iouTransactionID]) : false;
     const deleteMenuItemTitle = shouldShowEditSplitOnDeleteAction ? translate('iou.editSplits') : translate('reportActionContextMenu.deleteAction', requestParentReportAction);
 
