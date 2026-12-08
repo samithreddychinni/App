@@ -1,7 +1,6 @@
 import {act, fireEvent, render, screen} from '@testing-library/react-native';
 
-import October2026AdminPromoImage from '@assets/images/october2026-admin-promo.png';
-import October2026PromoImage from '@assets/images/october2026-promo.png';
+import InsightsLaunchPromoImage from '@assets/images/insights-launch-promo.png';
 
 import ActivityIndicator from '@components/ActivityIndicator';
 import ComposeProviders from '@components/ComposeProviders';
@@ -19,6 +18,7 @@ import useSafeAreaPaddings from '@hooks/useSafeAreaPaddings';
 
 import {openPolicyAccountingPage} from '@libs/actions/PolicyConnections';
 import {dismissMarketingWindow} from '@libs/actions/User';
+import Navigation from '@libs/Navigation/Navigation';
 import openExternalLink from '@libs/openExternalLink';
 import {getActiveProductMarketingAnnouncement} from '@libs/ProductMarketingWindowUtils';
 
@@ -30,6 +30,7 @@ import CONST from '@src/CONST';
 import en from '@src/languages/en';
 import NAVIGATORS from '@src/NAVIGATORS';
 import ONYXKEYS from '@src/ONYXKEYS';
+import ROUTES from '@src/ROUTES';
 import SCREENS from '@src/SCREENS';
 import type {Policy} from '@src/types/onyx';
 
@@ -80,34 +81,33 @@ jest.mock('@libs/actions/User', () => {
     };
 });
 
-const announcement = getActiveProductMarketingAnnouncement(false);
+const announcement = getActiveProductMarketingAnnouncement(true);
 if (!announcement) {
     throw new Error('These tests require an active product marketing announcement; update them if the active announcement is removed.');
 }
 const mockDismissMarketingWindow = jest.mocked(dismissMarketingWindow);
+const mockNavigate = jest.mocked(Navigation.navigate);
 const mockOpenExternalLink = jest.mocked(openExternalLink);
 const mockOpenPolicyAccountingPage = jest.mocked(openPolicyAccountingPage);
 const mockUseNetwork = jest.mocked(useNetwork);
 const mockUseResponsiveLayout = jest.mocked(useResponsiveLayout);
 const mockUseSafeAreaPaddings = jest.mocked(useSafeAreaPaddings);
 
-const windowHeading = en.productMarketingWindow.member.heading;
-const windowBody = en.productMarketingWindow.member.body;
-const adminWindowHeading = en.productMarketingWindow.admin.heading;
-const adminWindowBody = en.productMarketingWindow.admin.body;
-const ctaLabel = en.common.learnMore;
+const windowHeading = en.productMarketingWindow.insights.heading;
+const windowBody = en.productMarketingWindow.insights.body;
+const ctaLabel = en.common.tryItOut;
 
-function buildAdminPolicy(): Policy {
+function buildAdminPolicy(adminEmail: string = USER_EMAIL, id: string = POLICY_ID): Policy {
     return {
-        id: POLICY_ID,
+        id,
         name: 'Test Workspace',
         type: CONST.POLICY.TYPE.CORPORATE,
         role: CONST.POLICY.ROLE.ADMIN,
-        owner: USER_EMAIL,
+        owner: adminEmail,
         outputCurrency: 'USD',
         employeeList: {
-            [USER_EMAIL]: {
-                email: USER_EMAIL,
+            [adminEmail]: {
+                email: adminEmail,
                 role: CONST.POLICY.ROLE.ADMIN,
             },
         },
@@ -139,6 +139,7 @@ async function setupOnyxBaseline() {
         accountID: USER_ACCOUNT_ID,
     });
     await Onyx.set(ONYXKEYS.BETAS, []);
+    await Onyx.set(`${ONYXKEYS.COLLECTION.POLICY}${POLICY_ID}`, buildAdminPolicy());
 }
 
 describe('ProductMarketingWindowManager', () => {
@@ -228,6 +229,7 @@ describe('ProductMarketingWindowManager', () => {
                 email: SECOND_USER_EMAIL,
                 accountID: SECOND_USER_ACCOUNT_ID,
             });
+            await Onyx.set(`${ONYXKEYS.COLLECTION.POLICY}${POLICY_ID}-second`, buildAdminPolicy(SECOND_USER_EMAIL, `${POLICY_ID}-second`));
             await waitForBatchedUpdatesWithAct();
         });
 
@@ -448,42 +450,28 @@ describe('ProductMarketingWindowManager', () => {
         expect(screen.getByText(windowHeading)).toBeTruthy();
         expect(screen.getByText(windowBody)).toBeTruthy();
         expect(screen.getByText(ctaLabel)).toBeTruthy();
-        expect(screen.UNSAFE_getByType(Image).props.source).toBe(October2026PromoImage);
+        expect(screen.UNSAFE_getByType(Image).props.source).toBe(InsightsLaunchPromoImage);
     });
 
-    it('renders the admin variant for a user who is an admin of a workspace', async () => {
-        // Given an eligible account that is an admin of an active workspace
+    it('renders nothing for non-admins', async () => {
         await act(async () => {
             await setupOnyxBaseline();
-            await Onyx.set(`${ONYXKEYS.COLLECTION.POLICY}${POLICY_ID}`, buildAdminPolicy());
+            await Onyx.set(`${ONYXKEYS.COLLECTION.POLICY}${POLICY_ID}`, null);
             await waitForBatchedUpdatesWithAct();
         });
 
-        // When the marketing window is rendered
         renderManager();
         await waitForBatchedUpdatesWithAct();
 
-        // Then the admin-targeted content is shown instead of the member content, since admin prevails
-        expect(screen.getByText(adminWindowHeading)).toBeTruthy();
-        expect(screen.getByText(adminWindowBody)).toBeTruthy();
         expect(screen.queryByText(windowHeading)).toBeNull();
-        expect(screen.queryByText(windowBody)).toBeNull();
-        expect(screen.UNSAFE_getByType(Image).props.source).toBe(October2026AdminPromoImage);
-
-        // When the admin dismisses the window
-        fireEvent.press(screen.getByText(en.common.dismiss));
-        await waitForBatchedUpdatesWithAct();
-
-        // Then the shared update key is stored, so the member variant stays hidden too if the user loses the admin role
-        expect(mockDismissMarketingWindow).toHaveBeenCalledWith(announcement.updateKey);
+        expect(mockDismissMarketingWindow).not.toHaveBeenCalled();
     });
 
-    it('renders the admin variant even when the current user personal details are not hydrated yet', async () => {
+    it('renders the window even when the current user personal details are not hydrated yet', async () => {
         // Given an admin of an active workspace whose personal details have not loaded, so only the session knows their login
         await act(async () => {
             await setupOnyxBaseline();
             await Onyx.set(ONYXKEYS.PERSONAL_DETAILS_LIST, {});
-            await Onyx.set(`${ONYXKEYS.COLLECTION.POLICY}${POLICY_ID}`, buildAdminPolicy());
             await waitForBatchedUpdatesWithAct();
         });
 
@@ -491,9 +479,8 @@ describe('ProductMarketingWindowManager', () => {
         renderManager();
         await waitForBatchedUpdatesWithAct();
 
-        // Then the admin variant is chosen from the session login, so the admin is never shown the member variant
-        expect(screen.getByText(adminWindowHeading)).toBeTruthy();
-        expect(screen.queryByText(windowHeading)).toBeNull();
+        // Then the admin window is shown using the session login
+        expect(screen.getByText(windowHeading)).toBeTruthy();
     });
 
     it('shows a loading spinner until the promotional image finishes loading', async () => {
@@ -513,7 +500,7 @@ describe('ProductMarketingWindowManager', () => {
         await waitForBatchedUpdatesWithAct();
 
         expect(screen.queryByTestId('ProductMarketingWindowImageLoading')).toBeNull();
-        expect(screen.UNSAFE_getByType(Image).props.source).toBe(October2026PromoImage);
+        expect(screen.UNSAFE_getByType(Image).props.source).toBe(InsightsLaunchPromoImage);
 
         fireEvent(image, 'onLoadStart');
         await waitForBatchedUpdatesWithAct();
@@ -847,7 +834,7 @@ describe('ProductMarketingWindowManager', () => {
         expect(screen.queryByText(windowHeading)).toBeNull();
     });
 
-    it('stores the current update key before opening the help article after the CTA is pressed', async () => {
+    it('stores the current update key before navigating to Insights Spend after the CTA is pressed', async () => {
         // Given an eligible account that has not dismissed the announcement
         await act(async () => {
             await setupOnyxBaseline();
@@ -861,15 +848,16 @@ describe('ProductMarketingWindowManager', () => {
         fireEvent.press(screen.getByText(ctaLabel));
         await waitForBatchedUpdatesWithAct();
 
-        // Then the dismissal is persisted before the article opens, so the window cannot flash back while the tab opens
+        // Then the dismissal is persisted before navigating, so the window cannot flash back during transition
         expect(mockDismissMarketingWindow).toHaveBeenCalledTimes(1);
         expect(mockDismissMarketingWindow).toHaveBeenCalledWith(announcement.updateKey);
-        expect(mockOpenExternalLink).toHaveBeenCalledTimes(1);
-        expect(mockOpenExternalLink).toHaveBeenCalledWith(CONST.DISTANCE_EXPENSES_FREQUENT_TRIPS_HELP_URL);
+        expect(mockNavigate).toHaveBeenCalledTimes(1);
+        expect(mockNavigate).toHaveBeenCalledWith(ROUTES.INSIGHTS.getRoute(CONST.INSIGHTS.DASHBOARD.SPEND));
+        expect(mockOpenExternalLink).not.toHaveBeenCalled();
 
         const dismissCallOrder = mockDismissMarketingWindow.mock.invocationCallOrder.at(0) ?? Number.NaN;
-        const openLinkCallOrder = mockOpenExternalLink.mock.invocationCallOrder.at(0) ?? Number.NaN;
-        expect(dismissCallOrder).toBeLessThan(openLinkCallOrder);
+        const navigateCallOrder = mockNavigate.mock.invocationCallOrder.at(0) ?? Number.NaN;
+        expect(dismissCallOrder).toBeLessThan(navigateCallOrder);
 
         expect(screen.queryByText(windowHeading)).toBeNull();
     });
@@ -890,7 +878,7 @@ describe('ProductMarketingWindowManager', () => {
         renderManager();
         await waitForBatchedUpdatesWithAct();
 
-        // Then no connections are fetched, because the CTA destination is a fixed external link that needs no workspace data
+        // Then no connections are fetched, because the CTA destination is a fixed in-app route that needs no workspace data
         expect(mockOpenPolicyAccountingPage).not.toHaveBeenCalled();
 
         // When the CTA is pressed on the very first render
@@ -898,8 +886,9 @@ describe('ProductMarketingWindowManager', () => {
         fireEvent.press(screen.getByText(ctaLabel));
         await waitForBatchedUpdatesWithAct();
 
-        // Then it works right away instead of waiting on data it never needed, and opens the admin help section
-        expect(mockOpenExternalLink).toHaveBeenCalledWith(CONST.DISTANCE_RATES_AUTO_UPDATE_HELP_URL);
+        // Then it works right away instead of waiting on data it never needed, and navigates to Insights Spend
+        expect(mockNavigate).toHaveBeenCalledWith(ROUTES.INSIGHTS.getRoute(CONST.INSIGHTS.DASHBOARD.SPEND));
+        expect(mockOpenExternalLink).not.toHaveBeenCalled();
     });
 
     it('uses the fixed-width bottom-right overlay on wide layouts', async () => {

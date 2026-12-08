@@ -9,10 +9,12 @@ import Text from '@components/Text';
 import createRootStackNavigator from '@libs/Navigation/AppNavigator/createRootStackNavigator';
 import {getActiveProductMarketingAnnouncement} from '@libs/ProductMarketingWindowUtils';
 
+import CONST from '@src/CONST';
 import en from '@src/languages/en';
 import NAVIGATORS from '@src/NAVIGATORS';
 import ONYXKEYS from '@src/ONYXKEYS';
 import SCREENS from '@src/SCREENS';
+import type {Policy} from '@src/types/onyx';
 
 import {createNavigationContainerRef, NavigationContainer} from '@react-navigation/native';
 import React from 'react';
@@ -27,11 +29,11 @@ const FIRST_SCREEN_TEXT = 'First screen content';
 const SECOND_SCREEN_TEXT = 'Second screen content';
 const MODAL_SCREEN_TEXT = 'Centered modal screen content';
 
-const announcement = getActiveProductMarketingAnnouncement(false);
+const announcement = getActiveProductMarketingAnnouncement(true);
 if (!announcement) {
     throw new Error('These tests require an active product marketing announcement; update them if the active announcement is removed.');
 }
-const windowHeading = en.productMarketingWindow.member.heading;
+const windowHeading = en.productMarketingWindow.insights.heading;
 
 type TestRootParamList = {
     [SCREENS.CONCIERGE]: undefined;
@@ -97,6 +99,19 @@ describe('ProductMarketingWindow across navigation', () => {
                 [USER_ACCOUNT_ID]: buildPersonalDetails(USER_EMAIL, USER_ACCOUNT_ID, 'User'),
             });
             await Onyx.merge(ONYXKEYS.SESSION, {email: USER_EMAIL, accountID: USER_ACCOUNT_ID});
+            await Onyx.set(`${ONYXKEYS.COLLECTION.POLICY}policy1`, {
+                id: 'policy1',
+                name: 'Test Workspace',
+                type: CONST.POLICY.TYPE.CORPORATE,
+                role: CONST.POLICY.ROLE.ADMIN,
+                owner: USER_EMAIL,
+                employeeList: {
+                    [USER_EMAIL]: {
+                        email: USER_EMAIL,
+                        role: CONST.POLICY.ROLE.ADMIN,
+                    },
+                },
+            } as Policy);
             await waitForBatchedUpdatesWithAct();
         });
 

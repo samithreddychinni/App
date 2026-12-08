@@ -72,6 +72,7 @@ const translations: TranslationDeepObject<typeof en> = {
         notNow: 'Nu niet',
         noThanks: 'Nee, dank je',
         learnMore: 'Meer informatie',
+        tryItOut: 'Probeer het uit',
         buttonConfirm: 'Begrepen',
         name: 'Naam',
         attachment: 'Bijlage',
@@ -13348,13 +13349,9 @@ er bestedingsregels toe om de kasstroom van het bedrijf te beschermen.`,
         },
     },
     productMarketingWindow: {
-        member: {
-            heading: 'Kilometers op de automatische piloot',
-            body: 'Ga direct naar je veelgebruikte ritten en corrigeer de locatie van een stop zonder opnieuw te beginnen.',
-        },
-        admin: {
-            heading: 'Kilometers automatisch geregeld',
-            body: 'Kilometertarieven die zichzelf actueel houden, plus volledige controle over hoe ritten worden vastgelegd.',
+        insights: {
+            heading: 'Inzichten: je uitgaven uitgelegd.',
+            body: 'Zie met één klik waar je geld naartoe gaat, wat je afsluiting vertraagt en welke cijfers erachter zitten.',
         },
     },
     productTrainingTooltip: {

@@ -72,6 +72,7 @@ const translations: TranslationDeepObject<typeof en> = {
         notNow: 'Non ora',
         noThanks: 'No, grazie',
         learnMore: 'Scopri di più',
+        tryItOut: 'Prova ora',
         buttonConfirm: 'Ho capito',
         name: 'Nome',
         attachment: 'Allegato',
@@ -13379,13 +13380,9 @@ Aggiungi altre regole di spesa per proteggere il flusso di cassa aziendale.`,
         },
     },
     productMarketingWindow: {
-        member: {
-            heading: 'Chilometraggio con il pilota automatico',
-            body: 'Vai direttamente ai tuoi viaggi frequenti e correggi la posizione di una tappa senza ricominciare da capo.',
-        },
-        admin: {
-            heading: 'Chilometraggio gestito automaticamente',
-            body: 'Tariffe chilometriche che si aggiornano da sole, più il pieno controllo su come vengono registrati i viaggi.',
+        insights: {
+            heading: 'Analisi: le tue spese, spiegate.',
+            body: 'Scopri dove vanno i tuoi soldi, cosa rallenta la chiusura e i numeri dietro tutto questo con un clic.',
         },
     },
     productTrainingTooltip: {

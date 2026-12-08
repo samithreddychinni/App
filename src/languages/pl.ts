@@ -76,6 +76,7 @@ const translations: TranslationDeepObject<typeof en> = {
         notNow: 'Nie teraz',
         noThanks: 'Nie, dziękuję',
         learnMore: 'Dowiedz się więcej',
+        tryItOut: 'Wypróbuj',
         buttonConfirm: 'Rozumiem',
         name: 'Nazwa',
         attachment: 'Załącznik',
@@ -13444,13 +13445,9 @@ Dodaj więcej zasad wydatków, żeby chronić płynność finansową firmy.`,
         },
     },
     productMarketingWindow: {
-        member: {
-            heading: 'Kilometrówka na autopilocie',
-            body: 'Przejdź od razu do częstych tras i popraw lokalizację przystanku bez zaczynania od nowa.',
-        },
-        admin: {
-            heading: 'Kilometrówka obsługiwana automatycznie',
-            body: 'Stawki za kilometr, które same się aktualizują, oraz pełna kontrola nad tym, jak rejestrowane są przejazdy.',
+        insights: {
+            heading: 'Analizy: Twoje wydatki wyjaśnione.',
+            body: 'Sprawdź jednym kliknięciem, dokąd trafiają Twoje pieniądze, co spowalnia zamknięcie miesiąca i jakie liczby za tym stoją.',
         },
     },
     productTrainingTooltip: {

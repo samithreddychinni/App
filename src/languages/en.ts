@@ -127,6 +127,7 @@ const translations = {
         notNow: 'Not now',
         noThanks: 'No thanks',
         learnMore: 'Learn more',
+        tryItOut: 'Try it out',
         buttonConfirm: 'Got it',
         name: 'Name',
         attachment: 'Attachment',
@@ -13849,13 +13850,9 @@ const translations = {
         },
     },
     productMarketingWindow: {
-        member: {
-            heading: 'Mileage on cruise control',
-            body: "Jump straight to your frequent trips and fix a trip's stop location without starting over.",
-        },
-        admin: {
-            heading: 'Mileage handled automatically',
-            body: 'Mileage rates that keep themselves current, plus total control over how trips get logged.',
+        insights: {
+            heading: 'Insights: Your spend, explained.',
+            body: "See where your money goes, what's slowing your close, and the numbers behind it all in one click.",
         },
     },
     productTrainingTooltip: {

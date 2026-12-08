@@ -72,6 +72,7 @@ const translations: TranslationDeepObject<typeof en> = {
         notNow: '暂不处理',
         noThanks: '不用了，谢谢',
         learnMore: '了解详情',
+        tryItOut: '试用一下',
         buttonConfirm: '明白了',
         name: '姓名',
         attachment: '附件',
@@ -12843,13 +12844,9 @@ ${reportName}`,
         },
     },
     productMarketingWindow: {
-        member: {
-            heading: '里程记录，轻松自动',
-            body: '直接跳转到常用行程，无需重新开始即可修正行程的停靠地点。',
-        },
-        admin: {
-            heading: '里程自动处理',
-            body: '里程费率自动保持最新，并可全面控制行程的记录方式。',
+        insights: {
+            heading: '洞见：清晰解读您的支出。',
+            body: '只需一键，即可查看资金流向、影响结账进度的原因以及背后的各项数据。',
         },
     },
     productTrainingTooltip: {

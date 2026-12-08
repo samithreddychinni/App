@@ -61,6 +61,7 @@ const translations: TranslationDeepObject<typeof en> = {
         notNow: 'Ahora no',
         noThanks: 'No, gracias',
         learnMore: 'Más información',
+        tryItOut: 'Pruébalo',
         buttonConfirm: 'Ok, entendido',
         name: 'Nombre',
         attachment: 'Archivo adjunto',
@@ -13690,13 +13691,9 @@ ${reportName}`,
         },
     },
     productMarketingWindow: {
-        member: {
-            heading: 'Kilometraje en piloto automático',
-            body: 'Accede directamente a tus viajes frecuentes y corrige la ubicación de una parada sin empezar de nuevo.',
-        },
-        admin: {
-            heading: 'Kilometraje gestionado automáticamente',
-            body: 'Tasas de kilometraje que se mantienen actualizadas solas, además de control total sobre cómo se registran los viajes.',
+        insights: {
+            heading: 'Análisis: tus gastos, explicados.',
+            body: 'Ve adónde va tu dinero, qué está ralentizando tu cierre y los números detrás de todo con un solo clic.',
         },
     },
     productTrainingTooltip: {

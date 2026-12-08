@@ -1,20 +1,41 @@
-import {isProductMarketingAnnouncementDismissed} from '@libs/ProductMarketingWindowUtils';
+import {getActiveProductMarketingAnnouncement, isProductMarketingAnnouncementDismissed} from '@libs/ProductMarketingWindowUtils';
 import type {ProductMarketingAnnouncement} from '@libs/ProductMarketingWindowUtils';
 
+import CONST from '@src/CONST';
+import ROUTES from '@src/ROUTES';
+
 const activeAnnouncement: ProductMarketingAnnouncement = {
-    updateKey: 'productUpdateOctober2026',
+    updateKey: CONST.MARKETING_WINDOW_UPDATE_KEYS.PRODUCT_UPDATE_DECEMBER_2026_INSIGHTS,
     visual: {type: 'illustration', name: 'Rules'},
-    heading: 'productMarketingWindow.member.heading',
-    body: 'productMarketingWindow.member.body',
-    ctaLabel: 'common.learnMore',
-    ctaUrl: 'https://help.expensify.com',
+    heading: 'productMarketingWindow.insights.heading',
+    body: 'productMarketingWindow.insights.body',
+    ctaLabel: 'common.tryItOut',
+    ctaDestination: {type: 'route', route: ROUTES.INSIGHTS.getRoute(CONST.INSIGHTS.DASHBOARD.SPEND)},
 };
 
-const OLDER_UPDATE_KEY = 'productUpdateSeptember2026';
+const OLDER_UPDATE_KEY = 'productUpdateOctober2026';
 // A key a future release will add that this client has never heard of, which marks the client as stale.
-const UNKNOWN_UPDATE_KEY = 'productUpdateNovember2026';
+const UNKNOWN_UPDATE_KEY = 'productUpdateJanuary2027';
 
 describe('ProductMarketingWindowUtils', () => {
+    describe('getActiveProductMarketingAnnouncement', () => {
+        it('returns null for non-admins', () => {
+            expect(getActiveProductMarketingAnnouncement(false)).toBeNull();
+        });
+
+        it('returns the Insights launch announcement for admins', () => {
+            const announcement = getActiveProductMarketingAnnouncement(true);
+            expect(announcement).toEqual({
+                updateKey: CONST.MARKETING_WINDOW_UPDATE_KEYS.PRODUCT_UPDATE_DECEMBER_2026_INSIGHTS,
+                visual: {type: 'image', source: expect.anything()},
+                heading: 'productMarketingWindow.insights.heading',
+                body: 'productMarketingWindow.insights.body',
+                ctaLabel: 'common.tryItOut',
+                ctaDestination: {type: 'route', route: ROUTES.INSIGHTS.getRoute(CONST.INSIGHTS.DASHBOARD.SPEND)},
+            });
+        });
+    });
+
     describe('isProductMarketingAnnouncementDismissed', () => {
         it('returns false when there is no announcement', () => {
             expect(isProductMarketingAnnouncementDismissed(null, activeAnnouncement.updateKey)).toBe(false);
