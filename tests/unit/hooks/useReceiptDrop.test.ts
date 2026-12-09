@@ -80,6 +80,7 @@ describe('useReceiptDrop', () => {
     });
 
     it('waits for participants save to resolve before navigating to confirmation', async () => {
+        // Given a receipt drop on an open expense report whose participants save has not finished yet
         const deferred = createDeferred();
         jest.mocked(initMoneyRequest).mockReturnValue(
             createMock<NonNullable<ReturnType<typeof initMoneyRequest>>>({
@@ -101,18 +102,22 @@ describe('useReceiptDrop', () => {
         );
         await waitForBatchedUpdatesWithAct();
 
+        // When the file is dropped
         const file = new File(['receipt'], 'receipt.png', {type: 'image/png'});
         await act(async () => {
             mockOnFilesValidated([file], []);
         });
 
+        // Then the confirmation page is not opened yet, otherwise it would assign the default participants and replace the expense report with the workspace chat
         expect(jest.mocked(Navigation.navigate)).not.toHaveBeenCalled();
 
+        // When the participants save finishes
         await act(async () => {
             deferred.resolve();
             await deferred.promise;
         });
 
+        // Then the confirmation page opens for the report that received the drop
         expect(jest.mocked(Navigation.navigate)).toHaveBeenCalledTimes(1);
         expect(jest.mocked(Navigation.navigate)).toHaveBeenCalledWith(
             ROUTES.MONEY_REQUEST_STEP_CONFIRMATION.getRoute(CONST.IOU.ACTION.CREATE, CONST.IOU.TYPE.SUBMIT, CONST.IOU.OPTIMISTIC_TRANSACTION_ID, reportID),
@@ -120,6 +125,7 @@ describe('useReceiptDrop', () => {
     });
 
     it('sets participants for all dropped transaction IDs when multiple files are dropped', async () => {
+        // Given a drop of two receipts on an open expense report
         const deferred = createDeferred();
         jest.mocked(initMoneyRequest).mockReturnValue(
             createMock<NonNullable<ReturnType<typeof initMoneyRequest>>>({
@@ -142,6 +148,7 @@ describe('useReceiptDrop', () => {
         );
         await waitForBatchedUpdatesWithAct();
 
+        // When both files are dropped
         const firstFile = new File(['first'], 'first.png', {type: 'image/png'});
         const secondFile = new File(['second'], 'second.png', {
             type: 'image/png',
@@ -150,16 +157,19 @@ describe('useReceiptDrop', () => {
             mockOnFilesValidated([firstFile, secondFile], []);
         });
 
+        // Then every dropped expense gets its participants saved in one call before navigating
         expect(jest.mocked(setMoneyRequestReceipt).mock.calls.map(([id]) => id)).toEqual([CONST.IOU.OPTIMISTIC_TRANSACTION_ID, 'second-tx-id']);
         expect(jest.mocked(setMultipleMoneyRequestParticipantsFromReport)).toHaveBeenCalledTimes(1);
         expect(jest.mocked(setMultipleMoneyRequestParticipantsFromReport)).toHaveBeenCalledWith([CONST.IOU.OPTIMISTIC_TRANSACTION_ID, 'second-tx-id'], expenseReport, accountID);
         expect(jest.mocked(Navigation.navigate)).not.toHaveBeenCalled();
 
+        // When the save finishes
         await act(async () => {
             deferred.resolve();
             await deferred.promise;
         });
 
+        // Then the confirmation page opens once
         expect(jest.mocked(Navigation.navigate)).toHaveBeenCalledTimes(1);
         expect(jest.mocked(Navigation.navigate)).toHaveBeenCalledWith(
             ROUTES.MONEY_REQUEST_STEP_CONFIRMATION.getRoute(CONST.IOU.ACTION.CREATE, CONST.IOU.TYPE.SUBMIT, CONST.IOU.OPTIMISTIC_TRANSACTION_ID, reportID),
