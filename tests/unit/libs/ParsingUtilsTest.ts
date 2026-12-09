@@ -263,4 +263,19 @@ describe('parseExpensiMarkWithShortMentions', () => {
         // Then only the workspace room receives a mention-report range
         expect(result).toEqual([{type: 'mention-report', start: text.indexOf('#finance'), length: '#finance'.length}]);
     });
+
+    test('returns empty ranges instead of throwing when parseExpensiMark fails on malformed linked-image markdown', () => {
+        // Given markdown converted from a linked image with a multiline heading in alt text
+        const multilineAltMarkdown = '[![foo\n# bar](https://example.com/a.png)](https://example.com)';
+        // And markdown converted from a linked image with a relative href and mention-like alt text
+        const relativeLinkMentionAltMarkdown = '[![@john](https://example.com/a.png)](/receipt)';
+
+        // When live Markdown parses both inputs
+        const multilineResult = parseExpensiMarkWithShortMentions(multilineAltMarkdown, ['john'], []);
+        const relativeLinkResult = parseExpensiMarkWithShortMentions(relativeLinkMentionAltMarkdown, ['john'], []);
+
+        // Then both return empty ranges instead of throwing an unhandled composer exception
+        expect(multilineResult).toEqual([]);
+        expect(relativeLinkResult).toEqual([]);
+    });
 });

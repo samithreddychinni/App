@@ -78,16 +78,21 @@ function getEmojiReplacementText(image: HTMLImageElement): string {
     return shortcode?.length ? shortcode : image.alt;
 }
 
+const ALT_ATTRIBUTE_REGEX = /(\balt\s*=\s*)(?:"([^"]*)"|'([^']*)')/i;
+const ALT_NEWLINE_REGEX = /(?:[\r\n]|&#(?:10|13|x0?[ad]);)+/gi;
+
 /**
- * Replaces recognized emoji image tags while preserving every other character from the original clipboard HTML.
+ * Replaces recognized emoji image tags and collapses newlines in image alt attributes
+ * while preserving every other character from the original clipboard HTML.
  *
  * @param html Original clipboard HTML.
  * @param images Images parsed from the clipboard HTML.
  * @param replacements Replacement text keyed by its corresponding parsed image.
- * @returns Clipboard HTML with only recognized emoji image tags replaced.
+ * @returns Clipboard HTML with emoji tags replaced and multiline image alt attributes normalized.
  */
-function replaceEmojiImagesInHTML(html: string, images: HTMLImageElement[], replacements: Map<HTMLImageElement, string>): string {
-    if (replacements.size === 0) {
+function prepareImagesInHTML(html: string, images: HTMLImageElement[], replacements: Map<HTMLImageElement, string>): string {
+    const hasMultilineAlt = images.some((image) => !replacements.has(image) && /[\r\n]/.test(image.alt));
+    if (replacements.size === 0 && !hasMultilineAlt) {
         return html;
     }
 
@@ -99,29 +104,47 @@ function replaceEmojiImagesInHTML(html: string, images: HTMLImageElement[], repl
 
     const sourceReplacements: Array<{startIndex: number; endIndex: number; text: string}> = [];
     for (const [index, image] of images.entries()) {
-        const replacement = replacements.get(image);
-        if (!replacement) {
-            continue;
-        }
-
         const sourceImage = sourceImages.at(index);
         if (sourceImage?.startIndex === null || sourceImage?.startIndex === undefined || sourceImage.endIndex === null) {
             return html;
         }
 
-        sourceReplacements.push({
-            startIndex: sourceImage.startIndex,
-            endIndex: sourceImage.endIndex,
-            text: Str.htmlEncode(replacement),
+        const replacement = replacements.get(image);
+        if (replacement) {
+            sourceReplacements.push({
+                startIndex: sourceImage.startIndex,
+                endIndex: sourceImage.endIndex,
+                text: Str.htmlEncode(replacement),
+            });
+            continue;
+        }
+
+        if (!/[\r\n]/.test(image.alt)) {
+            continue;
+        }
+
+        const imageTag = html.slice(sourceImage.startIndex, sourceImage.endIndex + 1);
+        const normalizedImageTag = imageTag.replace(ALT_ATTRIBUTE_REGEX, (_match, prefix: string, doubleQuoted?: string, singleQuoted?: string) => {
+            const quote = doubleQuoted !== undefined ? '"' : "'";
+            const rawAlt = doubleQuoted ?? singleQuoted ?? '';
+            return `${prefix}${quote}${rawAlt.replace(ALT_NEWLINE_REGEX, ' ')}${quote}`;
         });
+
+        if (normalizedImageTag !== imageTag) {
+            sourceReplacements.push({
+                startIndex: sourceImage.startIndex,
+                endIndex: sourceImage.endIndex,
+                text: normalizedImageTag,
+            });
+        }
     }
 
-    let htmlWithEmojiReplacements = html;
+    let preparedHTML = html;
     for (const replacement of sourceReplacements.toSorted((first, second) => second.startIndex - first.startIndex)) {
-        htmlWithEmojiReplacements = htmlWithEmojiReplacements.slice(0, replacement.startIndex) + replacement.text + htmlWithEmojiReplacements.slice(replacement.endIndex + 1);
+        preparedHTML = preparedHTML.slice(0, replacement.startIndex) + replacement.text + preparedHTML.slice(replacement.endIndex + 1);
     }
 
-    return htmlWithEmojiReplacements;
+    return preparedHTML;
 }
 
 const useHtmlPaste: UseHtmlPaste = (textInputRef, preHtmlPasteCallback, isActive = false, maxLength = CONST.MAX_COMMENT_LENGTH + 1) => {
@@ -242,7 +265,7 @@ const useHtmlPaste: UseHtmlPaste = (textInputRef, preHtmlPasteCallback, isActive
                     emojiImageReplacements.set(image, emojiText);
                 }
 
-                preparedHTML = replaceEmojiImagesInHTML(pastedHTML, embeddedImages, emojiImageReplacements);
+                preparedHTML = prepareImagesInHTML(pastedHTML, embeddedImages, emojiImageReplacements);
             }
 
             // Empty HTML, native `<p dir="ltr">` wrappers, and HTML that converts to nothing fall back to text/plain.

@@ -130,4 +130,15 @@ describe('useHtmlPaste composer paste', () => {
         // Then the stored plain text is kept, because converting that wrapper would replace the markdown
         expect(textInputElement.textContent).toBe('native markdown');
     });
+
+    it('normalizes newlines inside linked image alt text so pasted receipt HTML stays single-line', async () => {
+        // Given receipt-style HTML with a linked image whose alt attribute contains a newline and heading marker
+        const html = '<table><tbody><tr><td><a href="https://example.com"><img src="https://example.com/a.png" alt="Receipt\n# 123"></a></td></tr></tbody></table>';
+
+        // When the composer handles the paste
+        await pasteIntoComposer('Receipt # 123', html);
+
+        // Then the alt newline is collapsed so the pasted markdown does not break heading parsing
+        expect(textInputElement.textContent).toBe('[![Receipt # 123](https://example.com/a.png)](https://example.com)');
+    });
 });
