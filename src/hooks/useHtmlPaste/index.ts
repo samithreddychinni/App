@@ -80,19 +80,33 @@ function getEmojiReplacementText(image: HTMLImageElement): string {
 
 const ALT_ATTRIBUTE_REGEX = /(\balt\s*=\s*)(?:"([^"]*)"|'([^']*)')/i;
 const ALT_NEWLINE_REGEX = /(?:[\r\n]|&#(?:10|13|x0?[ad]);)+/gi;
+const HREF_ATTRIBUTE_REGEX = /(\shref\s*=\s*)(?:"([^"]*)"|'([^']*)')/i;
+const OPEN_ANCHOR_TAG_REGEX = /^<a\b(?:"[^"]*"|'[^']*'|[^'">])*>/i;
+
+function findEnclosingAnchor(node: ReturnType<typeof DomUtils.getElementsByTagName>[number]) {
+    let current = node.parent;
+    while (current) {
+        if (DomUtils.isTag(current) && current.name === 'a') {
+            return current;
+        }
+        current = current.parent;
+    }
+    return null;
+}
 
 /**
- * Replaces recognized emoji image tags and collapses newlines in image alt attributes
- * while preserving every other character from the original clipboard HTML.
+ * Replaces recognized emoji image tags, collapses newlines in image alt attributes, and percent-encodes
+ * parentheses in enclosing anchor href attributes while preserving every other character from the original clipboard HTML.
  *
  * @param html Original clipboard HTML.
  * @param images Images parsed from the clipboard HTML.
  * @param replacements Replacement text keyed by its corresponding parsed image.
- * @returns Clipboard HTML with emoji tags replaced and multiline image alt attributes normalized.
+ * @returns Clipboard HTML with emoji tags replaced, multiline image alt attributes normalized, and linked-image href parentheses encoded.
  */
 function prepareImagesInHTML(html: string, images: HTMLImageElement[], replacements: Map<HTMLImageElement, string>): string {
     const hasMultilineAlt = images.some((image) => !replacements.has(image) && /[\r\n]/.test(image.alt));
-    if (replacements.size === 0 && !hasMultilineAlt) {
+    const hasParenLinkedImage = images.some((image) => !replacements.has(image) && /[()]/.test(image.closest('a')?.getAttribute('href') ?? ''));
+    if (replacements.size === 0 && !hasMultilineAlt && !hasParenLinkedImage) {
         return html;
     }
 
@@ -103,6 +117,7 @@ function prepareImagesInHTML(html: string, images: HTMLImageElement[], replaceme
     }
 
     const sourceReplacements: Array<{startIndex: number; endIndex: number; text: string}> = [];
+    const encodedAnchors = new Set<(typeof sourceImages)[number]>();
     for (const [index, image] of images.entries()) {
         const sourceImage = sourceImages.at(index);
         if (sourceImage?.startIndex === null || sourceImage?.startIndex === undefined || sourceImage.endIndex === null) {
@@ -119,23 +134,43 @@ function prepareImagesInHTML(html: string, images: HTMLImageElement[], replaceme
             continue;
         }
 
-        if (!/[\r\n]/.test(image.alt)) {
-            continue;
+        if (/[\r\n]/.test(image.alt)) {
+            const imageTag = html.slice(sourceImage.startIndex, sourceImage.endIndex + 1);
+            const normalizedImageTag = imageTag.replace(ALT_ATTRIBUTE_REGEX, (_match, prefix: string, doubleQuoted?: string, singleQuoted?: string) => {
+                const quote = doubleQuoted !== undefined ? '"' : "'";
+                const rawAlt = doubleQuoted ?? singleQuoted ?? '';
+                return `${prefix}${quote}${rawAlt.replace(ALT_NEWLINE_REGEX, ' ')}${quote}`;
+            });
+
+            if (normalizedImageTag !== imageTag) {
+                sourceReplacements.push({
+                    startIndex: sourceImage.startIndex,
+                    endIndex: sourceImage.endIndex,
+                    text: normalizedImageTag,
+                });
+            }
         }
 
-        const imageTag = html.slice(sourceImage.startIndex, sourceImage.endIndex + 1);
-        const normalizedImageTag = imageTag.replace(ALT_ATTRIBUTE_REGEX, (_match, prefix: string, doubleQuoted?: string, singleQuoted?: string) => {
-            const quote = doubleQuoted !== undefined ? '"' : "'";
-            const rawAlt = doubleQuoted ?? singleQuoted ?? '';
-            return `${prefix}${quote}${rawAlt.replace(ALT_NEWLINE_REGEX, ' ')}${quote}`;
-        });
+        const enclosingAnchor = findEnclosingAnchor(sourceImage);
+        if (enclosingAnchor && !encodedAnchors.has(enclosingAnchor) && enclosingAnchor.startIndex !== null && enclosingAnchor.startIndex !== undefined) {
+            encodedAnchors.add(enclosingAnchor);
+            const openTagMatch = OPEN_ANCHOR_TAG_REGEX.exec(html.slice(enclosingAnchor.startIndex));
+            if (openTagMatch) {
+                const openTag = openTagMatch[0];
+                const encodedOpenTag = openTag.replace(HREF_ATTRIBUTE_REGEX, (_match, prefix: string, doubleQuoted?: string, singleQuoted?: string) => {
+                    const quote = doubleQuoted !== undefined ? '"' : "'";
+                    const rawHref = doubleQuoted ?? singleQuoted ?? '';
+                    return `${prefix}${quote}${rawHref.replace(/[()]/g, (paren) => (paren === '(' ? '%28' : '%29'))}${quote}`;
+                });
 
-        if (normalizedImageTag !== imageTag) {
-            sourceReplacements.push({
-                startIndex: sourceImage.startIndex,
-                endIndex: sourceImage.endIndex,
-                text: normalizedImageTag,
-            });
+                if (encodedOpenTag !== openTag) {
+                    sourceReplacements.push({
+                        startIndex: enclosingAnchor.startIndex,
+                        endIndex: enclosingAnchor.startIndex + openTag.length - 1,
+                        text: encodedOpenTag,
+                    });
+                }
+            }
         }
     }
 

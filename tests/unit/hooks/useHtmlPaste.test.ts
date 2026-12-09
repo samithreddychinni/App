@@ -141,4 +141,27 @@ describe('useHtmlPaste composer paste', () => {
         // Then the alt newline is collapsed so the pasted markdown does not break heading parsing
         expect(textInputElement.textContent).toBe('[![Receipt # 123](https://example.com/a.png)](https://example.com)');
     });
+
+    it('percent-encodes parentheses in linked image hrefs while leaving plain anchor hrefs untouched', async () => {
+        // Given HTML with linked images whose anchor hrefs contain parentheses (including query params and nested parens) alongside a plain anchor with parentheses
+        const html = [
+            '<a href="https://e.com/a(b)"><img src="https://x.com/a.png?x=1" alt="x"></a>',
+            '<a href="https://e.com/?u=(1)&amp;v=2"><img src="https://x.com/a.png?x=1" alt="x"></a>',
+            '<a href="https://e.com/a(b(c)d)"><img src="https://x.com/a.png?x=1&amp;y=2" alt="x"></a>',
+            '<a href="https://e.com/a(b)">plain</a>',
+        ].join(' ');
+
+        // When the composer handles the paste
+        await pasteIntoComposer('x', html);
+
+        // Then parentheses are percent-encoded only in hrefs of anchors containing images
+        expect(textInputElement.textContent).toBe(
+            [
+                '[![x](https://x.com/a.png?x=1)](https://e.com/a%28b%29)',
+                '[![x](https://x.com/a.png?x=1)](https://e.com/?u=%281%29&v=2)',
+                '[![x](https://x.com/a.png?x=1&y=2)](https://e.com/a%28b%28c%29d%29)',
+                '[plain](https://e.com/a(b))',
+            ].join(' '),
+        );
+    });
 });
