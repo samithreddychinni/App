@@ -1,9 +1,10 @@
 import {openLink} from '@libs/actions/Link';
 import Navigation from '@libs/Navigation/Navigation';
+import {isPolicyAdmin} from '@libs/PolicyUtils';
 
 import CONST from '@src/CONST';
 import ROUTES from '@src/ROUTES';
-import type {Session} from '@src/types/onyx';
+import type {Policy, Session} from '@src/types/onyx';
 import type PrivatePromoDiscount from '@src/types/onyx/PrivatePromoDiscount';
 
 import type {Locale as DateFnsLocale} from 'date-fns';
@@ -65,6 +66,11 @@ function getExpensifyCodeDiscountMessage(
     return translate('subscription.expensifyCode.discountMessage', `${promoDiscountValue}`, `${validBillingCycles ?? ''}`);
 }
 
+/** The #admins room to link from the subscription pages. Personal workspaces store "0" because they have no such room. */
+function getSubscriptionAdminsRoomReportID(policy: OnyxEntry<Policy>): string | undefined {
+    return isPolicyAdmin(policy) && Number(policy?.chatReportIDAdmins) ? policy?.chatReportIDAdmins?.toString() : undefined;
+}
+
 function openSubscriptionDescriptionLink(href: string, adminsChatReportID: string | undefined, environmentURL: string, session: OnyxEntry<Session>): void {
     if (href.endsWith(CONST.SUBSCRIPTION.ADMINS_ROOM_LINK)) {
         if (adminsChatReportID) {
@@ -77,4 +83,11 @@ function openSubscriptionDescriptionLink(href: string, adminsChatReportID: strin
     }
 }
 
-export {getNewSubscriptionRenewalDate, formatSubscriptionEndDate, getPrivatePromoDiscountInfo, getExpensifyCodeDiscountMessage, openSubscriptionDescriptionLink};
+export {
+    getNewSubscriptionRenewalDate,
+    formatSubscriptionEndDate,
+    getPrivatePromoDiscountInfo,
+    getExpensifyCodeDiscountMessage,
+    openSubscriptionDescriptionLink,
+    getSubscriptionAdminsRoomReportID,
+};

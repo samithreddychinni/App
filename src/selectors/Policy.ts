@@ -71,14 +71,13 @@ type OwnedPaidPoliciesCounts = {
 
 /**
  * Creates a selector returning only the counts of owned paid policies, so subscribers don't re-render
- * when anything else on the policy collection changes. Archived workspaces are no longer billed and stay
- * in the policy collection after they are archived, so they must not count towards "is this the user's
- * last paid workspace" checks (final bill calculation, outstanding balance guard).
+ * when anything else on the policy collection changes. Used by the "is this the user's last paid workspace"
+ * checks (final bill calculation, outstanding balance guard).
  */
 const createOwnedPaidPoliciesCountsSelector =
     (currentUserAccountID: number | undefined) =>
     (policies: OnyxCollection<Policy>): OwnedPaidPoliciesCounts => {
-        const ownedPaidPolicies = getOwnedPaidPolicies(policies, currentUserAccountID).filter((policy) => !isArchivedPolicy(policy));
+        const ownedPaidPolicies = getOwnedPaidPolicies(policies, currentUserAccountID);
         return {
             total: ownedPaidPolicies.length,
             active: ownedPaidPolicies.filter((policy) => !isPendingDeletePolicy(policy)).length,

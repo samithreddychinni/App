@@ -33,11 +33,17 @@ import useThemeStyles from '@hooks/useThemeStyles';
 
 import {openLink} from '@libs/actions/Link';
 import {convertToShortDisplayString} from '@libs/CurrencyUtils';
-import {getPolicyIDOrDefault, isPolicyAdmin} from '@libs/PolicyUtils';
+import {getPolicyIDOrDefault} from '@libs/PolicyUtils';
 
 import Navigation from '@navigation/Navigation';
 
-import {formatSubscriptionEndDate, getExpensifyCodeDiscountMessage, getPrivatePromoDiscountInfo, openSubscriptionDescriptionLink} from '@pages/settings/Subscription/utils';
+import {
+    formatSubscriptionEndDate,
+    getExpensifyCodeDiscountMessage,
+    getPrivatePromoDiscountInfo,
+    getSubscriptionAdminsRoomReportID,
+    openSubscriptionDescriptionLink,
+} from '@pages/settings/Subscription/utils';
 import ToggleSettingOptionRow from '@pages/workspace/workflows/ToggleSettingsOptionRow';
 
 import variables from '@styles/variables';
@@ -105,7 +111,7 @@ function AnnualSavingsInfo() {
     const [session] = useOnyx(ONYXKEYS.SESSION, {selector: authTokenTypeSelector});
     const [activePolicyID] = useOnyx(ONYXKEYS.NVP_ACTIVE_POLICY_ID);
     const [adminsChatReportID] = useOnyx(`${ONYXKEYS.COLLECTION.POLICY}${getPolicyIDOrDefault(activePolicyID)}`, {
-        selector: (policy) => (isPolicyAdmin(policy) && policy?.chatReportIDAdmins ? policy.chatReportIDAdmins.toString() : undefined),
+        selector: getSubscriptionAdminsRoomReportID,
     });
     const [isVisible, setVisible] = useState(false);
     const {anchorRef, anchorPosition, contentPaddingStyle, outerStyle, innerContainerStyle} = useAnchoredInfoPopover(isVisible);

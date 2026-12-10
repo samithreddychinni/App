@@ -20,13 +20,12 @@ import useThemeIllustrations from '@hooks/useThemeIllustrations';
 import useThemeStyles from '@hooks/useThemeStyles';
 
 import {convertToShortDisplayString} from '@libs/CurrencyUtils';
-import {isPolicyAdmin} from '@libs/PolicyUtils';
 import {getSubscriptionPrice, isSubscriptionTypeOfInvoicing, shouldUseSimplifiedCollectSubscriptionUI} from '@libs/SubscriptionUtils';
 
 import Navigation from '@navigation/Navigation';
 
 import NotFoundPage from '@pages/ErrorPage/NotFoundPage';
-import {openSubscriptionDescriptionLink} from '@pages/settings/Subscription/utils';
+import {getSubscriptionAdminsRoomReportID, openSubscriptionDescriptionLink} from '@pages/settings/Subscription/utils';
 
 import variables from '@styles/variables';
 
@@ -46,7 +45,6 @@ function SubscriptionSettings() {
     const activePolicy = usePolicy(activePolicyID);
     const {environmentURL} = useEnvironment();
     const [session] = useOnyx(ONYXKEYS.SESSION, {selector: authTokenTypeSelector});
-    const isActivePolicyAdmin = isPolicyAdmin(activePolicy);
     const subscriptionPlan = useSubscriptionPlan();
     const preferredCurrency = usePreferredCurrency();
     const themeIllustrations = useThemeIllustrations();
@@ -59,7 +57,7 @@ function SubscriptionSettings() {
         convertToShortDisplayString(subscriptionPrice, preferredCurrency),
         convertToShortDisplayString(subscriptionPrice * CONST.SUBSCRIPTION_PRICE_FACTOR, preferredCurrency),
     );
-    const adminsChatReportID = isActivePolicyAdmin && activePolicy?.chatReportIDAdmins ? activePolicy.chatReportIDAdmins?.toString() : undefined;
+    const adminsChatReportID = getSubscriptionAdminsRoomReportID(activePolicy);
     const shouldUseSimplifiedCollectUI = shouldUseSimplifiedCollectSubscriptionUI(subscriptionPlan, hasTeam2025Pricing);
     const collectPriceDisplay = convertToShortDisplayString(subscriptionPrice, preferredCurrency);
 

@@ -151,7 +151,9 @@ function getPoliciesForRoomCreation(policies: OnyxCollection<Policy> | null, cur
 
 function getOwnedPaidPolicies(policies: OnyxCollection<Policy> | null, currentUserAccountID: number | undefined): readonly Policy[] {
     return ownedPaidPoliciesMemo(policies, String(currentUserAccountID), () =>
-        Object.values(policies ?? {}).filter((policy): policy is Policy => isPolicyOwner(policy, currentUserAccountID ?? CONST.DEFAULT_NUMBER_ID) && isPaidGroupPolicy(policy)),
+        Object.values(policies ?? {}).filter(
+            (policy): policy is Policy => isPolicyOwner(policy, currentUserAccountID ?? CONST.DEFAULT_NUMBER_ID) && isPaidGroupPolicy(policy) && !isArchivedPolicy(policy),
+        ),
     );
 }
 
