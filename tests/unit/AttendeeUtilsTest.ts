@@ -136,16 +136,22 @@ describe('AttendeeUtils', () => {
             expect(normalizeAttendees(undefined)).toEqual([]);
         });
 
-        it('should normalize each attendee in the list', () => {
+        it('should normalize each attendee and drop wholly blank attendees', () => {
             const attendees: Attendee[] = [
                 {email: '  one@example.com  ', displayName: ' One ', avatarUrl: ''},
                 {displayName: '   ', avatarUrl: ''},
+                {email: '   ', displayName: '', avatarUrl: ''},
+                {displayName: 'Name Only', avatarUrl: ''},
             ];
 
             expect(normalizeAttendees(attendees)).toEqual([
                 {email: 'one@example.com', displayName: 'One', avatarUrl: ''},
-                {displayName: '', avatarUrl: ''},
+                {displayName: 'Name Only', avatarUrl: ''},
             ]);
+        });
+
+        it('should return an empty array when all attendees are blank', () => {
+            expect(normalizeAttendees([{avatarUrl: '', displayName: ''}])).toEqual([]);
         });
     });
 

@@ -67,6 +67,7 @@ import {
     buildOptimisticTransaction,
     getAmount,
     getCurrency,
+    getAttendees,
     getMerchant,
     getRateID,
     getWaypoints,
@@ -2229,7 +2230,7 @@ function convertBulkTrackedExpensesToIOU({
         const commentText = typeof transaction.comment === 'string' ? transaction.comment : (transaction.comment?.comment ?? '');
         const parsedComment = getParsedComment(Parser.htmlToMarkdown(commentText, {accountIDToName}));
 
-        const attendees = transaction.comment?.attendees;
+        const attendees = getAttendees(transaction);
 
         const transactionThreadReportID = (linkedTrackedExpenseReportAction as OnyxTypes.ReportAction).childReportID;
 

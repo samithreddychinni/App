@@ -51,6 +51,7 @@ import {
 import {buildSearchQueryJSON, getDateFilterRange} from '@libs/SearchQueryUtils';
 import {isTagMissing} from '@libs/TagUtils';
 import {
+    getAttendees,
     getChildTransactions,
     getCreated,
     hasValidModifiedAmount,
@@ -896,7 +897,7 @@ function updateSplitTransactions({
                 category: splitExpense.category,
                 tag: splitExpense.tags?.[0],
                 originalTransactionID,
-                attendees: splitTransaction?.comment?.attendees ?? originalTransactionAttendees,
+                attendees: splitTransaction?.comment?.attendees ? getAttendees(splitTransaction) : originalTransactionAttendees,
                 source: CONST.IOU.TYPE.SPLIT,
                 linkedTrackedExpenseReportAction: currentReportAction,
                 pendingAction: splitTransaction ? (splitTransaction.pendingAction ?? null) : CONST.RED_BRICK_ROAD_PENDING_ACTION.ADD,

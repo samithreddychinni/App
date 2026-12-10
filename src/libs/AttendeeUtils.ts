@@ -30,7 +30,7 @@ function normalizeAttendee(attendee: Attendee): Attendee {
 }
 
 function normalizeAttendees(attendees: Attendee[] | undefined): Attendee[] {
-    return (attendees ?? []).map(normalizeAttendee);
+    return (attendees ?? []).map(normalizeAttendee).filter((attendee) => !!(attendee.email || attendee.displayName));
 }
 
 /**

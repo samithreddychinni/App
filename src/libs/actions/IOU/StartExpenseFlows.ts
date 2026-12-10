@@ -307,13 +307,12 @@ function createDraftTransactionAndNavigateToParticipantSelector({
         .filter(Boolean)
         .find((action) => isMoneyRequestAction(action) && getOriginalMessage(action)?.IOUTransactionID === transactionID);
 
-    const {created, amount, currency, merchant, mccGroup} = getTransactionDetails(transaction) ?? {};
+    const {created, amount, currency, merchant, mccGroup, attendees} = getTransactionDetails(transaction) ?? {};
     const isMerchantValid = !isInvalidMerchantValue(merchant);
     const baseComment = getTransactionCommentObject(transaction);
-    // Use modifiedAttendees if present (for edited transactions), otherwise use the attendees from comment
     const comment = {
         ...baseComment,
-        attendees: transaction?.modifiedAttendees ?? baseComment.attendees,
+        attendees,
     };
 
     removeDraftTransactionsByIDs(draftTransactionIDs);

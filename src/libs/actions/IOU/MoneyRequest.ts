@@ -30,6 +30,7 @@ import type {OptionData} from '@libs/ReportUtils';
 import {startSpan} from '@libs/telemetry/activeSpans';
 import {logReceiptSubmitted} from '@libs/telemetry/ReceiptObservability';
 import {
+    getAttendees,
     getDefaultTaxCode,
     getDistanceInMeters,
     getDistanceRateTaxUpdates,
@@ -271,7 +272,7 @@ function createTransaction({
                 gpsPoint,
                 transactionParams: {
                     amount: 0,
-                    attendees: transaction?.comment?.attendees,
+                    attendees: getAttendees(transaction),
                     currency: transaction?.currency ?? 'USD',
                     created: transaction?.created ?? '',
                     merchant: '',
