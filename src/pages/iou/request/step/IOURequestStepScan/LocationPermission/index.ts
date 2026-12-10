@@ -4,12 +4,20 @@ import type {PermissionStatus} from 'react-native-permissions';
 
 import {RESULTS} from 'react-native-permissions';
 
+let rememberedPermissionStatus: PermissionStatus | undefined;
+
 function requestLocationPermission(): Promise<PermissionStatus> {
     return new Promise((resolve) => {
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(
-                () => resolve(RESULTS.GRANTED),
-                (error) => resolve(error.TIMEOUT || error.POSITION_UNAVAILABLE ? RESULTS.BLOCKED : RESULTS.DENIED),
+                () => {
+                    rememberedPermissionStatus = RESULTS.GRANTED;
+                    resolve(RESULTS.GRANTED);
+                },
+                (error) => {
+                    rememberedPermissionStatus = undefined;
+                    resolve(error.TIMEOUT || error.POSITION_UNAVAILABLE ? RESULTS.BLOCKED : RESULTS.DENIED);
+                },
                 {
                     timeout: CONST.GPS.TIMEOUT,
                     enableHighAccuracy: true,
@@ -23,7 +31,15 @@ function requestLocationPermission(): Promise<PermissionStatus> {
 
 function getLocationPermission(): Promise<PermissionStatus> {
     return new Promise((resolve) => {
-        if (navigator.geolocation) {
+        if (!navigator.geolocation) {
+            resolve(RESULTS.UNAVAILABLE);
+            return;
+        }
+        if (typeof navigator.permissions?.query !== 'function') {
+            resolve(rememberedPermissionStatus ?? RESULTS.DENIED);
+            return;
+        }
+        try {
             navigator.permissions
                 .query({name: 'geolocation'})
                 .then((result) => {
@@ -35,7 +51,7 @@ function getLocationPermission(): Promise<PermissionStatus> {
                 })
                 // Some browsers reject a geolocation query, and the scan submit waits on this result
                 .catch(() => resolve(RESULTS.UNAVAILABLE));
-        } else {
+        } catch {
             resolve(RESULTS.UNAVAILABLE);
         }
     });
