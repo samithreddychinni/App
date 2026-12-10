@@ -8,11 +8,18 @@ import {GeolocationErrorCode} from './getCurrentPosition.types';
 import getGeolocationError from './getGeolocationError';
 
 const getCurrentPosition: GetCurrentPosition = async (success, error, options) => {
-    const foregroundPermissionResponse: PermissionResponse = await requestForegroundPermissionsAsync();
+    try {
+        const foregroundPermissionResponse: PermissionResponse = await requestForegroundPermissionsAsync();
 
-    if (foregroundPermissionResponse.status !== PermissionStatus.GRANTED) {
-        error({code: GeolocationErrorCode.PERMISSION_DENIED, message: 'User denied access to location.'});
-        return;
+        if (foregroundPermissionResponse.status !== PermissionStatus.GRANTED) {
+            error({code: GeolocationErrorCode.PERMISSION_DENIED, message: 'User denied access to location.'});
+            return;
+        }
+    } catch (caughtError) {
+        if (typeof navigator === 'undefined' || !navigator.geolocation) {
+            error(getGeolocationError(caughtError));
+            return;
+        }
     }
 
     try {
