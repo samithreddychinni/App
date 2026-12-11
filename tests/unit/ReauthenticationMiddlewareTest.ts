@@ -254,6 +254,7 @@ describe('Reauthentication middleware', () => {
     });
 
     test('resolves Authenticate HTTP 408 timeout as UNABLE_TO_RETRY instead of an auth failure', () => {
+        // Given an Authenticate request that times out at the HTTP level
         const resolve = jest.fn();
         const request: OnyxRequest<typeof ONYXKEYS.NETWORK> = {
             command: 'Authenticate',
@@ -261,6 +262,7 @@ describe('Reauthentication middleware', () => {
             resolve,
         };
 
+        // When the middleware handles the failure
         return Reauthentication(
             Promise.reject(
                 new HttpsError({
@@ -271,6 +273,7 @@ describe('Reauthentication middleware', () => {
             request,
             false,
         ).then(() => {
+            // Then it resolves as retryable, so the user is not signed out for a temporary failure
             expect(resolve).toHaveBeenCalledWith({
                 jsonCode: CONST.JSON_CODE.UNABLE_TO_RETRY,
             });
