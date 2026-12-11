@@ -80,6 +80,11 @@ function SubscriptionPlanCardActionButton({subscriptionPlan, isFromComparisonMod
         </View>
     );
 
+    // An annual owner with only archived workspaces has no workspace to switch plans on.
+    if (!ownerPolicies.length && !isSelected) {
+        return undefined;
+    }
+
     if (subscriptionPlan === CONST.POLICY.TYPE.TEAM) {
         if (isFromComparisonModal) {
             if (isSelected) {
