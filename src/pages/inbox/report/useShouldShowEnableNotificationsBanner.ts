@@ -1,11 +1,15 @@
+import useCurrentUserPersonalDetails from '@hooks/useCurrentUserPersonalDetails';
 import useOnyx from '@hooks/useOnyx';
 
 import NotificationPermission from '@libs/Notification/notificationPermission';
 import type {NotificationPermissionStatus} from '@libs/Notification/notificationPermission/types';
+import {isAddCommentAction} from '@libs/ReportActionsUtils';
 import {isConciergeChatReport} from '@libs/ReportUtils';
 
 import ONYXKEYS from '@src/ONYXKEYS';
 import type {Report} from '@src/types/onyx';
+import type {ReportActions} from '@src/types/onyx/ReportAction';
+import {isEmptyObject} from '@src/types/utils/EmptyObject';
 
 import type {OnyxEntry} from 'react-native-onyx';
 
@@ -18,6 +22,12 @@ function useShouldShowEnableNotificationsBanner(report: OnyxEntry<Report>): bool
     const [permissionStatus, setPermissionStatus] = useState<NotificationPermissionStatus>(() => NotificationPermission.getStatusSync());
 
     const isConcierge = isConciergeChatReport(report, conciergeReportID);
+
+    // There is nothing to be notified about until Concierge has a message from the user. A failed send carries errors and never reached Concierge.
+    const {accountID: currentUserAccountID} = useCurrentUserPersonalDetails();
+    const hasSentMessageSelector = (actions: OnyxEntry<ReportActions>) =>
+        isConcierge && Object.values(actions ?? {}).some((action) => isAddCommentAction(action) && action.actorAccountID === currentUserAccountID && isEmptyObject(action.errors));
+    const [hasSentMessage] = useOnyx(`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${report?.reportID}`, {selector: hasSentMessageSelector});
 
     useEffect(() => {
         if (!isConcierge || hasDismissed) {
@@ -46,7 +56,7 @@ function useShouldShowEnableNotificationsBanner(report: OnyxEntry<Report>): bool
         };
     }, [isConcierge, hasDismissed]);
 
-    return isConcierge && !hasDismissed && permissionStatus === 'default';
+    return isConcierge && !hasDismissed && !!hasSentMessage && permissionStatus === 'default';
 }
 
 export default useShouldShowEnableNotificationsBanner;
