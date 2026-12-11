@@ -253,6 +253,30 @@ describe('Reauthentication middleware', () => {
         });
     });
 
+    test('resolves Authenticate HTTP 408 timeout as UNABLE_TO_RETRY instead of an auth failure', () => {
+        const resolve = jest.fn();
+        const request: OnyxRequest<typeof ONYXKEYS.NETWORK> = {
+            command: 'Authenticate',
+            data: {},
+            resolve,
+        };
+
+        return Reauthentication(
+            Promise.reject(
+                new HttpsError({
+                    message: 'Request Timeout',
+                    status: '408',
+                }),
+            ),
+            request,
+            false,
+        ).then(() => {
+            expect(resolve).toHaveBeenCalledWith({
+                jsonCode: CONST.JSON_CODE.UNABLE_TO_RETRY,
+            });
+        });
+    });
+
     test('should report one exception when reauthentication runs out of retries and signs the user out', () => {
         // Given every Authenticate attempt fails on the network and the retry throttle has no retries left
         const networkError = new Error('Unable to retry Authenticate request');
