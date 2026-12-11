@@ -5,6 +5,7 @@ import {CurrentUserPersonalDetailsProvider} from '@components/CurrentUserPersona
 import type {DatePickerProps} from '@components/DatePicker/types';
 import HTMLEngineProvider from '@components/HTMLEngineProvider';
 import {LocaleContextProvider} from '@components/LocaleContextProvider';
+import MenuItem from '@components/MenuItem';
 import OnyxListItemProvider from '@components/OnyxListItemProvider';
 import AmountInputField from '@components/ReportActionItem/MoneyRequestViewFields/AmountInputField';
 import DateInputField from '@components/ReportActionItem/MoneyRequestViewFields/DateInputField';
@@ -33,6 +34,8 @@ import {
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
 import type {Policy, Report, Transaction} from '@src/types/onyx';
+
+import type {ViewStyle} from 'react-native';
 
 import React from 'react';
 import {StyleSheet} from 'react-native';
@@ -336,6 +339,24 @@ describe('saved expense inline fields', () => {
             fireEvent.press(screen.getByRole('button', {name: /^Description/}), {nativeEvent: {}});
             return screen.getByLabelText('Description');
         };
+
+        it('lays the row out like the input that replaces it, so focusing the field moves nothing', async () => {
+            // Given a saved description shown as a row
+            renderDescription();
+            await waitForBatchedUpdatesWithAct();
+
+            // When the row's box is added up, since the test renderer cannot measure a layout
+            const row = StyleSheet.flatten<ViewStyle>(screen.getByRole('button', {name: /^Description/}).props.style);
+            const content = StyleSheet.flatten<ViewStyle>(screen.UNSAFE_getByType(MenuItem.Content).props.style);
+            const scroller = StyleSheet.flatten<ViewStyle>(screen.UNSAFE_getByType(ScrollView).props.contentContainerStyle);
+            const labelTop = Number(row.borderWidth) + Number(row.paddingTop);
+
+            // Then the label starts 8px down and the row is as tall as an input, as in the input itself
+            expect(labelTop).toBe(8);
+            expect(labelTop + Number(content.minHeight) + Number(row.paddingBottom) + Number(row.borderWidth)).toBe(variables.inputHeight);
+            // Then a single line is centered in the room under the label, where the input puts it
+            expect(scroller).toEqual(expect.objectContaining({flexGrow: 1, justifyContent: 'center'}));
+        });
 
         it('focuses the input when the row is pressed in landscape', async () => {
             // Given a saved description on a phone held in landscape, where inputs do not take focus on their own

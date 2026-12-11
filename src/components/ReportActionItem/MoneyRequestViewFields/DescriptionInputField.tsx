@@ -137,18 +137,20 @@ function DescriptionInputField({transaction, updateParams, isReportInGroupPolicy
                     <MenuItem.Root
                         onPress={() => setIsEditing(true)}
                         shouldAllowTextSelection={!!descriptionHTML}
-                        style={[styles.moneyRequestFieldRow, !!errorText && styles.borderColorDanger]}
+                        style={[styles.moneyRequestFieldRow, styles.moneyRequestDescriptionRow, !!errorText && styles.borderColorDanger]}
                         accessibilityLabel={[descriptionLabel, Parser.htmlToText(descriptionHTML), Parser.htmlToText(hint ?? ''), errorText].filter(Boolean).join(', ')}
                         sentryLabel={CONST.SENTRY_LABEL.MONEY_REQUEST_VIEW.DESCRIPTION_FIELD}
                     >
                         <MenuItem.Row>
-                            <MenuItem.Content style={styles.gap0}>
+                            <MenuItem.Content style={[styles.gap0, styles.moneyRequestDescriptionRowContent]}>
                                 {descriptionHTML ? (
                                     <>
                                         <MenuItem.FieldName>{descriptionLabel}</MenuItem.FieldName>
                                         <ScrollView
                                             ref={setWheelScroller}
                                             style={[StyleUtils.getMaximumHeight(valueMaxHeight), styles.overscrollBehaviorContain]}
+                                            // The input centers a single line in its box
+                                            contentContainerStyle={[styles.flexGrow1, styles.justifyContentCenter]}
                                             // Android only lets a ScrollView inside the report's list take a drag when it takes part in nested scrolling
                                             nestedScrollEnabled
                                             // iOS would otherwise bounce a description that fits and keep the drag from scrolling the report

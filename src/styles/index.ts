@@ -3837,6 +3837,18 @@ const staticStyles = (theme: ThemeColors) =>
             overflow: 'hidden',
         },
 
+        // `moneyRequestFieldRow` for the description, which turns into a text input when pressed. These put its label and
+        // value where the input draws them, so nothing moves.
+        moneyRequestDescriptionRow: {
+            paddingTop: 7,
+            paddingBottom: 4,
+        },
+
+        // Fills the input's height inside the row's padding and border
+        moneyRequestDescriptionRowContent: {
+            minHeight: variables.inputHeight - 13,
+        },
+
         // `moneyRequestFieldRow` for a field the user cannot change. Takes its fill and border straight from
         // `textInputDisabledContainer`, so a locked row reads as the disabled input it is rather than as a field
         // still waiting to be filled in.
