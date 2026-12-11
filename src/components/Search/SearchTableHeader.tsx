@@ -3,7 +3,7 @@ import useResponsiveLayout from '@hooks/useResponsiveLayout';
 import useShouldReturnTripRooms from '@hooks/useShouldReturnTripRooms';
 import useThemeStyles from '@hooks/useThemeStyles';
 
-import {isCreatedDateType} from '@libs/SearchUIUtils';
+import {getSearchColumnTranslationKey, isCreatedDateType} from '@libs/SearchUIUtils';
 
 import CONST from '@src/CONST';
 import type {TranslationPaths} from '@src/languages/types';
@@ -28,7 +28,7 @@ type SearchHeaderIcons = {
 };
 
 /** @param icons Only `Receipt` is read. It heads its column, whose label is wider than its thumbnail, and leaves it empty while it loads, like the avatar columns. */
-const getExpenseHeaders = (icons: SearchHeaderIcons, groupBy?: SearchGroupBy): SearchColumnConfig[] => [
+const getExpenseHeaders = (icons: SearchHeaderIcons, groupBy?: SearchGroupBy, type?: SearchDataTypes): SearchColumnConfig[] => [
     {
         columnName: CONST.SEARCH.TABLE_COLUMNS.RECEIPT,
         translationKey: undefined,
@@ -250,7 +250,7 @@ const getExpenseHeaders = (icons: SearchHeaderIcons, groupBy?: SearchGroupBy): S
     },
     {
         columnName: CONST.SEARCH.TABLE_COLUMNS.TITLE,
-        translationKey: 'common.title',
+        translationKey: getSearchColumnTranslationKey(CONST.SEARCH.TABLE_COLUMNS.TITLE, type),
         isColumnSortable: true,
     },
     {
@@ -708,7 +708,7 @@ function getSearchColumns(
             if (!isExpenseReportView && groupBy) {
                 return getTransactionGroupHeaders(groupBy, icons);
             }
-            return getExpenseHeaders(icons, groupBy);
+            return getExpenseHeaders(icons, groupBy, type);
         case CONST.SEARCH.DATA_TYPES.INVOICE:
             return getExpenseHeaders(icons, groupBy);
         case CONST.SEARCH.DATA_TYPES.TRIP:

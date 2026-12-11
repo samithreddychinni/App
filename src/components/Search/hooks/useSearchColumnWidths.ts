@@ -23,11 +23,19 @@ import {
 } from '@libs/getSearchColumnContentToMeasure';
 import {canMeasureText} from '@libs/measureTextWidth';
 import createWidestTextMeasurer from '@libs/measureTextWidth/widestTextMeasurer';
-import {getSearchTableDataColumns, getSearchTableRowChromeWidths, getSearchTableRowInsetWidth, isSearchTableRowSlot, SEARCH_TABLE_ROW_SLOT_WIDTHS} from '@libs/SearchUIUtils';
+import {
+    getSearchColumnTranslationKey,
+    getSearchTableDataColumns,
+    getSearchTableRowChromeWidths,
+    getSearchTableRowInsetWidth,
+    isSearchTableRowSlot,
+    SEARCH_TABLE_ROW_SLOT_WIDTHS,
+} from '@libs/SearchUIUtils';
 
 import type {GetReportTableColumnStylesParams} from '@styles/utils';
 
 import CONST from '@src/CONST';
+import type {SearchDataTypes} from '@src/types/onyx/SearchResults';
 import type {StoredTableColumnWidths} from '@src/types/onyx/TableColumnWidths';
 
 const {MIN_FREE_TEXT_COLUMN_WIDTH, SCROLLED_FREE_TEXT_COLUMN_WIDTH} = CONST.TABLES.DYNAMIC_COLUMNS;
@@ -51,8 +59,9 @@ type SearchColumnSizing = {
 };
 
 /** Measures how wide a column's header renders, or `null` when the platform can't measure text. */
-function measureHeaderLabelWidth(column: SearchColumnType, translate: LocalizedTranslate, labelGap: number): number | null {
-    const translationKey = SEARCH_COLUMN_HEADER_TRANSLATION_KEYS[column];
+function measureHeaderLabelWidth(column: SearchColumnType, translate: LocalizedTranslate, labelGap: number, type?: SearchDataTypes): number | null {
+    // The title column's heading depends on the search type
+    const translationKey = column === CONST.SEARCH.TABLE_COLUMNS.TITLE ? getSearchColumnTranslationKey(column, type) : SEARCH_COLUMN_HEADER_TRANSLATION_KEYS[column];
 
     if (!translationKey) {
         return 0;
@@ -64,6 +73,9 @@ function measureHeaderLabelWidth(column: SearchColumnType, translate: LocalizedT
 }
 
 type UseSearchColumnWidthsParams<TRow> = {
+    /** The search type, for headings that differ between types. */
+    type?: SearchDataTypes;
+
     /** Every child of the table's rows, in order: the data columns, plus the checkbox and the arrow when the rows render them. */
     columns: SearchTableColumn[];
 
@@ -122,6 +134,7 @@ function useSearchColumnWidths<TRow>({
     columnSizeOptions,
     isColumnResizingEnabled,
     storedTableColumnWidths,
+    type,
 }: UseSearchColumnWidthsParams<TRow>): SearchColumnWidthsResult {
     const {translate} = useLocalize();
     const styles = useThemeStyles();
@@ -189,7 +202,7 @@ function useSearchColumnWidths<TRow>({
 
     for (const [column, measurer] of measurersByColumn) {
         const widestContentWidth = measurer.getWidestWidth();
-        const headerLabelWidth = measureHeaderLabelWidth(column, translate, styles.gap1.gap);
+        const headerLabelWidth = measureHeaderLabelWidth(column, translate, styles.gap1.gap, type);
 
         if (widestContentWidth === null || headerLabelWidth === null) {
             return noColumnSizing;

@@ -128,6 +128,7 @@ function SearchListViewLayoutContent({
         columnSizeOptions,
         columnResizingID,
         storedTableColumnWidths,
+        type,
     });
     const {columnWidths, resizableLayout, tableWidth} = tableSizing;
 

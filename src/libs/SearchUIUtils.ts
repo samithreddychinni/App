@@ -5304,7 +5304,8 @@ function getSearchColumnTranslationKey(column: SearchSortBy, type?: SearchDataTy
         case CONST.SEARCH.TABLE_COLUMNS.COMMENTS:
             return 'common.comments';
         case CONST.SEARCH.TABLE_COLUMNS.TITLE:
-            return 'common.title';
+            // In expense search the column holds the title of the expense's report
+            return type === CONST.SEARCH.DATA_TYPES.EXPENSE ? 'workspace.common.reportTitle' : 'common.title';
         case CONST.SEARCH.TABLE_COLUMNS.STATUS:
             return 'common.status';
         case CONST.SEARCH.TABLE_COLUMNS.PAID_STATUS:
