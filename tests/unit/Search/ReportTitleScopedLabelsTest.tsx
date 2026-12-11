@@ -56,7 +56,7 @@ describe('Report title column label in expense search', () => {
         [EXPENSE, 'Report title'],
         [INVOICE, 'Title'],
         [EXPENSE_REPORT, 'Title'],
-    ])('heads the title column of a %s search with "%s"', (type, label) => {
+    ])('heads the title column in %s search with "%s"', (type, label) => {
         // Given a search table that shows the title column
         // When its header renders
         render(
