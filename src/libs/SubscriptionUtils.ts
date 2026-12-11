@@ -668,6 +668,16 @@ function shouldShowTrialEndedUI(
     return hasUserFreeTrialEnded(lastDayFreeTrial);
 }
 
+/** `endDate` is a date-only string. Anchor it to midnight the way `formatSubscriptionEndDate` does. */
+function parseSubscriptionEndDate(endDate: string): Date {
+    return new Date(`${endDate}T00:00:00`);
+}
+
+/** Billing converts a lapsed annual subscription to pay-per-use asynchronously, so `type` alone is not enough. */
+function isAnnualSubscriptionRunning(privateSubscription: OnyxEntry<PrivateSubscription>): boolean {
+    return privateSubscription?.type === CONST.SUBSCRIPTION.TYPE.ANNUAL && !!privateSubscription.endDate && isAfter(parseSubscriptionEndDate(privateSubscription.endDate), new Date());
+}
+
 /**
  * Whether to warn the subscription owner that their annual subscription is about to lapse, matching the Expensify
  * Classic trigger: an annual subscription, auto-renew switched off, and an end date one month or less away.
@@ -682,8 +692,7 @@ function shouldShowSubscriptionExpiringSoonUI(privateSubscription: OnyxEntry<Pri
         return false;
     }
 
-    // `endDate` is a date-only string. Anchor it to midnight the way `formatSubscriptionEndDate` does.
-    const endDate = new Date(`${privateSubscription.endDate}T00:00:00`);
+    const endDate = parseSubscriptionEndDate(privateSubscription.endDate);
     const now = new Date();
 
     return isAfter(endDate, now) && !isAfter(endDate, addMonths(now, 1));
@@ -741,6 +750,7 @@ export {
     shouldRestrictUserBillableActions,
     shouldShowPreTrialBillingBanner,
     shouldShowDiscountBanner,
+    isAnnualSubscriptionRunning,
     getEarlyDiscountInfo,
     getSubscriptionPlanInfo,
     getSubscriptionPrice,

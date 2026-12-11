@@ -149,11 +149,14 @@ function getPoliciesForRoomCreation(policies: OnyxCollection<Policy> | null, cur
     return getActivePolicies(policies, currentUserLogin).filter((policy) => policy.type !== CONST.POLICY.TYPE.PERSONAL && canCreateRoomsOnPolicy(policy, currentUserLogin ?? ''));
 }
 
+/** A paid workspace the user owns, archived or not. */
+function isOwnedPaidPolicy(policy: OnyxEntry<Policy>, currentUserAccountID: number | undefined): policy is Policy {
+    return isPolicyOwner(policy, currentUserAccountID ?? CONST.DEFAULT_NUMBER_ID) && isPaidGroupPolicy(policy);
+}
+
 function getOwnedPaidPolicies(policies: OnyxCollection<Policy> | null, currentUserAccountID: number | undefined): readonly Policy[] {
     return ownedPaidPoliciesMemo(policies, String(currentUserAccountID), () =>
-        Object.values(policies ?? {}).filter(
-            (policy): policy is Policy => isPolicyOwner(policy, currentUserAccountID ?? CONST.DEFAULT_NUMBER_ID) && isPaidGroupPolicy(policy) && !isArchivedPolicy(policy),
-        ),
+        Object.values(policies ?? {}).filter((policy): policy is Policy => isOwnedPaidPolicy(policy, currentUserAccountID) && !isArchivedPolicy(policy)),
     );
 }
 
@@ -450,6 +453,7 @@ export {
     shouldShowPolicyInWorkspaceList,
     getPoliciesForRoomCreation,
     getOwnedPaidPolicies,
+    isOwnedPaidPolicy,
     canCreateCategoryInSitu,
     canShowReimbursableToggleForPolicy,
     getActiveAdminWorkspaces,

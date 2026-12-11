@@ -116,6 +116,31 @@ describe('Subscription visibility logic', () => {
         });
     });
 
+    describe('useSubscriptionPlan with an annual subscription', () => {
+        it('should keep the plan of an archived workspace only while the annual subscription is running', async () => {
+            // Given an archived-only owner whose annual subscription has not ended
+            const policy = {...createRandomPolicy(1, CONST.POLICY.TYPE.TEAM), ownerAccountID: TEST_ACCOUNT_ID, archivedDate: '2026-12-10 17:21:40'};
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY}${policy.id}`, policy);
+            await Onyx.merge(ONYXKEYS.NVP_PRIVATE_SUBSCRIPTION, {type: CONST.SUBSCRIPTION.TYPE.ANNUAL, endDate: '2999-01-01'});
+            await waitForBatchedUpdates();
+
+            // When the plan is read
+            const {result} = renderHook(() => useSubscriptionPlan());
+
+            // Then the plan stays, so the subscription can still be managed
+            expect(result.current).toBe(CONST.POLICY.TYPE.TEAM);
+
+            // When the subscription has ended
+            await act(async () => {
+                await Onyx.merge(ONYXKEYS.NVP_PRIVATE_SUBSCRIPTION, {endDate: '2020-01-01'});
+                await waitForBatchedUpdates();
+            });
+
+            // Then there is no plan
+            expect(result.current).toBeNull();
+        });
+    });
+
     describe('getSubscriptionAdminsRoomReportID', () => {
         it('should not link a personal workspace, which stores "0" instead of an #admins room', () => {
             // Given the personal workspace the server makes default after the only paid workspace is archived
