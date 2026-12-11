@@ -8,7 +8,7 @@ import {compute} from '@libs/Formula';
 import type {Policy, Report, Transaction} from '@src/types/onyx';
 
 import createMock from '../utils/createMock';
-import {getCurrencyDecimalsLocal} from '../utils/TestHelper';
+import {getCurrencyDecimalsLocal, getCurrencySymbolLocal} from '../utils/TestHelper';
 
 describe('Formula west of UTC', () => {
     afterEach(() => {
@@ -19,6 +19,7 @@ describe('Formula west of UTC', () => {
         // Given a user west of UTC, on a workspace with no auto-reporting period, with expense dates stored without a time
         const context: FormulaContext = {
             getCurrencyDecimals: getCurrencyDecimalsLocal,
+            getCurrencySymbol: getCurrencySymbolLocal,
             report: createMock<Report>({reportID: '123'}),
             policy: createMock<Policy>({autoReporting: false}),
             allTransactions: {
@@ -40,6 +41,7 @@ describe('Formula west of UTC', () => {
         // Given an expense on Sunday, January 19 at 8pm local time, which is already Monday in UTC
         const context: FormulaContext = {
             getCurrencyDecimals: getCurrencyDecimalsLocal,
+            getCurrencySymbol: getCurrencySymbolLocal,
             report: createMock<Report>({reportID: '123'}),
             policy: createMock<Policy>({}),
             allTransactions: {
@@ -58,6 +60,7 @@ describe('Formula west of UTC', () => {
         // Given a report created at 3:30pm, stored without a time zone, and an expense dated without a time
         const context: FormulaContext = {
             getCurrencyDecimals: getCurrencyDecimalsLocal,
+            getCurrencySymbol: getCurrencySymbolLocal,
             report: createMock<Report>({reportID: '123', created: '2025-01-08 15:30:45'}),
             policy: createMock<Policy>({}),
             allTransactions: {
@@ -86,6 +89,7 @@ describe('Formula west of UTC', () => {
         jest.useFakeTimers().setSystemTime(new Date('2025-01-08T15:30:45.123Z'));
         const context: FormulaContext = {
             getCurrencyDecimals: getCurrencyDecimalsLocal,
+            getCurrencySymbol: getCurrencySymbolLocal,
             report: createMock<Report>({reportID: '123'}),
             policy: createMock<Policy>({}),
             allTransactions: {},
@@ -108,6 +112,7 @@ describe('Formula west of UTC', () => {
         // Given an expense dated during daylight saving time, when a day since January 1 is an hour short
         const context: FormulaContext = {
             getCurrencyDecimals: getCurrencyDecimalsLocal,
+            getCurrencySymbol: getCurrencySymbolLocal,
             report: createMock<Report>({reportID: '123'}),
             policy: createMock<Policy>({}),
             allTransactions: {

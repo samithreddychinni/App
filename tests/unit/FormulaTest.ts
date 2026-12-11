@@ -7,7 +7,7 @@ import CONST from '@src/CONST';
 import type {PersonalDetails, Policy, PolicyReportField, Report, ReportActions, Transaction} from '@src/types/onyx';
 
 import createMock from '../utils/createMock';
-import {getCurrencyDecimalsLocal} from '../utils/TestHelper';
+import {getCurrencyDecimalsLocal, getCurrencySymbolLocal} from '../utils/TestHelper';
 
 jest.mock('@libs/ReportActionsUtils', () => ({
     getAllReportActions: jest.fn(),
@@ -78,6 +78,7 @@ describe('CustomFormula', () => {
     describe('compute()', () => {
         const mockContext: FormulaContext = {
             getCurrencyDecimals: getCurrencyDecimalsLocal,
+            getCurrencySymbol: getCurrencySymbolLocal,
             report: createMock<Report>({
                 reportID: '123',
                 reportName: '',
@@ -264,6 +265,7 @@ describe('CustomFormula', () => {
         test('should handle missing report data gracefully', () => {
             const contextWithMissingData: FormulaContext = {
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 report: createMock<Report>({}),
                 policy: undefined,
             };
@@ -375,6 +377,7 @@ describe('CustomFormula', () => {
     describe('Reimbursable Amount', () => {
         const reimbursableContext: FormulaContext = {
             getCurrencyDecimals: getCurrencyDecimalsLocal,
+            getCurrencySymbol: getCurrencySymbolLocal,
             report: {
                 reportID: '123',
                 reportName: '',
@@ -448,6 +451,7 @@ describe('CustomFormula', () => {
         describe('Currency Formatting & Conversion', () => {
             const currencyContext: FormulaContext = {
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 report: createMock<Report>({
                     reportID: '123',
                     total: -10000,
@@ -474,7 +478,8 @@ describe('CustomFormula', () => {
                 test('default (no format) - should use report currency', () => {
                     currencyContext.report.currency = 'NPR';
                     const result = compute('{report:total}', currencyContext);
-                    expect(result).toBe('NPR\u00A0100.00');
+                    expect(result).toBe('₨100.00');
+                    expect(compute('{report:total}', {...currencyContext, getCurrencySymbol: () => undefined})).toBe('NPR\u00A0100.00');
                 });
 
                 test('uses getCurrencySymbol when provided to match backend currency symbols', () => {
@@ -558,6 +563,7 @@ describe('CustomFormula', () => {
     describe('Function Modifiers', () => {
         const mockContext: FormulaContext = {
             getCurrencyDecimals: getCurrencyDecimalsLocal,
+            getCurrencySymbol: getCurrencySymbolLocal,
             report: createMock<Report>({
                 reportID: 'report123456789',
                 reportName: '',
@@ -585,6 +591,7 @@ describe('CustomFormula', () => {
             test('should handle empty strings', () => {
                 const contextWithEmpty: FormulaContext = {
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     report: createMock<Report>({}),
                     policy: createMock<Policy>({name: ''}),
                 };
@@ -609,6 +616,7 @@ describe('CustomFormula', () => {
             test('should handle empty strings', () => {
                 const contextWithEmpty: FormulaContext = {
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     report: createMock<Report>({}),
                     policy: createMock<Policy>({name: ''}),
                 };
@@ -647,7 +655,12 @@ describe('CustomFormula', () => {
 
     describe('Auto-reporting Frequency', () => {
         const mockReport = createMock<Report>({reportID: '123'});
-        const createMockContext = (policy: Policy): FormulaContext => ({getCurrencyDecimals: getCurrencyDecimalsLocal, report: mockReport, policy});
+        const createMockContext = (policy: Policy): FormulaContext => ({
+            getCurrencyDecimals: getCurrencyDecimalsLocal,
+            getCurrencySymbol: getCurrencySymbolLocal,
+            report: mockReport,
+            policy,
+        });
 
         beforeEach(() => {
             jest.clearAllMocks();
@@ -786,6 +799,7 @@ describe('CustomFormula', () => {
             const policy = createMock<Policy>({autoReportingFrequency: CONST.POLICY.AUTO_REPORTING_FREQUENCIES.TRIP});
             const context: FormulaContext = {
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 report: mockReport,
                 policy,
                 transaction: createMock<Transaction>({transactionID: 'optimistic1', reportID: '123', created: '2025-01-14T16:00:00Z', merchant: 'Restaurant', amount: 3000}),
@@ -801,6 +815,7 @@ describe('CustomFormula', () => {
             const policy = createMock<Policy>({autoReportingFrequency: CONST.POLICY.AUTO_REPORTING_FREQUENCIES.TRIP});
             const context: FormulaContext = {
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 report: mockReport,
                 policy,
                 allTransactions: {
@@ -820,6 +835,7 @@ describe('CustomFormula', () => {
             const policy = createMock<Policy>({autoReportingFrequency: CONST.POLICY.AUTO_REPORTING_FREQUENCIES.TRIP});
             const context: FormulaContext = {
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 report: mockReport,
                 policy,
                 allTransactions: {
@@ -871,6 +887,7 @@ describe('CustomFormula', () => {
             const policy = createMock<Policy>({autoReportingFrequency: CONST.POLICY.AUTO_REPORTING_FREQUENCIES.TRIP});
             const context: FormulaContext = {
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 report: mockReport,
                 policy,
                 allTransactions: {
@@ -890,6 +907,7 @@ describe('CustomFormula', () => {
             const policy = createMock<Policy>({autoReportingFrequency: CONST.POLICY.AUTO_REPORTING_FREQUENCIES.TRIP});
             const context: FormulaContext = {
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 report: mockReport,
                 policy,
                 allTransactions: {
@@ -909,6 +927,7 @@ describe('CustomFormula', () => {
             const policy = createMock<Policy>({autoReportingFrequency: CONST.POLICY.AUTO_REPORTING_FREQUENCIES.TRIP});
             const context: FormulaContext = {
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 report: mockReport,
                 policy,
                 allTransactions: {
@@ -926,6 +945,7 @@ describe('CustomFormula', () => {
             const policy = createMock<Policy>({autoReportingFrequency: CONST.POLICY.AUTO_REPORTING_FREQUENCIES.TRIP});
             const context: FormulaContext = {
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 report: mockReport,
                 policy,
                 allTransactions: {
@@ -947,13 +967,20 @@ describe('CustomFormula', () => {
         });
 
         test('should return formula definition when policy or frequency is missing', () => {
-            expect(compute('{report:autoreporting:start}', {getCurrencyDecimals: getCurrencyDecimalsLocal, report: mockReport, policy: undefined})).toBe('{report:autoreporting:start}');
+            expect(
+                compute('{report:autoreporting:start}', {getCurrencyDecimals: getCurrencyDecimalsLocal, getCurrencySymbol: getCurrencySymbolLocal, report: mockReport, policy: undefined}),
+            ).toBe('{report:autoreporting:start}');
             expect(compute('{report:autoreporting:end}', createMockContext(createMock<Policy>({autoReporting: true})))).toBe('{report:autoreporting:end}');
         });
     });
 
     describe('computeWithMetadata()', () => {
-        const mockCtx: FormulaContext = {getCurrencyDecimals: getCurrencyDecimalsLocal, report: createMock<Report>({reportID: '1'}), policy: undefined};
+        const mockCtx: FormulaContext = {
+            getCurrencyDecimals: getCurrencyDecimalsLocal,
+            getCurrencySymbol: getCurrencySymbolLocal,
+            report: createMock<Report>({reportID: '1'}),
+            policy: undefined,
+        };
 
         test('flags REPORT parts that fall back to their raw definition as unresolved', () => {
             const result = computeWithMetadata('{report:autoreporting:end}', mockCtx);
@@ -992,7 +1019,7 @@ describe('CustomFormula', () => {
 
         test('returns null when the formula leaves any tokenized part unresolved', () => {
             // `{report:total:EUR}` on a USD report with no conversion falls back to the raw token → wrapper must return null.
-            expect(ReportUtils.computeOptimisticReportName(usdReport, groupPolicy, 'p-1', {}, getCurrencyDecimalsLocal)).toBeNull();
+            expect(ReportUtils.computeOptimisticReportName(usdReport, groupPolicy, 'p-1', {}, getCurrencyDecimalsLocal, getCurrencySymbolLocal)).toBeNull();
         });
 
         test('resolves TRIP autoreporting formula to today on empty-report create (Option B fallback, buildOptimisticEmptyReport path)', () => {
@@ -1004,7 +1031,7 @@ describe('CustomFormula', () => {
                 autoReportingFrequency: CONST.POLICY.AUTO_REPORTING_FREQUENCIES.TRIP,
                 fieldList: {[CONST.POLICY.FIELDS.FIELD_LIST_TITLE]: tripField},
             });
-            const result = ReportUtils.computeOptimisticReportName(usdReport, tripPolicy, 'p-1', {}, getCurrencyDecimalsLocal);
+            const result = ReportUtils.computeOptimisticReportName(usdReport, tripPolicy, 'p-1', {}, getCurrencyDecimalsLocal, getCurrencySymbolLocal);
             expect(result).not.toBeNull();
             expect(result).toMatch(/^Trip from \w{3} \d{2} to \w{3} \d{2}, \d{4}$/);
         });
@@ -1018,7 +1045,7 @@ describe('CustomFormula', () => {
             });
 
             // When the optimistic report name is computed
-            const result = ReportUtils.computeOptimisticReportName(usdReport, staticTitlePolicy, 'p-1', {}, getCurrencyDecimalsLocal);
+            const result = ReportUtils.computeOptimisticReportName(usdReport, staticTitlePolicy, 'p-1', {}, getCurrencyDecimalsLocal, getCurrencySymbolLocal);
 
             // Then the name is the title field's default value
             expect(result).toBe('Team expenses');
@@ -1029,7 +1056,7 @@ describe('CustomFormula', () => {
             const policyWithoutFields = createMock<Policy>({id: 'p-1', type: CONST.POLICY.TYPE.TEAM});
 
             // When the optimistic report name is computed
-            const result = ReportUtils.computeOptimisticReportName(usdReport, policyWithoutFields, 'p-1', {}, getCurrencyDecimalsLocal);
+            const result = ReportUtils.computeOptimisticReportName(usdReport, policyWithoutFields, 'p-1', {}, getCurrencyDecimalsLocal, getCurrencySymbolLocal);
 
             // Then the name falls back to "New Report", as OldDot does
             expect(result).toBe(CONST.REPORT.DEFAULT_EXPENSE_REPORT_NAME);
@@ -1043,7 +1070,7 @@ describe('CustomFormula', () => {
             });
 
             // When the optimistic report name is computed
-            const result = ReportUtils.computeOptimisticReportName(usdReport, policyWithoutID, undefined, {}, getCurrencyDecimalsLocal);
+            const result = ReportUtils.computeOptimisticReportName(usdReport, policyWithoutID, undefined, {}, getCurrencyDecimalsLocal, getCurrencySymbolLocal);
 
             // Then the title field is not used, so the name is "New Report"
             expect(result).toBe(CONST.REPORT.DEFAULT_EXPENSE_REPORT_NAME);
@@ -1058,7 +1085,7 @@ describe('CustomFormula', () => {
             });
 
             // When the optimistic report name is computed
-            const result = ReportUtils.computeOptimisticReportName(usdReport, personalPolicy, 'p-1', {}, getCurrencyDecimalsLocal);
+            const result = ReportUtils.computeOptimisticReportName(usdReport, personalPolicy, 'p-1', {}, getCurrencyDecimalsLocal, getCurrencySymbolLocal);
 
             // Then there is no optimistic name, so callers keep their own label
             expect(result).toBeNull();
@@ -1066,7 +1093,12 @@ describe('CustomFormula', () => {
     });
 
     describe('User formula parts', () => {
-        const mockUserContext: FormulaContext = {getCurrencyDecimals: getCurrencyDecimalsLocal, report: createMock<Report>({reportID: '1'}), policy: undefined};
+        const mockUserContext: FormulaContext = {
+            getCurrencyDecimals: getCurrencyDecimalsLocal,
+            getCurrencySymbol: getCurrencySymbolLocal,
+            report: createMock<Report>({reportID: '1'}),
+            policy: undefined,
+        };
 
         test('should resolve {user:email} to the current user email', () => {
             expect(compute('{user:email}', mockUserContext)).toBe('jane@example.com');
@@ -1090,6 +1122,7 @@ describe('CustomFormula', () => {
         test('should handle undefined amounts', () => {
             const context: FormulaContext = {
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 report: createMock<Report>({total: undefined}),
                 policy: undefined,
             };
@@ -1101,6 +1134,7 @@ describe('CustomFormula', () => {
             mockReportActionsUtils.getAllReportActions.mockReturnValue({});
             const context: FormulaContext = {
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 report: createMock<Report>({reportID: '123'}),
                 policy: undefined,
             };
@@ -1113,6 +1147,7 @@ describe('CustomFormula', () => {
             mockReportUtils.getReportTransactions.mockReturnValue([]);
             const context: FormulaContext = {
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 report: createMock<Report>({reportID: '123'}),
                 policy: undefined,
             };
@@ -1126,6 +1161,7 @@ describe('CustomFormula', () => {
             mockReportUtils.getReportTransactions.mockReturnValue([]);
             const context: FormulaContext = {
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 report: createMock<Report>({reportID: '123'}),
                 policy: undefined,
             };
@@ -1138,6 +1174,7 @@ describe('CustomFormula', () => {
         test('should call getReportTransactions with correct reportID for startdate', () => {
             const context: FormulaContext = {
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 report: createMock<Report>({reportID: 'test-report-123'}),
                 policy: undefined,
             };
@@ -1149,6 +1186,7 @@ describe('CustomFormula', () => {
         test('should call getAllReportActions with correct reportID for created', () => {
             const context: FormulaContext = {
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 report: createMock<Report>({reportID: 'test-report-456'}),
                 policy: undefined,
             };
@@ -1182,6 +1220,7 @@ describe('CustomFormula', () => {
             mockReportUtils.getReportTransactions.mockReturnValue(mockTransactions);
             const context: FormulaContext = {
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 report: createMock<Report>({reportID: 'test-report-123'}),
                 policy: undefined,
             };
@@ -1209,6 +1248,7 @@ describe('CustomFormula', () => {
             mockReportUtils.getReportTransactions.mockReturnValue(mockTransactions);
             const context: FormulaContext = {
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 report: createMock<Report>({reportID: 'test-report-123'}),
                 policy: undefined,
             };
@@ -1245,6 +1285,7 @@ describe('CustomFormula', () => {
             mockReportUtils.getReportTransactions.mockReturnValue(mockTransactions);
             const context: FormulaContext = {
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 report: createMock<Report>({reportID: 'test-report-123'}),
                 policy: undefined,
             };
@@ -1264,6 +1305,7 @@ describe('CustomFormula', () => {
 
         const mockContextWithDate: FormulaContext = {
             getCurrencyDecimals: getCurrencyDecimalsLocal,
+            getCurrencySymbol: getCurrencySymbolLocal,
             report: createMock<Report>({reportID: '123'}),
             policy: undefined,
         };
@@ -1435,6 +1477,7 @@ describe('CustomFormula', () => {
 
         const mockContextWithSubmissionInfo: FormulaContext = {
             getCurrencyDecimals: getCurrencyDecimalsLocal,
+            getCurrencySymbol: getCurrencySymbolLocal,
             report: createMock<Report>({
                 reportID: '123',
                 reportName: '',
@@ -1524,6 +1567,7 @@ describe('CustomFormula', () => {
             test('name fields fall back to email when name missing', () => {
                 const contextWithPartialDetails: FormulaContext = {
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     report: createMock<Report>({reportID: '123'}),
                     policy: undefined,
                     submitterPersonalDetails: createMock<PersonalDetails>({
@@ -1540,6 +1584,7 @@ describe('CustomFormula', () => {
             test('customfield1 - return empty when employeeList missing', () => {
                 const contextWithoutEmployeeList: FormulaContext = {
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     report: createMock<Report>({reportID: '123'}),
                     policy: createMock<Policy>({
                         name: 'Test Policy',
@@ -1553,6 +1598,7 @@ describe('CustomFormula', () => {
             test('customfield2 - return empty when employeeList missing', () => {
                 const contextWithoutEmployeeList: FormulaContext = {
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     report: createMock<Report>({reportID: '123'}),
                     policy: createMock<Policy>({
                         name: 'Test Policy',
@@ -1566,6 +1612,7 @@ describe('CustomFormula', () => {
             test('customfield1 - return empty when user not in employeeList', () => {
                 const contextWithDifferentEmployee: FormulaContext = {
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     report: createMock<Report>({reportID: '123'}),
                     policy: createMock<Policy>({
                         name: 'Test Policy',
@@ -1587,6 +1634,7 @@ describe('CustomFormula', () => {
             test('customfield1/customfield2 - return empty when glCodes disabled', () => {
                 const contextWithGlCodesDisabled: FormulaContext = {
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     report: createMock<Report>({reportID: '123'}),
                     policy: createMock<Policy>({
                         name: 'Test Policy',
@@ -1644,6 +1692,7 @@ describe('CustomFormula', () => {
             test('firstname - fall back to email when manager name missing', () => {
                 const contextWithPartialManagerDetails: FormulaContext = {
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     report: createMock<Report>({reportID: '123'}),
                     policy: undefined,
                     managerPersonalDetails: createMock<PersonalDetails>({
@@ -1658,6 +1707,7 @@ describe('CustomFormula', () => {
             test('fullname - fall back to email when manager displayName missing', () => {
                 const contextWithPartialManagerDetails: FormulaContext = {
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     report: createMock<Report>({reportID: '123'}),
                     policy: undefined,
                     managerPersonalDetails: createMock<PersonalDetails>({
@@ -1727,6 +1777,7 @@ describe('CustomFormula', () => {
             test('empty email - return empty when email empty', () => {
                 const contextWithEmptyEmail: FormulaContext = {
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     report: createMock<Report>({reportID: '123'}),
                     policy: undefined,
                     submitterPersonalDetails: createMock<PersonalDetails>({
@@ -1741,6 +1792,7 @@ describe('CustomFormula', () => {
             test('empty email with name - return empty when name also empty', () => {
                 const contextWithEmptyEmail: FormulaContext = {
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     report: createMock<Report>({reportID: '123'}),
                     policy: undefined,
                     submitterPersonalDetails: createMock<PersonalDetails>({
@@ -1755,6 +1807,7 @@ describe('CustomFormula', () => {
             test('empty firstname - fallback to email when firstname is empty string', () => {
                 const contextWithEmptyFirstName: FormulaContext = {
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     report: createMock<Report>({reportID: '123'}),
                     policy: undefined,
                     submitterPersonalDetails: createMock<PersonalDetails>({
@@ -1770,6 +1823,7 @@ describe('CustomFormula', () => {
             test('empty lastname - fallback to email when lastname is empty string', () => {
                 const contextWithEmptyLastName: FormulaContext = {
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     report: createMock<Report>({reportID: '123'}),
                     policy: undefined,
                     submitterPersonalDetails: createMock<PersonalDetails>({
@@ -1785,6 +1839,7 @@ describe('CustomFormula', () => {
             test('empty displayName - fallback to email when displayName is empty string', () => {
                 const contextWithEmptyDisplayName: FormulaContext = {
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     report: createMock<Report>({reportID: '123'}),
                     policy: undefined,
                     submitterPersonalDetails: createMock<PersonalDetails>({
@@ -1800,6 +1855,7 @@ describe('CustomFormula', () => {
             test('empty email with frontpart - return empty for empty email modifier', () => {
                 const contextWithEmptyEmail: FormulaContext = {
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     report: createMock<Report>({reportID: '123'}),
                     policy: undefined,
                     submitterPersonalDetails: createMock<PersonalDetails>({
@@ -1873,7 +1929,14 @@ describe('CustomFormula', () => {
             };
             const fieldValues = {b: 'value_from_b'};
 
-            const result = compute('{field:B}', {getCurrencyDecimals: getCurrencyDecimalsLocal, report: mockReport, policy: mockPolicy, fieldsByName, fieldValues});
+            const result = compute('{field:B}', {
+                getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
+                report: mockReport,
+                policy: mockPolicy,
+                fieldsByName,
+                fieldValues,
+            });
             expect(result).toBe('value_from_b');
         });
 
@@ -1895,7 +1958,14 @@ describe('CustomFormula', () => {
             const fieldValues = {a: 'stale_value', b: 'current_value_b'};
 
             // When computing {field:A}, it should recursively resolve {field:B} from A's defaultValue
-            const result = compute('{field:A}', {getCurrencyDecimals: getCurrencyDecimalsLocal, report: mockReport, policy: mockPolicy, fieldsByName, fieldValues});
+            const result = compute('{field:A}', {
+                getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
+                report: mockReport,
+                policy: mockPolicy,
+                fieldsByName,
+                fieldValues,
+            });
             expect(result).toBe('current_value_b');
         });
 
@@ -1923,7 +1993,14 @@ describe('CustomFormula', () => {
             const fieldValues = {a: 'stale_a', b: 'fresh_value_b', c: 'stale_c'};
 
             // C references A, A references B - should get B's current value
-            const result = compute('{field:C}', {getCurrencyDecimals: getCurrencyDecimalsLocal, report: mockReport, policy: mockPolicy, fieldsByName, fieldValues});
+            const result = compute('{field:C}', {
+                getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
+                report: mockReport,
+                policy: mockPolicy,
+                fieldsByName,
+                fieldValues,
+            });
             expect(result).toBe('fresh_value_b');
         });
 
@@ -1938,7 +2015,14 @@ describe('CustomFormula', () => {
             };
             const fieldValues = {name: 'John'};
 
-            const result = compute('Hello {field:Name}!', {getCurrencyDecimals: getCurrencyDecimalsLocal, report: mockReport, policy: mockPolicy, fieldsByName, fieldValues});
+            const result = compute('Hello {field:Name}!', {
+                getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
+                report: mockReport,
+                policy: mockPolicy,
+                fieldsByName,
+                fieldValues,
+            });
             expect(result).toBe('Hello John!');
         });
 
@@ -1959,7 +2043,14 @@ describe('CustomFormula', () => {
             };
             const fieldValues = {first: 'Hello', second: 'World'};
 
-            const result = compute('{field:First} {field:Second}', {getCurrencyDecimals: getCurrencyDecimalsLocal, report: mockReport, policy: mockPolicy, fieldsByName, fieldValues});
+            const result = compute('{field:First} {field:Second}', {
+                getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
+                report: mockReport,
+                policy: mockPolicy,
+                fieldsByName,
+                fieldValues,
+            });
             expect(result).toBe('Hello World');
         });
 
@@ -1967,7 +2058,14 @@ describe('CustomFormula', () => {
             const fieldsByName = {};
             const fieldValues = {};
 
-            const result = compute('{field:Unknown}', {getCurrencyDecimals: getCurrencyDecimalsLocal, report: mockReport, policy: mockPolicy, fieldsByName, fieldValues});
+            const result = compute('{field:Unknown}', {
+                getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
+                report: mockReport,
+                policy: mockPolicy,
+                fieldsByName,
+                fieldValues,
+            });
             expect(result).toBe('{field:Unknown}');
         });
 
@@ -1982,7 +2080,14 @@ describe('CustomFormula', () => {
             };
             const fieldValues = {simple: 'current_value'};
 
-            const result = compute('{field:Simple}', {getCurrencyDecimals: getCurrencyDecimalsLocal, report: mockReport, policy: mockPolicy, fieldsByName, fieldValues});
+            const result = compute('{field:Simple}', {
+                getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
+                report: mockReport,
+                policy: mockPolicy,
+                fieldsByName,
+                fieldValues,
+            });
             expect(result).toBe('current_value');
         });
 
@@ -1997,9 +2102,36 @@ describe('CustomFormula', () => {
             };
             const fieldValues = {myfield: 'test_value'};
 
-            expect(compute('{field:MyField}', {getCurrencyDecimals: getCurrencyDecimalsLocal, report: mockReport, policy: mockPolicy, fieldsByName, fieldValues})).toBe('test_value');
-            expect(compute('{field:MYFIELD}', {getCurrencyDecimals: getCurrencyDecimalsLocal, report: mockReport, policy: mockPolicy, fieldsByName, fieldValues})).toBe('test_value');
-            expect(compute('{field:myfield}', {getCurrencyDecimals: getCurrencyDecimalsLocal, report: mockReport, policy: mockPolicy, fieldsByName, fieldValues})).toBe('test_value');
+            expect(
+                compute('{field:MyField}', {
+                    getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
+                    report: mockReport,
+                    policy: mockPolicy,
+                    fieldsByName,
+                    fieldValues,
+                }),
+            ).toBe('test_value');
+            expect(
+                compute('{field:MYFIELD}', {
+                    getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
+                    report: mockReport,
+                    policy: mockPolicy,
+                    fieldsByName,
+                    fieldValues,
+                }),
+            ).toBe('test_value');
+            expect(
+                compute('{field:myfield}', {
+                    getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
+                    report: mockReport,
+                    policy: mockPolicy,
+                    fieldsByName,
+                    fieldValues,
+                }),
+            ).toBe('test_value');
         });
     });
 
@@ -2015,7 +2147,7 @@ describe('CustomFormula', () => {
                 value: 'current_value',
             });
 
-            const result = resolveReportFieldValue(field, mockReport, mockPolicy, {}, {}, getCurrencyDecimalsLocal);
+            const result = resolveReportFieldValue(field, mockReport, mockPolicy, {}, {}, getCurrencyDecimalsLocal, getCurrencySymbolLocal);
             expect(result).toBe('current_value');
         });
 
@@ -2027,7 +2159,7 @@ describe('CustomFormula', () => {
                 value: undefined,
             });
 
-            const result = resolveReportFieldValue(field, mockReport, mockPolicy, {}, {}, getCurrencyDecimalsLocal);
+            const result = resolveReportFieldValue(field, mockReport, mockPolicy, {}, {}, getCurrencyDecimalsLocal, getCurrencySymbolLocal);
             expect(result).toBe('fallback_value');
         });
 
@@ -2049,7 +2181,7 @@ describe('CustomFormula', () => {
             };
             const fieldValues = {b: 'resolved_value'};
 
-            const result = resolveReportFieldValue(field, mockReport, mockPolicy, fieldValues, fieldsByName, getCurrencyDecimalsLocal);
+            const result = resolveReportFieldValue(field, mockReport, mockPolicy, fieldValues, fieldsByName, getCurrencyDecimalsLocal, getCurrencySymbolLocal);
             expect(result).toBe('resolved_value');
         });
 
@@ -2090,7 +2222,7 @@ describe('CustomFormula', () => {
             };
             const fieldValues = {a: '', b: 'final_value'};
 
-            const result = resolveReportFieldValue(field, mockReport, mockPolicy, fieldValues, fieldsByName, getCurrencyDecimalsLocal);
+            const result = resolveReportFieldValue(field, mockReport, mockPolicy, fieldValues, fieldsByName, getCurrencyDecimalsLocal, getCurrencySymbolLocal);
             expect(result).toBe('final_value');
         });
 
@@ -2100,7 +2232,7 @@ describe('CustomFormula', () => {
                 name: 'Empty',
             });
 
-            const result = resolveReportFieldValue(field, mockReport, mockPolicy, {}, {}, getCurrencyDecimalsLocal);
+            const result = resolveReportFieldValue(field, mockReport, mockPolicy, {}, {}, getCurrencyDecimalsLocal, getCurrencySymbolLocal);
             expect(result).toBe('');
         });
     });

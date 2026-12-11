@@ -82,7 +82,7 @@ function SettlementPayPrimaryAction({reportID, chatReportID, isDisabled}: PayPri
     const isChatReportArchived = useReportIsArchived(chatReport?.reportID);
     const existingB2BInvoiceReport = useParticipantsInvoiceReport(activePolicyID, CONST.REPORT.INVOICE_RECEIVER_TYPE.BUSINESS, chatReport?.policyID);
     const getChatReportActions = usePayChatReportActions(chatReport, existingB2BInvoiceReport);
-    const {getCurrencyDecimals, convertToDisplayString} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol, convertToDisplayString} = useCurrencyListActions();
 
     const isInvoiceReport = isInvoiceReportUtil(moneyRequestReport);
 
@@ -182,6 +182,7 @@ function SettlementPayPrimaryAction({reportID, chatReportID, isDisabled}: PayPri
                 bankAccountList,
                 isASAPSubmitBetaEnabled: isBetaEnabled(CONST.BETAS.ASAP_SUBMIT),
                 getCurrencyDecimals,
+                getCurrencySymbol,
                 paymentMethodType: type,
                 chatReport,
                 invoiceReport: moneyRequestReport,
@@ -218,6 +219,7 @@ function SettlementPayPrimaryAction({reportID, chatReportID, isDisabled}: PayPri
             bankAccountList,
             isASAPSubmitBetaEnabled: isBetaEnabled(CONST.BETAS.ASAP_SUBMIT),
             getCurrencyDecimals,
+            getCurrencySymbol,
             paymentType: type,
             chatReport,
             iouReport: moneyRequestReport,

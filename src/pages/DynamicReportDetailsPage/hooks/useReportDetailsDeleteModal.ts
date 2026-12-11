@@ -32,7 +32,7 @@ import {StackActions} from '@react-navigation/native';
 /** Delete confirmation shared by the task and money Delete rows, navigates back and then deletes once the RHP close transition ends */
 function useReportDetailsDeleteModal(reportID: string, caseID: CaseID, parentReportAction?: OnyxEntry<ReportAction>) {
     const {translate} = useLocalize();
-    const {getCurrencyDecimals} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol} = useCurrencyListActions();
     const {showConfirmModal} = useConfirmModal();
     const {accountID: currentUserAccountID} = useCurrentUserPersonalDetails();
     const taskDeleteBackTo = Navigation.getTopmostSearchReportRouteParams()?.backTo;
@@ -105,6 +105,7 @@ function useReportDetailsDeleteModal(reportID: string, caseID: CaseID, parentRep
                     chatIOUReport,
                     isChatReportArchived: isChatIOUReportArchived,
                     getCurrencyDecimals,
+                    getCurrencySymbol,
                     isSingleTransactionView,
                     currentUserAccountID,
                 });
@@ -118,6 +119,7 @@ function useReportDetailsDeleteModal(reportID: string, caseID: CaseID, parentRep
                     chatReport: chatIOUReport,
                     isChatReportArchived: isChatIOUReportArchived,
                     getCurrencyDecimals,
+                    getCurrencySymbol,
                     currentUserAccountID,
                     isSingleTransactionView,
                     chatReportActions: chatIOUReportActions,

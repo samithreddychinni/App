@@ -332,6 +332,7 @@ type HandleActionButtonPressParams = {
     personalDetailsByLogins: PersonalDetailsByLogin;
     conciergeChat: OnyxEntry<Report>;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     bankAccountList: OnyxEntry<BankAccountList>;
 };
 
@@ -383,6 +384,7 @@ function handleActionButtonPress({
     personalDetailsByLogins,
     conciergeChat,
     getCurrencyDecimals,
+    getCurrencySymbol,
     bankAccountList,
 }: HandleActionButtonPressParams) {
     // The transactionIDList is needed to handle actions taken on `status:""` where transactions on single expense reports can be approved/paid.
@@ -434,6 +436,7 @@ function handleActionButtonPress({
                 isTrackIntentUser,
                 conciergeChat,
                 getCurrencyDecimals,
+                getCurrencySymbol,
                 rules,
                 bankAccountList,
                 iouReportTransactions: allReportTransactions,
@@ -473,6 +476,7 @@ function handleActionButtonPress({
                     allViolations,
                     rules,
                     getCurrencyDecimals,
+                    getCurrencySymbol,
                     iouReportTransactions: allReportTransactions,
                     personalDetailsByLogins,
                     isChatReportArchived: isArchivedReport(searchData?.[`${ONYXKEYS.COLLECTION.REPORT_NAME_VALUE_PAIRS}${snapshotReport.chatReportID}`]),
@@ -724,6 +728,7 @@ type GetPayActionCallbackParams = {
     isTrackIntentUser: boolean | undefined;
     conciergeChat: OnyxEntry<Report>;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     rules: OnyxCollection<Rule>;
     bankAccountList: OnyxEntry<BankAccountList>;
     iouReportTransactions: Transaction[];
@@ -758,6 +763,7 @@ function getPayActionCallback({
     isTrackIntentUser,
     conciergeChat,
     getCurrencyDecimals,
+    getCurrencySymbol,
     rules,
     bankAccountList,
     iouReportTransactions,
@@ -835,6 +841,7 @@ function getPayActionCallback({
         isTrackIntentUser,
         conciergeChat,
         getCurrencyDecimals,
+        getCurrencySymbol,
         rules,
     });
 }
@@ -859,6 +866,7 @@ type GetApproveActionCallbackParams = {
     allViolations: OnyxCollection<TransactionViolations>;
     rules: OnyxCollection<Rule>;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     iouReportTransactions: Transaction[];
     personalDetailsByLogins: PersonalDetailsByLogin;
     isChatReportArchived: boolean;
@@ -884,6 +892,7 @@ function getApproveActionCallback({
     allViolations,
     rules,
     getCurrencyDecimals,
+    getCurrencySymbol,
     iouReportTransactions,
     personalDetailsByLogins,
     isChatReportArchived,
@@ -914,6 +923,7 @@ function getApproveActionCallback({
         additionalOnyxData: getSearchApproveOnyxData(hash, item.reportID, currentSearchKey),
         isTrackIntentUser,
         getCurrencyDecimals,
+        getCurrencySymbol,
         allTransactionViolations: allViolations,
         personalDetailsByLogins,
         isChatReportArchived,
@@ -2347,6 +2357,7 @@ function rejectMoneyRequestInBulk(
     isASAPSubmitBetaEnabled: boolean,
     delegateAccountID: number | undefined,
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'],
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'],
     rules: OnyxCollection<Rule>,
     reportTransactionsCollection: Record<string, Transaction>,
     isChatReportArchived: boolean,
@@ -2380,6 +2391,7 @@ function rejectMoneyRequestInBulk(
             isASAPSubmitBetaEnabled,
             delegateAccountID,
             getCurrencyDecimals,
+            getCurrencySymbol,
             rules,
             shouldUseBulkAction: true,
             reportTransactionsCollection,
@@ -2425,6 +2437,7 @@ function rejectMoneyRequestsOnSearch({
     isASAPSubmitBetaEnabled,
     delegateAccountID,
     getCurrencyDecimals,
+    getCurrencySymbol,
     allReportsTransactionsAndViolations,
     rules,
 }: {
@@ -2439,6 +2452,7 @@ function rejectMoneyRequestsOnSearch({
     isASAPSubmitBetaEnabled: boolean;
     delegateAccountID: number | undefined;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     allReportsTransactionsAndViolations: ReportTransactionsAndViolationsDerivedValue | undefined;
     rules: OnyxCollection<Rule>;
 }) {
@@ -2488,6 +2502,7 @@ function rejectMoneyRequestsOnSearch({
                 isASAPSubmitBetaEnabled,
                 delegateAccountID,
                 getCurrencyDecimals,
+                getCurrencySymbol,
                 rules,
                 reportTransactionsCollection,
                 isChatReportArchived,
@@ -2512,6 +2527,7 @@ function rejectMoneyRequestsOnSearch({
                     isASAPSubmitBetaEnabled,
                     delegateAccountID,
                     getCurrencyDecimals,
+                    getCurrencySymbol,
                     rules,
                     options: {
                         sharedRejectedToReportID,

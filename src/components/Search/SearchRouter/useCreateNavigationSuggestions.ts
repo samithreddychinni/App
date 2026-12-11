@@ -116,7 +116,7 @@ function useCreateNavigationSuggestions(query = '', shouldBuildItems = true): Na
     const {translate} = useLocalize();
     const icons = useMemoizedLazyExpensifyIcons(['Coins', 'Receipt', 'Cash', 'Transfer', 'MoneyCircle', 'Location', 'Document', 'ChatBubble', 'InvoiceGeneric', 'Suitcase', 'NewWorkspace']);
     const currentUserPersonalDetails = useCurrentUserPersonalDetails();
-    const {getCurrencyDecimals} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol} = useCurrencyListActions();
     const getPersonalDetailsByLogin = useGetPersonalDetailsByLogin();
     const {isBetaEnabled} = usePermissions();
     const {isOffline} = useNetwork();
@@ -166,6 +166,7 @@ function useCreateNavigationSuggestions(query = '', shouldBuildItems = true): Na
                 policy,
                 isTrackIntentUser,
                 getCurrencyDecimals,
+                getCurrencySymbol,
                 rules,
                 personalDetailsByLogins: getPersonalDetailsByLogin(),
                 shouldDismissEmptyReportsConfirmation,

@@ -633,6 +633,7 @@ function useExpenseActions({reportID, isReportInSearch = false, backTo, onDuplic
                             chatReport: chatIOUReport,
                             isChatReportArchived: isChatIOUReportArchived,
                             getCurrencyDecimals,
+                            getCurrencySymbol,
                             currentUserAccountID: accountID,
                             isSingleTransactionView: false,
                             chatReportActions: chatIOUReportActions,

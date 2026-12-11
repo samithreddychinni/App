@@ -176,6 +176,7 @@ function DynamicReportChangeWorkspacePage({report}: DynamicReportChangeWorkspace
                 submitterLogin,
                 hasSubmitterPersonalDetail,
                 getCurrencyDecimals,
+                getCurrencySymbol,
                 rules,
                 reportTransactions,
             );

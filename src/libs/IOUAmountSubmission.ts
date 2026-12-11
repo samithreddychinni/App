@@ -374,6 +374,7 @@ function submitSkipConfirmationExpense(args: SubmitAmountArgs, ctx: SubmitAmount
         isTrackIntentUser,
         formatPhoneNumber,
         getCurrencyDecimals,
+        getCurrencySymbol,
         rules,
     } = args;
     const {currentUserAccountID, currentUserEmail, existingTransactionID, isASAPSubmitBetaEnabled, newAmount: backendAmount} = ctx;
@@ -424,6 +425,7 @@ function submitSkipConfirmationExpense(args: SubmitAmountArgs, ctx: SubmitAmount
                 delegateAccountID,
                 reportActionsList: undefined,
                 getCurrencyDecimals,
+                getCurrencySymbol,
                 rules,
             });
         } else {
@@ -465,6 +467,7 @@ function submitSkipConfirmationExpense(args: SubmitAmountArgs, ctx: SubmitAmount
                 isTrackIntentUser,
                 formatPhoneNumber,
                 getCurrencyDecimals,
+                getCurrencySymbol,
                 rules,
                 // Only used for the optimistic next approver of a submitted workspace report, which this skip-confirmation flow never targets (it excludes policy expense chats).
                 personalDetailsByLogins: undefined,

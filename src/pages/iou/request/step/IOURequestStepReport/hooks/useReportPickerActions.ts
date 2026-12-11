@@ -212,7 +212,7 @@ function useReportPickerActions({
     const [policyForMovingExpenses] = useOnyx(`${ONYXKEYS.COLLECTION.POLICY}${policyForMovingExpensesID}`);
     const [transactions] = useOptimisticDraftTransactions(transaction);
     const [isTrackIntentUser] = useOnyx(ONYXKEYS.NVP_INTRO_SELECTED, {selector: isTrackIntentUserSelector});
-    const {getCurrencyDecimals} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol} = useCurrencyListActions();
     const getPersonalDetailsByLogin = useGetPersonalDetailsByLogin();
     const isCreateReportRestricted = useCreateReportRestrictionCheck(session);
 
@@ -266,6 +266,7 @@ function useReportPickerActions({
             policy: policyForNewReport,
             isTrackIntentUser,
             getCurrencyDecimals,
+            getCurrencySymbol,
             rules,
             personalDetailsByLogins: getPersonalDetailsByLogin(),
             shouldDismissEmptyReportsConfirmation,

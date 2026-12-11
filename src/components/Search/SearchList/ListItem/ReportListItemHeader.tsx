@@ -327,7 +327,7 @@ function ReportListItemHeaderInner<TItem extends ListItem>({
     const {isAccountLocked} = useLockedAccountState();
     const {showLockedAccountModal} = useLockedAccountActions();
     const {translate} = useLocalize();
-    const {getCurrencyDecimals} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol} = useCurrencyListActions();
     const {showConfirmModal} = useConfirmModal();
     const {isSelected} = useRowSelection(reportItem.keyForList);
     const avatarBorderColor =
@@ -346,6 +346,7 @@ function ReportListItemHeaderInner<TItem extends ListItem>({
             isASAPSubmitBetaEnabled,
             isWiseReimbursementsBetaEnabled,
             getCurrencyDecimals,
+            getCurrencySymbol,
             hash: currentSearchHash,
             item: reportItem,
             goToItem: () => onSelectRow(reportItem as unknown as TItem, event),

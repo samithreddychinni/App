@@ -120,7 +120,7 @@ function ExpenseReportListItemInner<TItem extends ListItem>({
         groupCount: undefined,
     });
     const {translate, dateFnsLocale} = useLocalize();
-    const {getCurrencyDecimals, convertToDisplayString} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol, convertToDisplayString} = useCurrencyListActions();
     const {isLargeScreenWidth} = useResponsiveLayout();
     const {isOffline} = useNetwork();
     const {currentSearchHash, currentSearchKey} = useSearchQueryContext();
@@ -274,6 +274,7 @@ function ExpenseReportListItemInner<TItem extends ListItem>({
             isASAPSubmitBetaEnabled,
             isWiseReimbursementsBetaEnabled,
             getCurrencyDecimals,
+            getCurrencySymbol,
             hash: currentSearchHash,
             item: liveReportItem,
             goToItem: () => onSelectRow(reportItem as unknown as TItem),

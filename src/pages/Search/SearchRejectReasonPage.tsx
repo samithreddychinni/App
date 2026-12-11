@@ -45,7 +45,7 @@ function SearchRejectReasonPage({route}: SearchRejectReasonPageProps) {
     const [allReports] = useOnyx(ONYXKEYS.COLLECTION.REPORT);
     const allReportsTransactionsAndViolations = useAllReportsTransactionsAndViolations();
     const {translate} = useLocalize();
-    const {getCurrencyDecimals} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol} = useCurrencyListActions();
 
     const {isBetaEnabled} = usePermissions();
     const [rules] = useOnyx(ONYXKEYS.COLLECTION.RULE);
@@ -105,6 +105,7 @@ function SearchRejectReasonPage({route}: SearchRejectReasonPageProps) {
             isASAPSubmitBetaEnabled: isBetaEnabled(CONST.BETAS.ASAP_SUBMIT),
             delegateAccountID,
             getCurrencyDecimals,
+            getCurrencySymbol,
             allReportsTransactionsAndViolations,
             rules,
         });

@@ -151,6 +151,7 @@ function DynamicSplitBillDetailsPage({report, reportAction}: SplitBillDetailsPag
         completeSplitBill({
             isVendorMatchingBetaEnabled,
             getCurrencyDecimals,
+            getCurrencySymbol,
             chatReportID: reportID,
             reportAction,
             updatedTransaction: draftTransaction,

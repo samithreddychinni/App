@@ -165,7 +165,7 @@ function MoneyReportHeaderSecondaryActionsInner({reportID, primaryAction, isRepo
     const chatReportPolicy = usePolicy(chatReport?.policyID);
     const lastWorkspaceNumber = useLastWorkspaceNumber();
 
-    const {getCurrencyDecimals, convertToDisplayString} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol, convertToDisplayString} = useCurrencyListActions();
 
     const getPersonalDetailsByLogin = useGetPersonalDetailsByLogin();
 
@@ -250,6 +250,7 @@ function MoneyReportHeaderSecondaryActionsInner({reportID, primaryAction, isRepo
                 bankAccountList,
                 isASAPSubmitBetaEnabled,
                 getCurrencyDecimals,
+                getCurrencySymbol,
                 paymentMethodType: type,
                 chatReport,
                 invoiceReport: moneyRequestReport,

@@ -5115,6 +5115,7 @@ type BuildNewReportOptimisticDataParams = {
     isASAPSubmitBetaEnabled: boolean;
     isTrackIntentUser: boolean | undefined;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     rules: OnyxCollection<Rule>;
     personalDetailsByLogins: PersonalDetailsByLogin;
     reportName?: string;
@@ -5130,6 +5131,7 @@ function buildNewReportOptimisticData({
     isASAPSubmitBetaEnabled,
     isTrackIntentUser,
     getCurrencyDecimals,
+    getCurrencySymbol,
     rules,
     personalDetailsByLogins,
     reportName,
@@ -5147,6 +5149,7 @@ function buildNewReportOptimisticData({
         timeOfCreation,
         isASAPSubmitBetaEnabled,
         getCurrencyDecimals,
+        getCurrencySymbol,
         rules,
         personalDetailsByLogins,
     });
@@ -5378,6 +5381,7 @@ type CreateNewReportParams = {
     policy: OnyxEntry<Policy>;
     isTrackIntentUser: boolean | undefined;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     rules: OnyxCollection<Rule>;
     personalDetailsByLogins: PersonalDetailsByLogin;
     shouldNotifyNewAction?: boolean;
@@ -5393,6 +5397,7 @@ function createNewReport({
     policy,
     isTrackIntentUser,
     getCurrencyDecimals,
+    getCurrencySymbol,
     rules,
     personalDetailsByLogins,
     shouldNotifyNewAction = false,
@@ -5414,6 +5419,7 @@ function createNewReport({
         isASAPSubmitBetaEnabled,
         isTrackIntentUser,
         getCurrencyDecimals,
+        getCurrencySymbol,
         rules,
         personalDetailsByLogins,
         reportName,
@@ -8402,6 +8408,7 @@ function moveIOUReportToPolicy(
     policy: Policy,
     reportPreviewAction: OnyxEntry<ReportAction>,
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'],
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'],
     rules: OnyxCollection<Rule>,
     isFromSettlementButton?: boolean,
     reportTransactions: Transaction[] = [],
@@ -8459,6 +8466,7 @@ function moveIOUReportToPolicyAndInviteSubmitter(
     submitterLogin: string | undefined,
     doesSubmitterPersonalDetailExist: boolean,
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'],
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'],
     rules: OnyxCollection<Rule>,
     reportTransactions: Transaction[] = [],
 ): {policyExpenseChatReportID?: string} | undefined {
@@ -8587,7 +8595,17 @@ function moveIOUReportToPolicyAndInviteSubmitter(
         failureData: convertedFailureData,
         movedExpenseReportAction,
         movedReportAction,
-    } = convertIOUReportToExpenseReport(iouReport, policy, policyID, optimisticPolicyExpenseChatReportID, reportPreviewAction, getCurrencyDecimals, rules, reportTransactions);
+    } = convertIOUReportToExpenseReport(
+        iouReport,
+        policy,
+        policyID,
+        optimisticPolicyExpenseChatReportID,
+        reportPreviewAction,
+        getCurrencyDecimals,
+        getCurrencySymbol,
+        rules,
+        reportTransactions,
+    );
 
     optimisticData.push(...convertedOptimisticData);
     successData.push(...convertedSuccessData);
@@ -8613,6 +8631,7 @@ function convertIOUReportToExpenseReport(
     optimisticPolicyExpenseChatReportID: string,
     reportPreviewAction: OnyxEntry<ReportAction>,
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'],
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'],
     rules: OnyxCollection<Rule>,
     reportTransactions: Transaction[] = [],
 ) {
@@ -8648,7 +8667,7 @@ function convertIOUReportToExpenseReport(
     }
 
     // Compute optimistic report name if applicable
-    const computedName = computeOptimisticReportName(expenseReport, policy, policyID, transactionsRecord, getCurrencyDecimals);
+    const computedName = computeOptimisticReportName(expenseReport, policy, policyID, transactionsRecord, getCurrencyDecimals, getCurrencySymbol);
     if (computedName !== null) {
         expenseReport.reportName = computedName;
     }

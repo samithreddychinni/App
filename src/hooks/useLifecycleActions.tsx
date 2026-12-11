@@ -141,7 +141,7 @@ function useLifecycleActions({reportID, startApprovedAnimation, startAnimation, 
 
     const {isOffline} = useNetwork();
     const {translate} = useLocalize();
-    const {getCurrencyDecimals} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol} = useCurrencyListActions();
     const styles = useThemeStyles();
     const {showConfirmModal} = useConfirmModal();
     const {isDelegateAccessRestricted} = useDelegateNoAccessState();
@@ -226,6 +226,7 @@ function useLifecycleActions({reportID, startApprovedAnimation, startAnimation, 
             approveMoneyRequest({
                 personalDetailsByLogins: getPersonalDetailsByLogin(),
                 getCurrencyDecimals,
+                getCurrencySymbol,
                 expenseReport: moneyRequestReport,
                 expenseReportTransactions: transactions,
                 currentUserAccountIDParam: accountID,
@@ -335,6 +336,7 @@ function useLifecycleActions({reportID, startApprovedAnimation, startAnimation, 
         confirmSubmitReportViolations((shouldResolveAcknowledgedViolations) => {
             submitReport({
                 getCurrencyDecimals,
+                getCurrencySymbol,
                 expenseReport: moneyRequestReport,
                 expenseReportTransactions: transactions,
                 policy,

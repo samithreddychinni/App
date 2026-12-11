@@ -757,6 +757,7 @@ function getReportFromHoldRequestsOnyxData({
     isApprovalFlow = false,
     delegateAccountID,
     getCurrencyDecimals,
+    getCurrencySymbol,
     shouldMoveHeldTransactions = true,
     shouldMoveScanFailedTransactions = false,
     rules,
@@ -770,6 +771,7 @@ function getReportFromHoldRequestsOnyxData({
     isApprovalFlow?: boolean;
     delegateAccountID: number | undefined;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     shouldMoveHeldTransactions?: boolean;
     shouldMoveScanFailedTransactions?: boolean;
     rules: OnyxCollection<OnyxTypes.Rule>;
@@ -822,6 +824,7 @@ function getReportFromHoldRequestsOnyxData({
               reportTransactions,
               createdTimestamp,
               getCurrencyDecimals,
+              getCurrencySymbol,
               rules,
           })
         : buildOptimisticIOUReport(

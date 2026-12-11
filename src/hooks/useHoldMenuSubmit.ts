@@ -71,7 +71,7 @@ function useHoldMenuSubmit({moneyRequestReport, chatReport, requestType, payment
     const isTrackIntentUser = isTrackOnboardingChoice(introSelected?.choice);
     const isASAPSubmitBetaEnabled = isBetaEnabled(CONST.BETAS.ASAP_SUBMIT);
     const currentUserDetails = useCurrentUserPersonalDetails();
-    const {getCurrencyDecimals} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol} = useCurrencyListActions();
     const getPersonalDetailsByLogin = useGetPersonalDetailsByLogin();
     const delegateAccountID = useDelegateAccountID();
     const isChatReportArchived = useReportIsArchived(chatReport?.reportID ?? moneyRequestReport?.chatReportID);
@@ -116,6 +116,7 @@ function useHoldMenuSubmit({moneyRequestReport, chatReport, requestType, payment
                 approveMoneyRequest({
                     personalDetailsByLogins: getPersonalDetailsByLogin(),
                     getCurrencyDecimals,
+                    getCurrencySymbol,
                     expenseReport: currentMoneyRequestReport,
                     expenseReportTransactions: moneyRequestReportTransactions,
                     rules,
@@ -146,6 +147,7 @@ function useHoldMenuSubmit({moneyRequestReport, chatReport, requestType, payment
                 bankAccountList,
                 isASAPSubmitBetaEnabled,
                 getCurrencyDecimals,
+                getCurrencySymbol,
                 paymentType,
                 chatReport: currentChatReport,
                 iouReport: currentMoneyRequestReport,

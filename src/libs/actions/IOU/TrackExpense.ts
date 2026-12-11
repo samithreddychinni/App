@@ -222,6 +222,7 @@ type GetTrackExpenseInformationParams = {
     delegateAccountID: number | undefined;
     isDraftChatReport: boolean;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     rules: OnyxCollection<OnyxTypes.Rule>;
 };
 
@@ -247,6 +248,7 @@ type DeleteTrackExpenseParams = {
     currentUserEmail: string;
     policy?: OnyxEntry<OnyxTypes.Policy>;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
 };
 
 type BuildOnyxDataForTrackExpenseParams = {
@@ -935,6 +937,7 @@ function getTrackExpenseInformation(params: GetTrackExpenseInformationParams): T
         isDraftChatReport,
         currentUserLocalCurrency,
         getCurrencyDecimals,
+        getCurrencySymbol,
         rules,
     } = params;
     const {payeeAccountID = currentUserAccountIDParam, payeeEmail = currentUserEmailParam, participant} = participantParams;
@@ -1135,6 +1138,7 @@ function getTrackExpenseInformation(params: GetTrackExpenseInformationParams): T
                 optimisticIOUReportID: optimisticExpenseReportID,
                 reportTransactions,
                 getCurrencyDecimals,
+                getCurrencySymbol,
                 rules,
                 shouldDeferAutoSubmit,
             });
@@ -1789,6 +1793,7 @@ function planRequestMoney(requestMoneyInformation: RequestMoneyInformation): Req
         isTrackIntentUser,
         formatPhoneNumber,
         getCurrencyDecimals,
+        getCurrencySymbol,
         rules,
         personalDetailsByLogins,
         isVendorMatchingBetaEnabled,
@@ -1920,6 +1925,7 @@ function planRequestMoney(requestMoneyInformation: RequestMoneyInformation): Req
         isTrackIntentUser,
         formatPhoneNumber,
         getCurrencyDecimals,
+        getCurrencySymbol,
         rules,
         personalDetailsByLogins,
         // Refactor this call site to pass real report actions instead of undefined in https://github.com/Expensify/App/issues/66522
@@ -2147,6 +2153,7 @@ function convertBulkTrackedExpensesToIOU({
     isTrackIntentUser,
     formatPhoneNumber,
     getCurrencyDecimals,
+    getCurrencySymbol,
     rules,
     isVendorMatchingBetaEnabled,
     chatReportActions,
@@ -2170,6 +2177,7 @@ function convertBulkTrackedExpensesToIOU({
     isTrackIntentUser: boolean | undefined;
     formatPhoneNumber: LocaleContextProps['formatPhoneNumber'];
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     rules: OnyxCollection<OnyxTypes.Rule>;
     chatReportActions: OnyxEntry<OnyxTypes.ReportActions>;
     accountIDToName?: Record<string, string>;
@@ -2298,6 +2306,7 @@ function convertBulkTrackedExpensesToIOU({
             isTrackIntentUser,
             formatPhoneNumber,
             getCurrencyDecimals,
+            getCurrencySymbol,
             rules,
             // Only IOU reports are converted here, and they have no next approver to look up
             personalDetailsByLogins: undefined,
@@ -3068,6 +3077,7 @@ type GetNavigationUrlAfterTrackExpenseDeleteParams = {
     chatIOUReport: OnyxEntry<OnyxTypes.Report>;
     isChatReportArchived: boolean | undefined;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     isSingleTransactionView: boolean | undefined;
     currentUserAccountID: number;
 };
@@ -3087,6 +3097,7 @@ function getNavigationUrlAfterTrackExpenseDelete({
     chatIOUReport,
     isChatReportArchived,
     getCurrencyDecimals,
+    getCurrencySymbol,
     isSingleTransactionView,
     currentUserAccountID,
 }: GetNavigationUrlAfterTrackExpenseDeleteParams): Route | undefined {
@@ -3105,6 +3116,7 @@ function getNavigationUrlAfterTrackExpenseDelete({
             chatReport: chatIOUReport,
             isChatReportArchived,
             getCurrencyDecimals,
+            getCurrencySymbol,
             currentUserAccountID,
             isSingleTransactionView,
         });
@@ -3141,6 +3153,7 @@ function deleteTrackExpense({
     currentUserEmail,
     policy,
     getCurrencyDecimals,
+    getCurrencySymbol,
 }: DeleteTrackExpenseParams) {
     if (!chatReportID || !transactionID) {
         return;
@@ -3157,6 +3170,7 @@ function deleteTrackExpense({
         chatIOUReport,
         isChatReportArchived: isChatIOUReportArchived,
         getCurrencyDecimals,
+        getCurrencySymbol,
         isSingleTransactionView,
         currentUserAccountID,
     });
@@ -3181,6 +3195,7 @@ function deleteTrackExpense({
             currentUserEmail,
             policy,
             getCurrencyDecimals,
+            getCurrencySymbol,
         });
         return urlToNavigateBack;
     }

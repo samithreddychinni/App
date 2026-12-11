@@ -91,6 +91,7 @@ type PayInvoiceArgs = {
     delegateAccountID: number | undefined;
     isTrackIntentUser: boolean | undefined;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     bankAccountList: OnyxEntry<OnyxTypes.BankAccountList>;
     rules: OnyxCollection<OnyxTypes.Rule>;
     isChatIOUReportArchived: boolean;
@@ -137,6 +138,7 @@ type PayMoneyRequestFunctionParams = {
     chatReportActions: OnyxEntry<OnyxTypes.ReportActions>;
     isTrackIntentUser: boolean | undefined;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     isFallbackChatReport?: boolean;
     bankAccountList: OnyxEntry<OnyxTypes.BankAccountList>;
     rules: OnyxCollection<OnyxTypes.Rule>;
@@ -189,6 +191,7 @@ function getPayMoneyRequestParams({
     chatReportActions,
     isTrackIntentUser,
     getCurrencyDecimals,
+    getCurrencySymbol,
     isFallbackChatReport,
     rules,
     isWisePayment = false,
@@ -219,6 +222,7 @@ function getPayMoneyRequestParams({
     chatReportActions: OnyxEntry<OnyxTypes.ReportActions>;
     isTrackIntentUser: boolean | undefined;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     isFallbackChatReport?: boolean;
     bankAccountList: OnyxEntry<OnyxTypes.BankAccountList>;
     rules: OnyxCollection<OnyxTypes.Rule>;
@@ -574,6 +578,7 @@ function getPayMoneyRequestParams({
             isASAPSubmitBetaEnabled,
             delegateAccountID,
             getCurrencyDecimals,
+            getCurrencySymbol,
             shouldMoveHeldTransactions: !full,
             shouldMoveScanFailedTransactions,
             rules,
@@ -1065,6 +1070,7 @@ function payMoneyRequest(params: PayMoneyRequestFunctionParams) {
         chatReportActions,
         isTrackIntentUser,
         getCurrencyDecimals,
+        getCurrencySymbol,
         isFallbackChatReport,
         rules,
         bankAccountList,
@@ -1117,6 +1123,7 @@ function payMoneyRequest(params: PayMoneyRequestFunctionParams) {
         chatReportActions,
         isTrackIntentUser,
         getCurrencyDecimals,
+        getCurrencySymbol,
         isFallbackChatReport,
         rules,
         isWisePayment: !!wiseQuoteID || shouldGetWiseQuote(paymentAccountParams),
@@ -1474,6 +1481,7 @@ function payInvoice({
     delegateAccountID,
     isTrackIntentUser,
     getCurrencyDecimals,
+    getCurrencySymbol,
     rules,
     bankAccountList,
     isChatIOUReportArchived,
@@ -1517,6 +1525,7 @@ function payInvoice({
         delegateAccountID,
         isTrackIntentUser,
         getCurrencyDecimals,
+        getCurrencySymbol,
         rules,
         isChatIOUReportArchived,
     });

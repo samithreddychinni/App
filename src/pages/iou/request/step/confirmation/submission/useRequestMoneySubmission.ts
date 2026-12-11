@@ -249,6 +249,7 @@ function useRequestMoneySubmission({
             const requestMoneyPlan = planRequestMoney({
                 isVendorMatchingBetaEnabled,
                 getCurrencyDecimals,
+                getCurrencySymbol,
                 report,
                 existingIOUReport,
                 existingReportPreviewAction,

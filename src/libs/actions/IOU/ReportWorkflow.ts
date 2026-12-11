@@ -84,6 +84,7 @@ type ApproveMoneyRequestFunctionParams = {
     additionalOnyxData?: AdditionalPayOnyxData;
     shouldPlaySuccessSound?: boolean;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     allTransactionViolations: OnyxCollection<OnyxTypes.TransactionViolations>;
     personalDetailsByLogins: PersonalDetailsByLogin;
     isChatReportArchived: boolean;
@@ -117,6 +118,7 @@ type SubmitReportFunctionParams = {
      */
     shouldExportToPDF?: boolean;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
 
     /** Set when the user confirmed "Submit anyway" on a report with violations. */
     shouldResolveAcknowledgedViolations?: boolean;
@@ -158,6 +160,7 @@ function approveMoneyRequest(params: ApproveMoneyRequestFunctionParams) {
         shouldPlaySuccessSound = true,
         isTrackIntentUser,
         getCurrencyDecimals,
+        getCurrencySymbol,
         allTransactionViolations,
         personalDetailsByLogins,
         isChatReportArchived,
@@ -452,6 +455,7 @@ function approveMoneyRequest(params: ApproveMoneyRequestFunctionParams) {
             isASAPSubmitBetaEnabled,
             delegateAccountID,
             getCurrencyDecimals,
+            getCurrencySymbol,
             rules,
         });
 
@@ -1047,6 +1051,7 @@ function submitReport({
     shouldResolveAcknowledgedViolations,
     isTrackIntentUser,
     getCurrencyDecimals,
+    getCurrencySymbol,
 }: SubmitReportFunctionParams) {
     if (!expenseReport) {
         return;
@@ -1337,6 +1342,7 @@ function submitReport({
             isASAPSubmitBetaEnabled,
             delegateAccountID,
             getCurrencyDecimals,
+            getCurrencySymbol,
             rules,
         });
 

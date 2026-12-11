@@ -111,7 +111,7 @@ function useTrackExpenseSubmission({
     onExpenseWriteWillStart,
 }: UseTrackExpenseSubmissionParams): SubmissionHandle {
     const {translate, formatPhoneNumber} = useLocalize();
-    const {getCurrencyDecimals} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol} = useCurrencyListActions();
     const {isBetaEnabled} = usePermissions();
     const isASAPSubmitBetaEnabled = isBetaEnabled(CONST.BETAS.ASAP_SUBMIT);
     const lastWorkspaceNumber = useLastWorkspaceNumber();
@@ -209,6 +209,7 @@ function useTrackExpenseSubmission({
 
             const result = trackExpenseIOUActions({
                 getCurrencyDecimals,
+                getCurrencySymbol,
                 writeBarrier,
                 report: trackReport,
                 existingIOUReport,

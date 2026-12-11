@@ -2320,11 +2320,11 @@ function getUpdateMoneyRequestParams(params: GetUpdateMoneyRequestParamsType): U
         isTransactionOnHold,
         policy,
         getCurrencyDecimals,
+        getCurrencySymbol,
         updatedReportAction?.actorAccountID,
         transactionChanges,
         undefined, // additionalTransactionsForFormula
         iouReportNameValuePairs,
-        getCurrencySymbol,
     );
 
     optimisticData.push(

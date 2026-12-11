@@ -29,7 +29,7 @@ import {useReportPreviewActions, useReportPreviewActionState} from './MoneyReque
 
 function useConfirmApproveReportAction(actionButtonData: ReturnType<typeof useReportPreviewActionButtonData>, transactions: Transaction[], hasViolations: boolean) {
     const currentUserDetails = useCurrentUserPersonalDetails();
-    const {getCurrencyDecimals} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol} = useCurrencyListActions();
     const getPersonalDetailsByLogin = useGetPersonalDetailsByLogin();
     const {isBetaEnabled} = usePermissions();
     const {isDelegateAccessRestricted} = useDelegateNoAccessState();
@@ -55,6 +55,7 @@ function useConfirmApproveReportAction(actionButtonData: ReturnType<typeof useRe
                 approveMoneyRequest({
                     personalDetailsByLogins: getPersonalDetailsByLogin(),
                     getCurrencyDecimals,
+                    getCurrencySymbol,
                     expenseReport: iouReport,
                     expenseReportTransactions: transactions,
                     expenseReportPolicy: policy,

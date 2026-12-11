@@ -6870,6 +6870,7 @@ describe('ReportUtils', () => {
         it('should disable thread on split expense actions', () => {
             const reportAction = buildOptimisticIOUReportAction({
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 type: CONST.IOU.REPORT_ACTION_TYPE.SPLIT,
                 amount: 50000,
                 currency: CONST.CURRENCY.USD,
@@ -7290,6 +7291,7 @@ describe('ReportUtils', () => {
                 rules: undefined,
                 chatReportID: chatReport.reportID,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 policyID: '123',
                 payeeAccountID: currentUserAccountID,
                 total: 122,
@@ -7308,6 +7310,7 @@ describe('ReportUtils', () => {
                 chatReport,
                 expenseReport,
                 getCurrencyDecimalsLocal,
+                getCurrencySymbolLocal,
                 undefined,
                 '',
                 expenseTransaction,
@@ -7316,6 +7319,7 @@ describe('ReportUtils', () => {
             );
             const expenseCreatedAction = buildOptimisticIOUReportAction({
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 type: 'create',
                 amount: 100,
                 currency: 'USD',
@@ -7441,6 +7445,7 @@ describe('ReportUtils', () => {
             });
             const expenseCreatedAction = buildOptimisticIOUReportAction({
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 type: CONST.IOU.REPORT_ACTION_TYPE.CREATE,
                 amount: 100,
                 currency: 'USD',
@@ -7480,6 +7485,7 @@ describe('ReportUtils', () => {
             });
             const expenseCreatedAction = buildOptimisticIOUReportAction({
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 type: CONST.IOU.REPORT_ACTION_TYPE.CREATE,
                 amount: 100,
                 currency: 'USD',
@@ -7525,6 +7531,7 @@ describe('ReportUtils', () => {
             // And an expense the current user created, without admin rights on the policy
             const expenseCreatedAction = buildOptimisticIOUReportAction({
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 type: CONST.IOU.REPORT_ACTION_TYPE.CREATE,
                 amount: 100,
                 currency: 'USD',
@@ -7562,6 +7569,7 @@ describe('ReportUtils', () => {
             });
             const expenseCreatedAction = buildOptimisticIOUReportAction({
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 type: CONST.IOU.REPORT_ACTION_TYPE.CREATE,
                 amount: 100,
                 currency: 'USD',
@@ -7879,6 +7887,7 @@ describe('ReportUtils', () => {
 
             const reportAction = buildOptimisticIOUReportAction({
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 type: CONST.IOU.REPORT_ACTION_TYPE.CREATE,
                 amount: 100,
                 currency: 'USD',
@@ -7895,6 +7904,7 @@ describe('ReportUtils', () => {
         it('should return undefined when no matching transaction exists', () => {
             const reportAction = buildOptimisticIOUReportAction({
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 type: CONST.IOU.REPORT_ACTION_TYPE.CREATE,
                 amount: 100,
                 currency: 'USD',
@@ -11633,6 +11643,7 @@ describe('ReportUtils', () => {
                 currency: 'USD',
                 isASAPSubmitBetaEnabled: true,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
             });
             const expenseTransaction = buildOptimisticTransaction({
                 transactionParams: {
@@ -11643,6 +11654,7 @@ describe('ReportUtils', () => {
             });
             const expenseCreatedAction1 = buildOptimisticIOUReportAction({
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 type: 'create',
                 amount: 100,
                 currency: 'USD',
@@ -11654,6 +11666,7 @@ describe('ReportUtils', () => {
             });
             const expenseCreatedAction2 = buildOptimisticIOUReportAction({
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 type: 'create',
                 amount: 100,
                 currency: 'USD',
@@ -12035,6 +12048,7 @@ describe('ReportUtils', () => {
                 currency: 'USD',
                 isASAPSubmitBetaEnabled: true,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
             });
             const expenseTransaction = buildOptimisticTransaction({
                 transactionParams: {
@@ -12045,6 +12059,7 @@ describe('ReportUtils', () => {
             });
             const expenseCreatedAction = buildOptimisticIOUReportAction({
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 type: 'create',
                 amount: 100,
                 currency: 'USD',
@@ -12934,6 +12949,7 @@ describe('ReportUtils', () => {
                     currency: 'USD',
                     isASAPSubmitBetaEnabled: true,
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                 }),
                 statusNum: CONST.REPORT.STATUS_NUM.REIMBURSED,
             };
@@ -12946,6 +12962,7 @@ describe('ReportUtils', () => {
             });
             const expenseCreatedAction1 = buildOptimisticIOUReportAction({
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 type: 'create',
                 amount: 100,
                 currency: 'USD',
@@ -12956,6 +12973,7 @@ describe('ReportUtils', () => {
             });
             const expenseCreatedAction2 = buildOptimisticIOUReportAction({
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 type: 'create',
                 amount: 100,
                 currency: 'USD',
@@ -13401,6 +13419,7 @@ describe('ReportUtils', () => {
         it('should set the action reportID to the provided iouReportID when tracking a personal expense', () => {
             const iouAction = buildOptimisticIOUReportAction({
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 type: 'track',
                 amount: 1200,
                 currency: 'INR',
@@ -21167,6 +21186,7 @@ describe('ReportUtils', () => {
                 iouReport,
                 reportPreviewAction,
                 getCurrencyDecimalsLocal,
+                getCurrencySymbolLocal,
                 false,
                 '',
                 createMock<Transaction>({
@@ -21228,6 +21248,7 @@ describe('ReportUtils', () => {
 
         const createFormulaContext = (reportParam: Report, policyParam: Policy, reportTransactions: Record<string, Transaction> = {}): FormulaContext => ({
             getCurrencyDecimals: getCurrencyDecimalsLocal,
+            getCurrencySymbol: getCurrencySymbolLocal,
             report: reportParam,
             policy: policyParam,
             allTransactions: reportTransactions,
@@ -23475,6 +23496,7 @@ describe('ReportUtils', () => {
                 currency,
                 isASAPSubmitBetaEnabled: true,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
             });
             expect(expenseReport.reportName).toBe(`${fakePolicy.name} owes ${convertToDisplayString(-total, currency)}`);
         });
@@ -23495,6 +23517,7 @@ describe('ReportUtils', () => {
                 currency: CONST.CURRENCY.USD,
                 isASAPSubmitBetaEnabled: true,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
             });
 
             // Then the name stays English, because it is persisted on the report and read back by every viewer regardless of their locale
@@ -23534,6 +23557,7 @@ describe('ReportUtils', () => {
                 currency,
                 isASAPSubmitBetaEnabled: true,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
             });
 
             // Then the report name should be "New Report" instead of the default name
@@ -23572,6 +23596,7 @@ describe('ReportUtils', () => {
                 currency,
                 isASAPSubmitBetaEnabled: true,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
             });
 
             // Then the report name should be the default expense report name
@@ -29282,6 +29307,7 @@ describe('ReportUtils', () => {
                 timeOfCreation,
                 isASAPSubmitBetaEnabled: true,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 rules: undefined,
                 personalDetailsByLogins: participantsPersonalDetailsByLogins,
             });
@@ -29323,6 +29349,7 @@ describe('ReportUtils', () => {
                 timeOfCreation,
                 isASAPSubmitBetaEnabled: true,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 rules: undefined,
                 personalDetailsByLogins: participantsPersonalDetailsByLogins,
             });
@@ -29364,6 +29391,7 @@ describe('ReportUtils', () => {
                 timeOfCreation: DateUtils.getDBTime(),
                 isASAPSubmitBetaEnabled: true,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 rules: undefined,
                 personalDetailsByLogins: participantsPersonalDetailsByLogins,
             });
@@ -29395,6 +29423,7 @@ describe('ReportUtils', () => {
                     timeOfCreation: DateUtils.getDBTime(),
                     isASAPSubmitBetaEnabled,
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     rules: undefined,
                     personalDetailsByLogins: participantsPersonalDetailsByLogins,
                 });
@@ -33295,6 +33324,7 @@ describe('ReportUtils', () => {
             createMock<ReportAction>({
                 ...buildOptimisticIOUReportAction({
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     type: 'create',
                     amount: 100,
                     currency: 'USD',
@@ -33312,6 +33342,7 @@ describe('ReportUtils', () => {
                 rules: undefined,
                 chatReportID,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 policyID: '123',
                 payeeAccountID: actorAccountID,
                 total: 100,
@@ -33385,6 +33416,7 @@ describe('ReportUtils', () => {
                 rules: undefined,
                 chatReportID: chatReport.reportID,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 policyID: '123',
                 payeeAccountID: currentUserAccountID,
                 total: 200,
@@ -33395,6 +33427,7 @@ describe('ReportUtils', () => {
 
             const [, , iouAction, transactionThread] = buildOptimisticMoneyRequestEntities({
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 iouReport: expenseReport,
                 type: 'create',
                 amount: 200,
@@ -33423,6 +33456,7 @@ describe('ReportUtils', () => {
                 rules: undefined,
                 chatReportID: chatReport.reportID,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 policyID: '123',
                 payeeAccountID: currentUserAccountID,
                 total: 50,
@@ -33432,6 +33466,7 @@ describe('ReportUtils', () => {
 
             const [, , , transactionThread, createdActionForThread] = buildOptimisticMoneyRequestEntities({
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 iouReport: expenseReport,
                 type: 'create',
                 amount: 50,
@@ -33845,6 +33880,7 @@ describe('ReportUtils', () => {
                 rules: undefined,
                 chatReportID: '1',
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 policyID: '1',
                 payeeAccountID: 100,
                 total: 100,
@@ -33881,6 +33917,7 @@ describe('ReportUtils', () => {
                 rules: undefined,
                 chatReportID: '1',
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 policyID: '1',
                 payeeAccountID: 100,
                 total: 100,
@@ -33897,6 +33934,7 @@ describe('ReportUtils', () => {
                 rules: undefined,
                 chatReportID: '1',
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 policyID: '1',
                 payeeAccountID: 100,
                 total: 100,

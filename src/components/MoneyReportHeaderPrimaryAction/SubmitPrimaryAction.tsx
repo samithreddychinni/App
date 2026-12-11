@@ -84,7 +84,7 @@ function SubmitPrimaryAction({reportID, isDisabled}: SubmitPrimaryActionProps) {
 function SubmitPrimaryActionContent({reportID, isDisabled}: SubmitPrimaryActionProps) {
     const {isSubmittingAnimationRunning, stopAnimation, startSubmittingAnimation} = usePaymentAnimationsContext();
     const {translate} = useLocalize();
-    const {getCurrencyDecimals} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol} = useCurrencyListActions();
     const {isOffline} = useNetwork();
     const {accountID, email} = useCurrentUserPersonalDetails();
     const {isBetaEnabled} = usePermissions();
@@ -188,6 +188,7 @@ function SubmitPrimaryActionContent({reportID, isDisabled}: SubmitPrimaryActionP
             (shouldResolveAcknowledgedViolations) => {
                 submitReport({
                     getCurrencyDecimals,
+                    getCurrencySymbol,
                     expenseReport: moneyRequestReport,
                     expenseReportTransactions: transactions,
                     policy,

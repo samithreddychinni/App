@@ -191,6 +191,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                 },
                 shouldGenerateTransactionThreadReport: true,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 isASAPSubmitBetaEnabled: false,
                 currentUserAccountIDParam: 123,
                 currentUserEmailParam: 'existing@example.com',
@@ -296,6 +297,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                     isArchivedIOUReport: false,
                     transactionThreadReportActions: undefined,
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     transactionID: transaction?.transactionID,
                     reportAction: createIOUAction,
                     transactions: {},
@@ -413,6 +415,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                 isTrackIntentUser: false,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
                 getCurrencySymbol: getCurrencySymbolLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
             });
             await waitForBatchedUpdates();
             const editedTransaction = await getOnyxValue(`${ONYXKEYS.COLLECTION.TRANSACTION}${transaction.transactionID}`);
@@ -422,6 +425,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
             deleteMoneyRequest({
                 transactionThreadReportActions: undefined,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 transactionID: transaction.transactionID,
                 reportAction: createIOUAction,
                 transactions: {},
@@ -457,6 +461,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                     isArchivedIOUReport: false,
                     transactionThreadReportActions: undefined,
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     transactionID: transaction?.transactionID,
                     reportAction: createIOUAction,
                     transactions: {},
@@ -526,6 +531,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                 },
                 shouldGenerateTransactionThreadReport: true,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 isASAPSubmitBetaEnabled: false,
                 currentUserAccountIDParam: 123,
                 currentUserEmailParam: 'existing@example.com',
@@ -551,6 +557,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                     isChatIOUReportArchived: false,
                     transactionThreadReportActions: undefined,
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     transactionID: transaction?.transactionID,
                     reportAction: createIOUAction,
                     transactions: {},
@@ -626,6 +633,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                 },
                 shouldGenerateTransactionThreadReport: true,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 isASAPSubmitBetaEnabled: false,
                 currentUserAccountIDParam: 123,
                 currentUserEmailParam: 'existing@example.com',
@@ -663,6 +671,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                     isChatIOUReportArchived: false,
                     originalReportID: iouReport.reportID,
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     isOffline: false,
                     isSingleTransactionView: true,
                     parentHierarchicalReports,
@@ -747,6 +756,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                     isChatIOUReportArchived: false,
                     transactionThreadReportActions: undefined,
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     transactionID: transaction?.transactionID,
                     reportAction: createIOUAction,
                     transactions: {},
@@ -884,6 +894,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                     isTrackIntentUser: false,
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
                     getCurrencySymbol: getCurrencySymbolLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     rules: undefined,
                 });
             }
@@ -913,6 +924,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                     isChatIOUReportArchived: false,
                     transactionThreadReportActions: undefined,
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     transactionID: transaction?.transactionID,
                     reportAction: createIOUAction,
                     transactions: {},
@@ -1040,6 +1052,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                     isChatIOUReportArchived: false,
                     transactionThreadReportActions: undefined,
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     transactionID: transaction?.transactionID,
                     reportAction: createIOUAction,
                     transactions: {},
@@ -1238,6 +1251,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                     isArchivedIOUReport: false,
                     transactionThreadReportActions: undefined,
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     transactionID: transaction.transactionID,
                     reportAction: createIOUAction,
                     transactions: {},
@@ -1324,6 +1338,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                     },
                     shouldGenerateTransactionThreadReport: true,
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     isASAPSubmitBetaEnabled: false,
                     currentUserAccountIDParam: 123,
                     currentUserEmailParam: 'existing@example.com',
@@ -1361,6 +1376,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                     isArchivedIOUReport: false,
                     transactionThreadReportActions: undefined,
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     transactionID: transaction.transactionID,
                     reportAction: createIOUAction,
                     transactions: {},
@@ -1416,6 +1432,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                 },
                 shouldGenerateTransactionThreadReport: true,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 isASAPSubmitBetaEnabled: false,
                 currentUserAccountIDParam: 123,
                 currentUserEmailParam: 'existing@example.com',
@@ -1484,6 +1501,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                     isChatIOUReportArchived: false,
                     transactionThreadReportActions: undefined,
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     transactionID: transaction.transactionID,
                     reportAction: createIOUAction,
                     transactions: {},
@@ -1547,6 +1565,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                     isChatIOUReportArchived: false,
                     transactionThreadReportActions: undefined,
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     transactionID: transaction.transactionID,
                     reportAction: createIOUAction,
                     transactions: {},
@@ -1602,6 +1621,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                     },
                     shouldGenerateTransactionThreadReport: true,
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     isASAPSubmitBetaEnabled: false,
                     transactionViolations: {},
                     currentUserAccountIDParam: 123,
@@ -1732,6 +1752,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                     isChatIOUReportArchived: false,
                     transactionThreadReportActions: undefined,
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     transactionID: transaction.transactionID,
                     reportAction: createIOUAction,
                     transactions: {},
@@ -1828,6 +1849,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                 isChatIOUReportArchived: false,
                 transactionThreadReportActions: undefined,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 transactionID: transaction1.transactionID,
                 reportAction: moneyRequestAction1,
                 transactions: {},
@@ -1847,6 +1869,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                 isChatIOUReportArchived: false,
                 transactionThreadReportActions: undefined,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 transactionID: transaction2.transactionID,
                 reportAction: moneyRequestAction2,
                 transactions: {},
@@ -1914,6 +1937,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                 isChatIOUReportArchived: false,
                 transactionThreadReportActions: undefined,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 transactionID: 't3',
                 reportAction: undefined,
                 transactions: {},
@@ -1997,6 +2021,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                 isArchivedIOUReport: false,
                 isChatIOUReportArchived: false,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 transactionID: transactionToDelete.transactionID,
                 reportAction: moneyRequestAction,
                 transactions: {},
@@ -2072,6 +2097,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                 isChatIOUReportArchived: false,
                 transactionThreadReportActions: undefined,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 transactionID: transaction1.transactionID,
                 reportAction: moneyRequestAction1,
                 transactions: {},
@@ -2142,6 +2168,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                 isChatIOUReportArchived: false,
                 transactionThreadReportActions: undefined,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 transactionID: transaction1.transactionID,
                 reportAction: moneyRequestAction1,
                 transactions: {},
@@ -2229,6 +2256,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                 isChatIOUReportArchived: false,
                 transactionThreadReportActions: undefined,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 transactionID: transaction.transactionID,
                 reportAction: moneyRequestAction,
                 transactions: {},
@@ -2392,6 +2420,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                 isChatIOUReportArchived: false,
                 transactionThreadReportActions: undefined,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 transactionID: transaction.transactionID,
                 reportAction: moneyRequestAction,
                 transactions: {},
@@ -2430,6 +2459,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                 isChatIOUReportArchived: false,
                 transactionThreadReportActions: undefined,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 transactionID: transaction.transactionID,
                 reportAction: moneyRequestAction,
                 transactions: {},
@@ -2572,6 +2602,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                 isChatIOUReportArchived: false,
                 transactionThreadReportActions: undefined,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 transactionID: t21.transactionID,
                 reportAction: a21,
                 transactions: {},
@@ -2602,6 +2633,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                 isChatIOUReportArchived: false,
                 transactionThreadReportActions: undefined,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 transactionID: t25.transactionID,
                 reportAction: a25,
                 transactions: {},
@@ -2655,6 +2687,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                 isChatIOUReportArchived: false,
                 transactionThreadReportActions: undefined,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 transactionID: oldest.transactionID,
                 reportAction: oldestAction,
                 transactions: {},
@@ -2703,6 +2736,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                 isChatIOUReportArchived: false,
                 transactionThreadReportActions: undefined,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 transactionID: eurTxn.transactionID,
                 reportAction: eurAction,
                 transactions: {},
@@ -2757,6 +2791,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                 isChatIOUReportArchived: false,
                 transactionThreadReportActions: undefined,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 transactionID: t25.transactionID,
                 reportAction: a25,
                 transactions: {},
@@ -2811,6 +2846,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                 isChatIOUReportArchived: false,
                 transactionThreadReportActions: undefined,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 transactionID: eurTxn.transactionID,
                 reportAction: eurAction,
                 transactions: {},
@@ -2846,6 +2882,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                 isChatIOUReportArchived: false,
                 transactionThreadReportActions: undefined,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 transactionID: usdTxn.transactionID,
                 reportAction: usdAction,
                 transactions: {},
@@ -3196,6 +3233,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                     isArchivedIOUReport: false,
                     transactionThreadReportActions: undefined,
                     getCurrencyDecimals: getCurrencyDecimalsLocal,
+                    getCurrencySymbol: getCurrencySymbolLocal,
                     transactionID: deletedTransactionID,
                     reportAction: deletedIOUAction,
                     transactions: {},
@@ -3290,6 +3328,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                 chatReport,
                 isChatReportArchived: false,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 currentUserAccountID: CURRENT_USER_ACCOUNT_ID,
                 isSingleTransactionView: false,
             });
@@ -3390,6 +3429,7 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                 transactionThreadReportActions: undefined,
                 chatReportActions,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 transactionID: deletedTransactionID,
                 reportAction: deletedIOUAction,
                 transactions: {},
@@ -3416,6 +3456,136 @@ describe('actions/IOU/DeleteMoneyRequest', () => {
                 });
             });
             expect(updatedChatReport?.hasOutstandingChildRequest).toBe(false);
+            mockFetch?.resume?.();
+        });
+
+        it('uses backend currency symbol in formula reportName when deleting an expense on a PEN report', async () => {
+            const formulaPolicyID = '85001';
+            const formulaChatID = '85002';
+            const formulaReportID = '85003';
+            const deletedTxnID = '85004';
+            const remainingTxnID = '85005';
+
+            const formulaPolicy: Policy = {
+                ...createRandomPolicy(85001),
+                id: formulaPolicyID,
+                type: CONST.POLICY.TYPE.TEAM,
+                outputCurrency: 'PEN',
+                fieldList: {
+                    [CONST.POLICY.FIELDS.FIELD_LIST_TITLE]: {
+                        fieldID: CONST.REPORT_FIELD_TITLE_FIELD_ID,
+                        name: 'Title',
+                        type: CONST.REPORT_FIELD_TYPES.FORMULA,
+                        defaultValue: '{report:startdate} - {report:total}',
+                        deletable: false,
+                        target: CONST.POLICY.DEFAULT_FIELD_LIST_TARGET,
+                        values: [],
+                        keys: [],
+                        externalIDs: [],
+                        disabledOptions: [],
+                        orderWeight: 1,
+                        isTax: false,
+                    },
+                },
+            };
+            const chatReport: Report = {
+                ...createRandomReport(85002, CONST.REPORT.CHAT_TYPE.POLICY_EXPENSE_CHAT),
+                reportID: formulaChatID,
+                policyID: formulaPolicyID,
+                type: CONST.REPORT.TYPE.CHAT,
+            };
+            const iouReport: Report = {
+                ...createRandomReport(85003, undefined),
+                reportID: formulaReportID,
+                policyID: formulaPolicyID,
+                chatReportID: formulaChatID,
+                type: CONST.REPORT.TYPE.EXPENSE,
+                currency: 'PEN',
+                total: -25000,
+                reimbursableTotal: -25000,
+                unheldReimbursableTotal: -25000,
+                nonReimbursableTotal: 0,
+                stateNum: CONST.REPORT.STATE_NUM.OPEN,
+                statusNum: CONST.REPORT.STATUS_NUM.OPEN,
+                reportName: '2025-01-10 - S/.250.00',
+            };
+            const deletedTransaction: Transaction = {
+                ...createRandomTransaction(85004),
+                transactionID: deletedTxnID,
+                reportID: formulaReportID,
+                amount: -15000,
+                currency: 'PEN',
+                created: '2025-01-12',
+                reimbursable: true,
+            };
+            const remainingTransaction: Transaction = {
+                ...createRandomTransaction(85005),
+                transactionID: remainingTxnID,
+                reportID: formulaReportID,
+                amount: -10000,
+                currency: 'PEN',
+                created: '2025-01-10',
+                reimbursable: true,
+            };
+            const deletedAction: ReportAction = {
+                ...createRandomReportAction(85006),
+                reportActionID: '85006',
+                reportID: formulaReportID,
+                actionName: CONST.REPORT.ACTIONS.TYPE.IOU,
+                originalMessage: {
+                    type: CONST.IOU.REPORT_ACTION_TYPE.CREATE,
+                    IOUTransactionID: deletedTxnID,
+                    IOUReportID: formulaReportID,
+                    amount: 15000,
+                    currency: 'PEN',
+                },
+            };
+
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY}${formulaPolicyID}`, formulaPolicy);
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${formulaChatID}`, chatReport);
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${formulaReportID}`, iouReport);
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT_NAME_VALUE_PAIRS}${formulaReportID}`, {
+                expensify_text_title: {type: CONST.REPORT_FIELD_TYPES.FORMULA, defaultValue: '{report:startdate} - {report:total}'},
+            });
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${deletedTxnID}`, deletedTransaction);
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${remainingTxnID}`, remainingTransaction);
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${formulaReportID}`, {[deletedAction.reportActionID]: deletedAction});
+            await waitForBatchedUpdates();
+
+            const getPenSymbol = (code: string) => (code === 'PEN' ? 'S/.' : getCurrencySymbolLocal(code));
+            mockFetch?.pause?.();
+            deleteMoneyRequest({
+                transactionID: deletedTxnID,
+                reportAction: deletedAction,
+                transactions: {},
+                transactionThreadReport: undefined,
+                violations: {},
+                iouReport,
+                iouReportTransactions: [deletedTransaction, remainingTransaction],
+                chatReport,
+                isChatIOUReportArchived: false,
+                isArchivedIOUReport: false,
+                allTransactionViolationsParam: {},
+                currentUserAccountID: RORY_ACCOUNT_ID,
+                currentUserEmail: RORY_EMAIL,
+                transactionThreadReportActions: undefined,
+                policy: formulaPolicy,
+                getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getPenSymbol,
+                chatReportActions: {},
+            });
+            await waitForBatchedUpdates();
+
+            const updatedReport = await new Promise<OnyxEntry<Report>>((resolve) => {
+                const connection = Onyx.connect({
+                    key: `${ONYXKEYS.COLLECTION.REPORT}${formulaReportID}`,
+                    callback: (val) => {
+                        connection.unsubscribe();
+                        resolve(val);
+                    },
+                });
+            });
+            expect(updatedReport?.reportName).toBe('2025-01-10 - S/.100.00');
             mockFetch?.resume?.();
         });
     });

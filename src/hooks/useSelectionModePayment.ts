@@ -90,7 +90,7 @@ function useSelectionModePayment({
     confirmApproval,
 }: UseSelectionModePaymentParams) {
     const {translate, localeCompare} = useLocalize();
-    const {getCurrencyDecimals} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol} = useCurrencyListActions();
     const getPersonalDetailsByLogin = useGetPersonalDetailsByLogin();
     const {isBetaEnabled} = usePermissions();
     const {payWithWiseQuote} = usePayWithWiseQuote();
@@ -214,6 +214,7 @@ function useSelectionModePayment({
                 bankAccountList,
                 isASAPSubmitBetaEnabled,
                 getCurrencyDecimals,
+                getCurrencySymbol,
                 paymentMethodType: type,
                 chatReport,
                 invoiceReport: moneyRequestReport,

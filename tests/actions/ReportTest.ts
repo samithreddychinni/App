@@ -4515,6 +4515,7 @@ describe('actions/Report', () => {
             policy,
             isTrackIntentUser: false,
             getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+            getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
             rules: undefined,
             personalDetailsByLogins: {},
         });
@@ -4590,6 +4591,7 @@ describe('actions/Report', () => {
             policy,
             isTrackIntentUser: false,
             getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+            getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
             rules: undefined,
             personalDetailsByLogins: {},
             managedCardTransactionID,
@@ -4620,6 +4622,7 @@ describe('actions/Report', () => {
             policy,
             isTrackIntentUser: false,
             getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+            getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
             rules: undefined,
             personalDetailsByLogins: {},
         });
@@ -4666,6 +4669,7 @@ describe('actions/Report', () => {
             policy,
             isTrackIntentUser: false,
             getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+            getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
             rules: undefined,
             personalDetailsByLogins: {},
         });
@@ -4709,6 +4713,7 @@ describe('actions/Report', () => {
             policy,
             isTrackIntentUser: false,
             getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+            getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
             rules: undefined,
             personalDetailsByLogins: {},
         });
@@ -4759,6 +4764,7 @@ describe('actions/Report', () => {
             policy,
             isTrackIntentUser: false,
             getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+            getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
             rules: undefined,
             personalDetailsByLogins: {},
         });
@@ -5785,6 +5791,7 @@ describe('actions/Report', () => {
                 ...emptyChangePolicyExpenseData,
                 report: expenseReport,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 rules: undefined,
                 delegateAccountID: undefined,
                 personalDetailsByLogins: {},
@@ -5825,6 +5832,7 @@ describe('actions/Report', () => {
                 ...emptyChangePolicyExpenseData,
                 report: expenseReport,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 rules: undefined,
                 delegateAccountID: undefined,
                 personalDetailsByLogins: {},
@@ -5891,6 +5899,7 @@ describe('actions/Report', () => {
                 ...emptyChangePolicyExpenseData,
                 report: expenseReport,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 rules: undefined,
                 delegateAccountID: undefined,
                 personalDetailsByLogins: {},
@@ -5967,6 +5976,7 @@ describe('actions/Report', () => {
                 ...emptyChangePolicyExpenseData,
                 report: expenseReport,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 rules: undefined,
                 delegateAccountID: undefined,
                 personalDetailsByLogins: {},
@@ -6069,6 +6079,7 @@ describe('actions/Report', () => {
                 ...emptyChangePolicyExpenseData,
                 report: expenseReport,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 rules: undefined,
                 delegateAccountID: undefined,
                 personalDetailsByLogins: {},
@@ -6159,6 +6170,7 @@ describe('actions/Report', () => {
                 ...emptyChangePolicyExpenseData,
                 report: expenseReport,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 rules: undefined,
                 delegateAccountID: undefined,
                 personalDetailsByLogins: {},
@@ -6217,6 +6229,7 @@ describe('actions/Report', () => {
                 ...emptyChangePolicyExpenseData,
                 report: expenseReport,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 rules: undefined,
                 delegateAccountID: undefined,
                 personalDetailsByLogins: {},
@@ -6313,6 +6326,7 @@ describe('actions/Report', () => {
                 ...emptyChangePolicyExpenseData,
                 report: expenseReport,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 rules: undefined,
                 delegateAccountID: undefined,
                 personalDetailsByLogins: {},
@@ -6363,6 +6377,7 @@ describe('actions/Report', () => {
                 ...emptyChangePolicyExpenseData,
                 report: expenseReport,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 rules: undefined,
                 delegateAccountID: undefined,
                 personalDetailsByLogins: {},
@@ -6399,6 +6414,7 @@ describe('actions/Report', () => {
                 ...emptyChangePolicyExpenseData,
                 report: expenseReport,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 rules: undefined,
                 delegateAccountID: undefined,
                 personalDetailsByLogins: {},
@@ -6434,6 +6450,7 @@ describe('actions/Report', () => {
                 ...emptyChangePolicyExpenseData,
                 report: expenseReport,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 rules: undefined,
                 delegateAccountID: undefined,
                 personalDetailsByLogins: {},
@@ -6469,6 +6486,7 @@ describe('actions/Report', () => {
                 ...emptyChangePolicyExpenseData,
                 report: expenseReport,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 rules: undefined,
                 delegateAccountID: undefined,
                 personalDetailsByLogins: {},
@@ -6506,6 +6524,7 @@ describe('actions/Report', () => {
                 ...emptyChangePolicyExpenseData,
                 report: expenseReport,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 rules: undefined,
                 delegateAccountID: undefined,
                 personalDetailsByLogins: {},
@@ -6563,6 +6582,7 @@ describe('actions/Report', () => {
                 ...emptyChangePolicyExpenseData,
                 report: expenseReport,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 rules: undefined,
                 delegateAccountID: undefined,
                 personalDetailsByLogins: {},
@@ -6623,7 +6643,7 @@ describe('actions/Report', () => {
             await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY}${policy.id}`, policy);
 
             // When moving iou to a workspace
-            Report.moveIOUReportToPolicy(iouReport, policy, undefined, TestHelper.getCurrencyDecimalsLocal, undefined);
+            Report.moveIOUReportToPolicy(iouReport, policy, undefined, TestHelper.getCurrencyDecimalsLocal, TestHelper.getCurrencySymbolLocal, undefined);
             await waitForBatchedUpdates();
 
             // Then MOVED report action should be added to the expense report
@@ -6645,7 +6665,7 @@ describe('actions/Report', () => {
                 type: CONST.REPORT.TYPE.EXPENSE,
             };
             const policy: OnyxTypes.Policy = {...createRandomPolicy(1), role: CONST.POLICY.ROLE.ADMIN};
-            const result = Report.moveIOUReportToPolicy(expenseReport, policy, undefined, TestHelper.getCurrencyDecimalsLocal, undefined);
+            const result = Report.moveIOUReportToPolicy(expenseReport, policy, undefined, TestHelper.getCurrencyDecimalsLocal, TestHelper.getCurrencySymbolLocal, undefined);
             expect(result).toBeUndefined();
         });
 
@@ -6670,7 +6690,7 @@ describe('actions/Report', () => {
             await Onyx.set(`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${iouReport.reportID}`, {[iouReportAction.reportActionID]: iouReportAction});
             await waitForBatchedUpdates();
 
-            const result = Report.moveIOUReportToPolicy(iouReport, policy, undefined, TestHelper.getCurrencyDecimalsLocal, undefined, false);
+            const result = Report.moveIOUReportToPolicy(iouReport, policy, undefined, TestHelper.getCurrencyDecimalsLocal, TestHelper.getCurrencySymbolLocal, undefined, false);
             expect(result).toBeUndefined();
         });
 
@@ -6707,7 +6727,7 @@ describe('actions/Report', () => {
             await waitForBatchedUpdates();
 
             // When isFromSettlementButton is true, it should proceed despite hasRequestFromCurrentAccount being true
-            const result = Report.moveIOUReportToPolicy(iouReport, policy, undefined, TestHelper.getCurrencyDecimalsLocal, undefined, true);
+            const result = Report.moveIOUReportToPolicy(iouReport, policy, undefined, TestHelper.getCurrencyDecimalsLocal, TestHelper.getCurrencySymbolLocal, undefined, true);
             expect(result).toBeDefined();
             expect(result?.policyExpenseChatReportID).toBeDefined();
         });
@@ -6822,7 +6842,17 @@ describe('actions/Report', () => {
                 await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${iouReport.reportID}`, iouReport);
 
                 // When converting the IOU report to an expense report
-                const result = Report.convertIOUReportToExpenseReport(iouReport, policy, policyID, 'expenseChat302', undefined, TestHelper.getCurrencyDecimalsLocal, undefined, []);
+                const result = Report.convertIOUReportToExpenseReport(
+                    iouReport,
+                    policy,
+                    policyID,
+                    'expenseChat302',
+                    undefined,
+                    TestHelper.getCurrencyDecimalsLocal,
+                    TestHelper.getCurrencySymbolLocal,
+                    undefined,
+                    [],
+                );
 
                 // Then every total column flips sign together with `total`
                 const reportUpdate = result.optimisticData.find((update) => update.key === `${ONYXKEYS.COLLECTION.REPORT}${iouReport.reportID}`);
@@ -6866,7 +6896,17 @@ describe('actions/Report', () => {
                 await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${iouReport.reportID}`, iouReport);
 
                 // When converting the IOU report to an expense report
-                const result = Report.convertIOUReportToExpenseReport(iouReport, policy, policyID, 'expenseChat303', undefined, TestHelper.getCurrencyDecimalsLocal, undefined, []);
+                const result = Report.convertIOUReportToExpenseReport(
+                    iouReport,
+                    policy,
+                    policyID,
+                    'expenseChat303',
+                    undefined,
+                    TestHelper.getCurrencyDecimalsLocal,
+                    TestHelper.getCurrencySymbolLocal,
+                    undefined,
+                    [],
+                );
 
                 // Then only `total` is negated. Writing the missing siblings as -0 would make `getReimbursableTotal`
                 // return -0 instead of falling back to `total`, and the Total would render as $0.00.
@@ -6910,7 +6950,17 @@ describe('actions/Report', () => {
                 await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${iouReport.reportID}`, iouReport);
 
                 // When converting the IOU report to an expense report
-                const result = Report.convertIOUReportToExpenseReport(iouReport, policy, policyID, 'expenseChat305', undefined, TestHelper.getCurrencyDecimalsLocal, undefined, []);
+                const result = Report.convertIOUReportToExpenseReport(
+                    iouReport,
+                    policy,
+                    policyID,
+                    'expenseChat305',
+                    undefined,
+                    TestHelper.getCurrencyDecimalsLocal,
+                    TestHelper.getCurrencySymbolLocal,
+                    undefined,
+                    [],
+                );
 
                 // Then the expense report is open, because Auth always reopens a moved IOU so the workspace's approval workflow can run on it
                 const reportUpdate = result.optimisticData.find((update) => update.key === `${ONYXKEYS.COLLECTION.REPORT}${iouReport.reportID}`);
@@ -6954,7 +7004,17 @@ describe('actions/Report', () => {
                 await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${iouReport.reportID}`, iouReport);
 
                 // When converting the IOU report to an expense report
-                const result = Report.convertIOUReportToExpenseReport(iouReport, policy, policyID, 'expenseChat304', undefined, TestHelper.getCurrencyDecimalsLocal, undefined, []);
+                const result = Report.convertIOUReportToExpenseReport(
+                    iouReport,
+                    policy,
+                    policyID,
+                    'expenseChat304',
+                    undefined,
+                    TestHelper.getCurrencyDecimalsLocal,
+                    TestHelper.getCurrencySymbolLocal,
+                    undefined,
+                    [],
+                );
 
                 // Then the unheld columns flip on their own value rather than tracking `total`
                 const reportUpdate = result.optimisticData.find((update) => update.key === `${ONYXKEYS.COLLECTION.REPORT}${iouReport.reportID}`);
@@ -6995,7 +7055,18 @@ describe('actions/Report', () => {
             await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY}${policy.id}`, policy);
 
             // When moving iou to a workspace and invite the submitter
-            Report.moveIOUReportToPolicyAndInviteSubmitter(iouReport, policy, {}, undefined, TEST_USER_ACCOUNT_ID, ownerEmail, true, TestHelper.getCurrencyDecimalsLocal, undefined);
+            Report.moveIOUReportToPolicyAndInviteSubmitter(
+                iouReport,
+                policy,
+                {},
+                undefined,
+                TEST_USER_ACCOUNT_ID,
+                ownerEmail,
+                true,
+                TestHelper.getCurrencyDecimalsLocal,
+                TestHelper.getCurrencySymbolLocal,
+                undefined,
+            );
             await waitForBatchedUpdates();
 
             // Then MOVED report action should be added to the expense report
@@ -7060,7 +7131,18 @@ describe('actions/Report', () => {
             await waitForBatchedUpdates();
 
             // Call moveIOUReportToPolicyAndInviteSubmitter
-            Report.moveIOUReportToPolicyAndInviteSubmitter(iouReport, policy, {}, undefined, TEST_USER_ACCOUNT_ID, ownerEmail, true, TestHelper.getCurrencyDecimalsLocal, undefined);
+            Report.moveIOUReportToPolicyAndInviteSubmitter(
+                iouReport,
+                policy,
+                {},
+                undefined,
+                TEST_USER_ACCOUNT_ID,
+                ownerEmail,
+                true,
+                TestHelper.getCurrencyDecimalsLocal,
+                TestHelper.getCurrencySymbolLocal,
+                undefined,
+            );
             await waitForBatchedUpdates();
 
             // Simulate network failure
@@ -7118,9 +7200,19 @@ describe('actions/Report', () => {
             await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`, transaction);
 
             // When moving IOU to a workspace with reportTransactions
-            Report.moveIOUReportToPolicyAndInviteSubmitter(iouReport, policy, {}, undefined, TEST_USER_ACCOUNT_ID, ownerEmail, true, TestHelper.getCurrencyDecimalsLocal, undefined, [
-                transaction,
-            ]);
+            Report.moveIOUReportToPolicyAndInviteSubmitter(
+                iouReport,
+                policy,
+                {},
+                undefined,
+                TEST_USER_ACCOUNT_ID,
+                ownerEmail,
+                true,
+                TestHelper.getCurrencyDecimalsLocal,
+                TestHelper.getCurrencySymbolLocal,
+                undefined,
+                [transaction],
+            );
             await waitForBatchedUpdates();
 
             // Then the transaction amounts should be negated optimistically
@@ -7166,9 +7258,19 @@ describe('actions/Report', () => {
             await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`, transaction);
 
             // When moving IOU to a workspace with transactions
-            Report.moveIOUReportToPolicyAndInviteSubmitter(iouReport, policy, {}, undefined, TEST_USER_ACCOUNT_ID, ownerEmail, true, TestHelper.getCurrencyDecimalsLocal, undefined, [
-                transaction,
-            ]);
+            Report.moveIOUReportToPolicyAndInviteSubmitter(
+                iouReport,
+                policy,
+                {},
+                undefined,
+                TEST_USER_ACCOUNT_ID,
+                ownerEmail,
+                true,
+                TestHelper.getCurrencyDecimalsLocal,
+                TestHelper.getCurrencySymbolLocal,
+                undefined,
+                [transaction],
+            );
             await waitForBatchedUpdates();
 
             // Then the report should be converted to an expense report with the new policyID
@@ -7196,7 +7298,18 @@ describe('actions/Report', () => {
 
         it('should return undefined when iouReport is missing', () => {
             const policy: OnyxTypes.Policy = {...createRandomPolicy(1), role: CONST.POLICY.ROLE.ADMIN};
-            const result = Report.moveIOUReportToPolicyAndInviteSubmitter(undefined, policy, {}, undefined, TEST_USER_ACCOUNT_ID, '', false, TestHelper.getCurrencyDecimalsLocal, undefined);
+            const result = Report.moveIOUReportToPolicyAndInviteSubmitter(
+                undefined,
+                policy,
+                {},
+                undefined,
+                TEST_USER_ACCOUNT_ID,
+                '',
+                false,
+                TestHelper.getCurrencyDecimalsLocal,
+                TestHelper.getCurrencySymbolLocal,
+                undefined,
+            );
             expect(result).toBeUndefined();
         });
     });
@@ -7305,6 +7418,7 @@ describe('actions/Report', () => {
                 parentReport: undefined,
                 reportPreviewAction: undefined,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 isVendorMatchingBetaEnabled: false,
                 managerLogin: undefined,
@@ -8158,6 +8272,7 @@ describe('actions/Report', () => {
                 ...emptyChangePolicyExpenseData,
                 report,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 rules: undefined,
                 delegateAccountID: undefined,
                 parentReport: undefined,
@@ -8200,6 +8315,7 @@ describe('actions/Report', () => {
                 ...emptyChangePolicyExpenseData,
                 report,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 rules: undefined,
                 delegateAccountID,
                 parentReport: undefined,
@@ -8233,6 +8349,7 @@ describe('actions/Report', () => {
                 ...emptyChangePolicyExpenseData,
                 report,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 rules: undefined,
                 delegateAccountID,
                 parentReport: undefined,
@@ -8284,6 +8401,7 @@ describe('actions/Report', () => {
                 ...emptyChangePolicyExpenseData,
                 report,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 rules: undefined,
                 delegateAccountID: undefined,
                 parentReport: undefined,
@@ -8366,6 +8484,7 @@ describe('actions/Report', () => {
                     ...emptyChangePolicyExpenseData,
                     report,
                     getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                    getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                     rules: undefined,
                     delegateAccountID: undefined,
                     personalDetailsByLogins: {},
@@ -8433,6 +8552,7 @@ describe('actions/Report', () => {
                 ...emptyChangePolicyExpenseData,
                 report,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 rules: undefined,
                 delegateAccountID: undefined,
                 parentReport: undefined,
@@ -8487,6 +8607,7 @@ describe('actions/Report', () => {
                 ...emptyChangePolicyExpenseData,
                 report,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 rules: undefined,
                 delegateAccountID: undefined,
                 parentReport: undefined,
@@ -8554,6 +8675,7 @@ describe('actions/Report', () => {
                 ...emptyChangePolicyExpenseData,
                 report,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 rules: undefined,
                 delegateAccountID: undefined,
                 parentReport: undefined,
@@ -8624,6 +8746,7 @@ describe('actions/Report', () => {
                 ...emptyChangePolicyExpenseData,
                 report,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 rules: undefined,
                 delegateAccountID: undefined,
                 parentReport,
@@ -8711,6 +8834,7 @@ describe('actions/Report', () => {
                 ...emptyChangePolicyExpenseData,
                 report,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 rules: undefined,
                 parentReport: undefined,
                 policy,
@@ -15307,6 +15431,7 @@ describe('actions/Report', () => {
         it('sets delegateAccountID when delegateAccountIDParam is provided', () => {
             const result = ReportUtils.buildOptimisticIOUReportAction({
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 type: CONST.IOU.REPORT_ACTION_TYPE.CREATE,
                 amount: 100,
                 currency: CONST.CURRENCY.USD,
@@ -15321,6 +15446,7 @@ describe('actions/Report', () => {
         it('does not set delegateAccountID when delegateAccountIDParam is undefined', () => {
             const result = ReportUtils.buildOptimisticIOUReportAction({
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 type: CONST.IOU.REPORT_ACTION_TYPE.CREATE,
                 amount: 100,
                 currency: CONST.CURRENCY.USD,
@@ -15562,6 +15688,7 @@ describe('actions/Report', () => {
                 delegateAccountID: undefined,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
                 getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 personalDetailsByLogins,
             });
             await waitForBatchedUpdates();
@@ -15636,6 +15763,7 @@ describe('actions/Report', () => {
                 delegateAccountID: undefined,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
                 getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 personalDetailsByLogins,
             });
             await waitForBatchedUpdates();
@@ -15708,6 +15836,7 @@ describe('actions/Report', () => {
                 selfDMReportActions: undefined,
                 delegateAccountID: undefined,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 personalDetailsByLogins,
             });
@@ -15785,6 +15914,7 @@ describe('actions/Report', () => {
                 selfDMReportActions: undefined,
                 delegateAccountID: undefined,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 isChatReportArchived: false,
                 personalDetailsByLogins: personalDetailsByLoginsWithApprover,

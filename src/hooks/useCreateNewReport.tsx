@@ -22,7 +22,7 @@ function useCreateNewReport() {
     const [policies] = useOnyx(ONYXKEYS.COLLECTION.POLICY);
     const [isTrackIntentUser] = useOnyx(ONYXKEYS.NVP_INTRO_SELECTED, {selector: isTrackIntentUserSelector});
     const [rules] = useOnyx(ONYXKEYS.COLLECTION.RULE);
-    const {getCurrencyDecimals} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol} = useCurrencyListActions();
     const getPersonalDetailsByLogin = useGetPersonalDetailsByLogin();
 
     return (policyID: string, shouldDismissEmptyReportsConfirmation = false) => {
@@ -35,6 +35,7 @@ function useCreateNewReport() {
             policy,
             isTrackIntentUser,
             getCurrencyDecimals,
+            getCurrencySymbol,
             rules,
             personalDetailsByLogins: getPersonalDetailsByLogin(),
             shouldDismissEmptyReportsConfirmation,

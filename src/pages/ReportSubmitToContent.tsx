@@ -89,7 +89,7 @@ function ReportSubmitToContent({
 }: ReportSubmitToContentProps) {
     const styles = useThemeStyles();
     const {translate, localeCompare, dateFnsLocale, formatPhoneNumber} = useLocalize();
-    const {getCurrencyDecimals, convertToDisplayString} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol, convertToDisplayString} = useCurrencyListActions();
     const isInLandscapeMode = useIsInLandscapeMode();
     const {shouldUseNarrowLayout} = useResponsiveLayout();
     const {keyboardActiveHeight, isKeyboardActive} = useKeyboardState();
@@ -298,6 +298,7 @@ function ReportSubmitToContent({
 
         submitReport({
             getCurrencyDecimals,
+            getCurrencySymbol,
             expenseReport: report,
             expenseReportTransactions: reportTransactions,
             policy,

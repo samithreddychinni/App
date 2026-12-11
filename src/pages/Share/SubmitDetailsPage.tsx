@@ -88,7 +88,7 @@ function SubmitDetailsPage({
 }: ShareDetailsPageProps) {
     const styles = useThemeStyles();
     const {translate, dateFnsLocale, formatPhoneNumber} = useLocalize();
-    const {getCurrencyDecimals, convertToDisplayString} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol, convertToDisplayString} = useCurrencyListActions();
     const delegateAccountID = useDelegateAccountID();
     const [unknownUserDetails] = useOnyx(ONYXKEYS.SHARE_UNKNOWN_USER_DETAILS);
     const [personalDetails] = useAllPersonalDetails();
@@ -420,6 +420,7 @@ function SubmitDetailsPage({
             if (isSelfDM(report)) {
                 trackExpense({
                     getCurrencyDecimals,
+                    getCurrencySymbol,
                     report: report ?? {reportID: reportOrAccountID},
                     isDraftPolicy: false,
                     isDraftChatReport: !!reportDraft,
@@ -469,6 +470,7 @@ function SubmitDetailsPage({
                 requestMoney({
                     isVendorMatchingBetaEnabled,
                     getCurrencyDecimals,
+                    getCurrencySymbol,
                     report: reportToSubmit,
                     participantParams: {payeeEmail: currentUserPersonalDetails.login, payeeAccountID: currentUserPersonalDetails.accountID, participant},
                     policyParams: {policy, policyTagList: policyTagsForRequestMoney, policyCategories, policyRecentlyUsedCategories, policyRecentlyUsedTags},

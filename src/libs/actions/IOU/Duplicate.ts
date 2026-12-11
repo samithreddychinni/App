@@ -959,6 +959,7 @@ function duplicateExpenseTransaction({
     policyTagList,
     formatPhoneNumber,
     getCurrencyDecimals,
+    getCurrencySymbol,
     participantsPolicyTags,
     conciergeChat,
     targetPolicyTags,
@@ -1226,6 +1227,7 @@ function duplicateReport({
     delegateAccountID,
     formatPhoneNumber,
     getCurrencyDecimals,
+    getCurrencySymbol,
     participantsPolicyTags,
     conciergeChat,
     rules,
@@ -1245,6 +1247,7 @@ function duplicateReport({
         policy: targetPolicy,
         isTrackIntentUser,
         getCurrencyDecimals,
+        getCurrencySymbol,
         rules,
         reportName: newReportName,
         personalDetailsByLogins,
@@ -1452,6 +1455,7 @@ function bulkDuplicateExpenses({
     policyTagList,
     formatPhoneNumber,
     getCurrencyDecimals,
+    getCurrencySymbol,
     participantsPolicyTags,
     conciergeChat,
     rules,
@@ -1575,6 +1579,7 @@ function bulkDuplicateExpenses({
             policyTagList,
             formatPhoneNumber,
             getCurrencyDecimals,
+            getCurrencySymbol,
             participantsPolicyTags,
             conciergeChat,
             rules,
@@ -1627,6 +1632,7 @@ type BulkDuplicateReportsParams = {
     delegateAccountID: number | undefined;
     formatPhoneNumber: LocaleContextProps['formatPhoneNumber'];
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     conciergeChat: OnyxEntry<OnyxTypes.Report>;
     rules: OnyxCollection<OnyxTypes.Rule>;
     isVendorMatchingBetaEnabled: boolean | undefined;
@@ -1659,6 +1665,7 @@ async function bulkDuplicateReports({
     delegateAccountID,
     formatPhoneNumber,
     getCurrencyDecimals,
+    getCurrencySymbol,
     conciergeChat,
     rules,
     isVendorMatchingBetaEnabled,
@@ -1761,6 +1768,7 @@ async function bulkDuplicateReports({
             delegateAccountID,
             formatPhoneNumber,
             getCurrencyDecimals,
+            getCurrencySymbol,
             participantsPolicyTags,
             conciergeChat,
             rules,

@@ -153,7 +153,7 @@ function EmptySearchViewContent({
     // With the travelApproval beta, Book a trip shows once the workspace is set up in Spotnana, like the other Book travel entry points.
     // Without the beta, it keeps showing whenever the Travel switch is on.
     const shouldShowBookTrip = isBetaEnabled(CONST.BETAS.TRAVEL_APPROVAL) ? isWorkspaceProvisionedForTravel(activePolicy?.travelSettings) : !!activePolicy?.isTravelEnabled;
-    const {getCurrencyDecimals} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol} = useCurrencyListActions();
     const getPersonalDetailsByLogin = useGetPersonalDetailsByLogin();
     // A new report has no expenses yet, so it can't have violations.
     const hasViolations = false;
@@ -186,6 +186,7 @@ function EmptySearchViewContent({
             policy,
             isTrackIntentUser,
             getCurrencyDecimals,
+            getCurrencySymbol,
             rules,
             personalDetailsByLogins: getPersonalDetailsByLogin(),
             shouldDismissEmptyReportsConfirmation,

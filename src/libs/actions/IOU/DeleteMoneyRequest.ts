@@ -87,6 +87,7 @@ type DeleteMoneyRequestFunctionParams = {
     transactionThreadReportActions: OnyxEntry<OnyxTypes.ReportActions>;
     policy?: OnyxEntry<OnyxTypes.Policy>;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     chatReportActions?: OnyxEntry<OnyxTypes.ReportActions>;
 };
 
@@ -99,6 +100,7 @@ type PrepareToCleanUpMoneyRequestParams = {
     chatReport: OnyxEntry<OnyxTypes.Report>;
     isChatReportArchived: boolean | undefined;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     shouldRemoveIOUTransactionID?: boolean;
     transactionIDsPendingDeletion?: string[];
     selectedTransactionIDs?: string[];
@@ -117,6 +119,7 @@ function prepareToCleanUpMoneyRequest({
     chatReport,
     isChatReportArchived,
     getCurrencyDecimals,
+    getCurrencySymbol,
     shouldRemoveIOUTransactionID = true,
     transactionIDsPendingDeletion,
     selectedTransactionIDs,
@@ -290,7 +293,7 @@ function prepareToCleanUpMoneyRequest({
                     overlay[priorTxn.transactionID] = {...priorTxn, pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE};
                 }
             }
-            updatedIOUReport = maybeUpdateReportNameForFormulaTitle(updatedIOUReport, policy, getCurrencyDecimals, overlay);
+            updatedIOUReport = maybeUpdateReportNameForFormulaTitle(updatedIOUReport, policy, getCurrencyDecimals, getCurrencySymbol, overlay);
         }
     }
 
@@ -347,6 +350,7 @@ type GetNavigationUrlOnMoneyRequestDeleteParams = {
     chatReport: OnyxEntry<OnyxTypes.Report>;
     isChatReportArchived: boolean | undefined;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     currentUserAccountID: number;
     isSingleTransactionView?: boolean;
     chatReportActions?: OnyxEntry<OnyxTypes.ReportActions>;
@@ -365,6 +369,7 @@ function getNavigationUrlOnMoneyRequestDelete({
     chatReport,
     isChatReportArchived,
     getCurrencyDecimals,
+    getCurrencySymbol,
     currentUserAccountID,
     isSingleTransactionView = false,
     chatReportActions,
@@ -381,6 +386,7 @@ function getNavigationUrlOnMoneyRequestDelete({
         chatReport,
         isChatReportArchived,
         getCurrencyDecimals,
+        getCurrencySymbol,
         currentUserAccountID,
         chatReportActions,
     });
@@ -450,6 +456,7 @@ type CleanUpMoneyRequestParams = {
     isChatIOUReportArchived: boolean | undefined;
     originalReportID: string | undefined;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     isOffline: boolean;
     isSingleTransactionView?: boolean;
     policy?: OnyxEntry<OnyxTypes.Policy>;
@@ -470,6 +477,7 @@ function cleanUpMoneyRequest({
     isChatIOUReportArchived,
     originalReportID,
     getCurrencyDecimals,
+    getCurrencySymbol,
     isOffline,
     isSingleTransactionView = false,
     policy,
@@ -487,6 +495,7 @@ function cleanUpMoneyRequest({
             chatReport,
             isChatReportArchived: isChatIOUReportArchived,
             getCurrencyDecimals,
+            getCurrencySymbol,
             shouldRemoveIOUTransactionID: false,
             policy,
             currentUserAccountID,
@@ -502,6 +511,7 @@ function cleanUpMoneyRequest({
         chatReport,
         isChatReportArchived: isChatIOUReportArchived,
         getCurrencyDecimals,
+        getCurrencySymbol,
         currentUserAccountID,
         isSingleTransactionView,
         chatReportActions,
@@ -882,6 +892,7 @@ function deleteMoneyRequest({
     transactionThreadReportActions,
     policy,
     getCurrencyDecimals,
+    getCurrencySymbol,
     chatReportActions,
 }: DeleteMoneyRequestFunctionParams) {
     if (!transactionID) {
@@ -909,6 +920,7 @@ function deleteMoneyRequest({
         chatReport,
         isChatReportArchived: isChatIOUReportArchived,
         getCurrencyDecimals,
+        getCurrencySymbol,
         shouldRemoveIOUTransactionID: false,
         transactionIDsPendingDeletion,
         selectedTransactionIDs,
@@ -926,6 +938,7 @@ function deleteMoneyRequest({
         chatReport,
         isChatReportArchived: isChatIOUReportArchived,
         getCurrencyDecimals,
+        getCurrencySymbol,
         currentUserAccountID,
         isSingleTransactionView,
         chatReportActions,

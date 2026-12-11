@@ -8,7 +8,7 @@ import type {Policy, PolicyTagLists, Report, ReportAction, Transaction} from '@s
 import Onyx from 'react-native-onyx';
 
 import createRandomPolicy from '../../utils/collections/policies';
-import {formatPhoneNumber, getCurrencyDecimalsLocal} from '../../utils/TestHelper';
+import {formatPhoneNumber, getCurrencyDecimalsLocal, getCurrencySymbolLocal} from '../../utils/TestHelper';
 import waitForBatchedUpdates from '../../utils/waitForBatchedUpdates';
 
 jest.mock('@src/libs/Navigation/Navigation', () => ({
@@ -102,6 +102,7 @@ describe('getMoneyRequestInformation', () => {
         it('should store recently used tags at the correct policy key when policyTagList and tag are provided', () => {
             const result = getMoneyRequestInformation({
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 ...baseParams,
                 policyParams: {
                     policyTagList: policyTagListA,
@@ -122,6 +123,7 @@ describe('getMoneyRequestInformation', () => {
         it('should not store recently used tags when tag is not provided', () => {
             const result = getMoneyRequestInformation({
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 ...baseParams,
                 policyParams: {
                     policyTagList: policyTagListA,
@@ -137,6 +139,7 @@ describe('getMoneyRequestInformation', () => {
         it('should store tags under empty-string list key when policyTagList has no named tag lists', () => {
             const result = getMoneyRequestInformation({
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 ...baseParams,
                 policyParams: {
                     policyTagList: {},
@@ -158,6 +161,7 @@ describe('getMoneyRequestInformation', () => {
             const otherPolicyID = 'policy-other';
             const result = getMoneyRequestInformation({
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 ...baseParams,
                 parentChatReport: {
                     ...parentChatReport,
@@ -201,6 +205,7 @@ describe('getMoneyRequestInformation', () => {
 
             const result = getMoneyRequestInformation({
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 ...baseParams,
                 moneyRequestReportID,
                 policyParams: {
@@ -222,6 +227,7 @@ describe('getMoneyRequestInformation', () => {
         it('should fall back to parentChatReport.policyID when moneyRequestReportID is empty string', () => {
             const result = getMoneyRequestInformation({
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 ...baseParams,
                 moneyRequestReportID: '',
                 policyParams: {
@@ -292,7 +298,7 @@ describe('getMoneyRequestInformation', () => {
         it('does NOT flag the first transaction of a report (no stale flag to re-highlight the original on a later add)', () => {
             // Given no report to add to, so the request creates one
             // When its first expense is added
-            const result = getMoneyRequestInformation({...baseParams, getCurrencyDecimals: getCurrencyDecimalsLocal});
+            const result = getMoneyRequestInformation({...baseParams, getCurrencyDecimals: getCurrencyDecimalsLocal, getCurrencySymbol: getCurrencySymbolLocal});
 
             // Then the new report's rail stays empty, since a flag on its first row would re-highlight that row on a later add
             expect(getRailFlagKeys(result.onyxData.optimisticData, result.iouReport.reportID)).toEqual([]);
@@ -304,7 +310,13 @@ describe('getMoneyRequestInformation', () => {
             const existingIOUReport = buildExistingIOUReport(moneyRequestReportID, 1);
 
             // When an expense is added to it
-            const result = getMoneyRequestInformation({...baseParams, getCurrencyDecimals: getCurrencyDecimalsLocal, existingIOUReport, moneyRequestReportID});
+            const result = getMoneyRequestInformation({
+                ...baseParams,
+                getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
+                existingIOUReport,
+                moneyRequestReportID,
+            });
             const expectedKey = `${ONYXKEYS.COLLECTION.REPORT_METADATA}${moneyRequestReportID}`;
             const newTxID = result.transaction.transactionID;
 
@@ -326,7 +338,7 @@ describe('getMoneyRequestInformation', () => {
          * A single call can't express "this action's second add": from the report alone it looks like an add to a filled report.
          */
         const addToReport = (moneyRequestReportID: string, existingIOUReport: Report) =>
-            getMoneyRequestInformation({...baseParams, getCurrencyDecimals: getCurrencyDecimalsLocal, existingIOUReport, moneyRequestReportID});
+            getMoneyRequestInformation({...baseParams, getCurrencyDecimals: getCurrencyDecimalsLocal, getCurrencySymbol: getCurrencySymbolLocal, existingIOUReport, moneyRequestReportID});
         const flagFor = (moneyRequestReportID: string, transactionID: string) =>
             expect.objectContaining({
                 key: `${ONYXKEYS.COLLECTION.REPORT_METADATA}${moneyRequestReportID}`,
@@ -385,7 +397,14 @@ describe('getMoneyRequestInformation', () => {
             const existingIOUReport = buildExistingIOUReport(moneyRequestReportID, 2);
 
             // When a request is built that reuses that expense rather than creating one
-            const result = getMoneyRequestInformation({...baseParams, getCurrencyDecimals: getCurrencyDecimalsLocal, existingIOUReport, moneyRequestReportID, existingTransactionID});
+            const result = getMoneyRequestInformation({
+                ...baseParams,
+                getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
+                existingIOUReport,
+                moneyRequestReportID,
+                existingTransactionID,
+            });
 
             // Then it is not flagged, since it adds no row to the report
             expect(result.transaction.transactionID).toBe(existingTransactionID);
@@ -404,6 +423,7 @@ describe('getMoneyRequestInformation', () => {
             const reused = getMoneyRequestInformation({
                 ...baseParams,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 existingIOUReport: buildExistingIOUReport(moneyRequestReportID),
                 moneyRequestReportID,
                 existingTransactionID: reusedTransactionID,
@@ -423,7 +443,13 @@ describe('getMoneyRequestInformation', () => {
             const existingIOUReport = buildExistingIOUReport(moneyRequestReportID);
 
             // When an expense is added to it
-            const result = getMoneyRequestInformation({...baseParams, getCurrencyDecimals: getCurrencyDecimalsLocal, existingIOUReport, moneyRequestReportID});
+            const result = getMoneyRequestInformation({
+                ...baseParams,
+                getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
+                existingIOUReport,
+                moneyRequestReportID,
+            });
             const expectedKey = `${ONYXKEYS.COLLECTION.REPORT_METADATA}${moneyRequestReportID}`;
             const newTxID = result.transaction.transactionID;
 
@@ -443,7 +469,13 @@ describe('getMoneyRequestInformation', () => {
             const existingIOUReport = buildExistingIOUReport(moneyRequestReportID, 10);
 
             // When an expense is added to it
-            const result = getMoneyRequestInformation({...baseParams, getCurrencyDecimals: getCurrencyDecimalsLocal, existingIOUReport, moneyRequestReportID});
+            const result = getMoneyRequestInformation({
+                ...baseParams,
+                getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
+                existingIOUReport,
+                moneyRequestReportID,
+            });
             const expectedKey = `${ONYXKEYS.COLLECTION.REPORT_METADATA}${moneyRequestReportID}`;
             const newTxID = result.transaction.transactionID;
 
@@ -463,7 +495,13 @@ describe('getMoneyRequestInformation', () => {
             const existingIOUReport = buildExistingIOUReport(moneyRequestReportID, 1);
 
             // When an expense is added to it
-            const result = getMoneyRequestInformation({...baseParams, getCurrencyDecimals: getCurrencyDecimalsLocal, existingIOUReport, moneyRequestReportID});
+            const result = getMoneyRequestInformation({
+                ...baseParams,
+                getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
+                existingIOUReport,
+                moneyRequestReportID,
+            });
 
             // Then it is not flagged: with its only row being deleted, the new expense is the report's first
             expect(getRailFlagKeys(result.onyxData.optimisticData, moneyRequestReportID)).toEqual([]);
@@ -508,7 +546,7 @@ describe('getMoneyRequestInformation', () => {
             await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${OLDER_REPORT_ID}`, buildOutstandingExpenseReport(OLDER_REPORT_ID, '2024-01-02'));
             await waitForBatchedUpdates();
 
-            const result = getMoneyRequestInformation({...baseParams, getCurrencyDecimals: getCurrencyDecimalsLocal});
+            const result = getMoneyRequestInformation({...baseParams, getCurrencyDecimals: getCurrencyDecimalsLocal, getCurrencySymbol: getCurrencySymbolLocal});
 
             expect(result.iouReport.reportID).toBe(OLDER_REPORT_ID);
         });
@@ -518,7 +556,7 @@ describe('getMoneyRequestInformation', () => {
             await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${NEWER_REPORT_ID}`, buildOutstandingExpenseReport(NEWER_REPORT_ID, '2024-03-04'));
             await waitForBatchedUpdates();
 
-            const result = getMoneyRequestInformation({...baseParams, getCurrencyDecimals: getCurrencyDecimalsLocal});
+            const result = getMoneyRequestInformation({...baseParams, getCurrencyDecimals: getCurrencyDecimalsLocal, getCurrencySymbol: getCurrencySymbolLocal});
 
             expect(result.iouReport.reportID).toBe(NEWER_REPORT_ID);
         });
@@ -527,13 +565,13 @@ describe('getMoneyRequestInformation', () => {
             await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${OTHER_OWNER_REPORT_ID}`, buildOutstandingExpenseReport(OTHER_OWNER_REPORT_ID, '2024-01-02', PAYER_ACCOUNT_ID));
             await waitForBatchedUpdates();
 
-            const result = getMoneyRequestInformation({...baseParams, getCurrencyDecimals: getCurrencyDecimalsLocal});
+            const result = getMoneyRequestInformation({...baseParams, getCurrencyDecimals: getCurrencyDecimalsLocal, getCurrencySymbol: getCurrencySymbolLocal});
 
             expect(result.iouReport.reportID).not.toBe(OTHER_OWNER_REPORT_ID);
         });
 
         it('creates a new report when the submitter has no outstanding report', () => {
-            const result = getMoneyRequestInformation({...baseParams, getCurrencyDecimals: getCurrencyDecimalsLocal});
+            const result = getMoneyRequestInformation({...baseParams, getCurrencyDecimals: getCurrencyDecimalsLocal, getCurrencySymbol: getCurrencySymbolLocal});
 
             expect(result.iouReport.reportID).toBeTruthy();
             expect(result.iouReport.reportID).not.toBe(OLDER_REPORT_ID);
@@ -544,7 +582,12 @@ describe('getMoneyRequestInformation', () => {
             await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${NEWER_REPORT_ID}`, buildOutstandingExpenseReport(NEWER_REPORT_ID, '2024-03-04'));
             await waitForBatchedUpdates();
 
-            const result = getMoneyRequestInformation({...baseParams, getCurrencyDecimals: getCurrencyDecimalsLocal, moneyRequestReportID: OLDER_REPORT_ID});
+            const result = getMoneyRequestInformation({
+                ...baseParams,
+                getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
+                moneyRequestReportID: OLDER_REPORT_ID,
+            });
 
             expect(result.iouReport.reportID).toBe(OLDER_REPORT_ID);
         });
@@ -560,6 +603,7 @@ describe('getMoneyRequestInformation', () => {
                 ...baseParams,
                 parentChatReport: {...parentChatReport, iouReportID: PENDING_REPORT_ID},
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
             });
 
             expect(result.iouReport.reportID).toBe(OLDER_REPORT_ID);
@@ -582,7 +626,7 @@ describe('getMoneyRequestInformation', () => {
             });
             await waitForBatchedUpdates();
 
-            const result = getMoneyRequestInformation({...baseParams, getCurrencyDecimals: getCurrencyDecimalsLocal});
+            const result = getMoneyRequestInformation({...baseParams, getCurrencyDecimals: getCurrencyDecimalsLocal, getCurrencySymbol: getCurrencySymbolLocal});
 
             expect(result.iouReport.reportID).not.toBe(SUBMITTED_REPORT_ID);
         });
@@ -618,6 +662,7 @@ describe('getMoneyRequestInformation', () => {
             const result = getMoneyRequestInformation({
                 ...baseParams,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 policyParams: {policy: instantSubmitPolicy},
                 personalDetailsByLogins: {[APPROVER_EMAIL]: {accountID: APPROVER_ACCOUNT_ID, login: APPROVER_EMAIL}},
             });
@@ -677,7 +722,13 @@ describe('getMoneyRequestInformation', () => {
             const parentChatReportActions = {[PREVIEW_ACTION_ID]: buildReportPreviewAction(EXPENSE_REPORT_ID)};
 
             // When a new expense is added to that existing report.
-            const result = getMoneyRequestInformation({...baseParams, getCurrencyDecimals: getCurrencyDecimalsLocal, moneyRequestReportID: EXPENSE_REPORT_ID, parentChatReportActions});
+            const result = getMoneyRequestInformation({
+                ...baseParams,
+                getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
+                moneyRequestReportID: EXPENSE_REPORT_ID,
+                parentChatReportActions,
+            });
 
             // Then the supplied preview action is found and updated in place instead of a new optimistic
             // REPORT_PREVIEW action being built, proving the threaded data is used over the deprecated fallback.
@@ -695,6 +746,7 @@ describe('getMoneyRequestInformation', () => {
             const result = getMoneyRequestInformation({
                 ...baseParams,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 moneyRequestReportID: EXPENSE_REPORT_ID,
                 parentChatReportActions: {},
                 participantChatReportActions,
@@ -715,6 +767,7 @@ describe('getMoneyRequestInformation', () => {
             const result = getMoneyRequestInformation({
                 ...baseParams,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 parentChatReport: undefined,
                 moneyRequestReportID: EXPENSE_REPORT_ID,
                 participantChatReportActions,
@@ -753,6 +806,7 @@ describe('getMoneyRequestInformation', () => {
             const result = getMoneyRequestInformation({
                 ...baseParams,
                 getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
                 parentChatReport: undefined,
                 participantParams: {
                     payeeAccountID: PAYEE_ACCOUNT_ID,
@@ -774,7 +828,12 @@ describe('getMoneyRequestInformation', () => {
             // Given the same existing expense report but undefined parentChatReportActions and participantChatReportActions,
             // and no report actions in Onyx, so neither the params nor the deprecated fallback can find an existing preview action.
             // When a new expense is added to that existing report.
-            const result = getMoneyRequestInformation({...baseParams, getCurrencyDecimals: getCurrencyDecimalsLocal, moneyRequestReportID: EXPENSE_REPORT_ID});
+            const result = getMoneyRequestInformation({
+                ...baseParams,
+                getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
+                moneyRequestReportID: EXPENSE_REPORT_ID,
+            });
 
             // Then a brand-new optimistic preview action is generated, confirming the reuse in the tests above
             // really came from the threaded chat report actions rather than some other source.
@@ -812,6 +871,7 @@ describe('getMoneyRequestInformation', () => {
 
         const result = getMoneyRequestInformation({
             getCurrencyDecimals: getCurrencyDecimalsLocal,
+            getCurrencySymbol: getCurrencySymbolLocal,
             ...baseParams,
             existingTransaction,
             isSplitExpense: true,
@@ -842,6 +902,7 @@ describe('getMoneyRequestInformation', () => {
         // When it is split into a smaller expense
         const result = getMoneyRequestInformation({
             getCurrencyDecimals: getCurrencyDecimalsLocal,
+            getCurrencySymbol: getCurrencySymbolLocal,
             ...baseParams,
             existingTransaction,
             isSplitExpense: true,
@@ -855,5 +916,88 @@ describe('getMoneyRequestInformation', () => {
 
         // Then the split has no workspace amount, because the original's full value would be wrong for it until the next search
         expect(result.transaction.policyConvertedAmount).toBeUndefined();
+    });
+
+    it('uses backend currency symbol in formula reportName when creating an expense on a PEN report', async () => {
+        const formulaReportID = 'report-formula-pen-create';
+        const formulaPolicy: Policy = {
+            ...createRandomPolicy(9901),
+            id: POLICY_ID,
+            type: CONST.POLICY.TYPE.TEAM,
+            outputCurrency: 'PEN',
+            fieldList: {
+                [CONST.POLICY.FIELDS.FIELD_LIST_TITLE]: {
+                    fieldID: CONST.REPORT_FIELD_TITLE_FIELD_ID,
+                    name: 'Title',
+                    type: CONST.REPORT_FIELD_TYPES.FORMULA,
+                    defaultValue: '{report:startdate} - {report:total}',
+                    deletable: false,
+                    target: CONST.POLICY.DEFAULT_FIELD_LIST_TARGET,
+                    values: [],
+                    keys: [],
+                    externalIDs: [],
+                    disabledOptions: [],
+                    orderWeight: 1,
+                    isTax: false,
+                },
+            },
+        };
+        const existingIOUReport: Report = {
+            reportID: formulaReportID,
+            policyID: POLICY_ID,
+            chatReportID: CHAT_REPORT_ID,
+            ownerAccountID: PAYEE_ACCOUNT_ID,
+            type: CONST.REPORT.TYPE.EXPENSE,
+            currency: 'PEN',
+            total: -10000,
+            nonReimbursableTotal: 0,
+            reimbursableTotal: -10000,
+            unheldReimbursableTotal: -10000,
+            stateNum: CONST.REPORT.STATE_NUM.OPEN,
+            statusNum: CONST.REPORT.STATUS_NUM.OPEN,
+            reportName: '2025-01-10 - S/.100.00',
+        };
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY}${POLICY_ID}`, formulaPolicy);
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${CHAT_REPORT_ID}`, {...parentChatReport, iouReportID: formulaReportID});
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${formulaReportID}`, existingIOUReport);
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT_NAME_VALUE_PAIRS}${formulaReportID}`, {
+            expensify_text_title: {type: CONST.REPORT_FIELD_TYPES.FORMULA, defaultValue: '{report:startdate} - {report:total}'},
+        });
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}txn-existing-pen`, {
+            transactionID: 'txn-existing-pen',
+            reportID: formulaReportID,
+            amount: -10000,
+            currency: 'PEN',
+            created: '2025-01-10',
+            merchant: 'Existing',
+        });
+        await waitForBatchedUpdates();
+
+        const getPenSymbol = (code: string) => (code === 'PEN' ? 'S/.' : getCurrencySymbolLocal(code));
+        const result = getMoneyRequestInformation({
+            ...baseParams,
+            action: CONST.IOU.ACTION.SUBMIT,
+            participantParams: {
+                ...baseParams.participantParams,
+                participant: {
+                    ...baseParams.participantParams.participant,
+                    isPolicyExpenseChat: true,
+                    reportID: CHAT_REPORT_ID,
+                },
+            },
+            getCurrencyDecimals: getCurrencyDecimalsLocal,
+            getCurrencySymbol: getPenSymbol,
+            policyParams: {policy: formulaPolicy},
+            existingIOUReport,
+            moneyRequestReportID: formulaReportID,
+            transactionParams: {
+                ...baseParams.transactionParams,
+                amount: 15000,
+                currency: 'PEN',
+                created: '2025-01-12',
+            },
+        });
+
+        expect(result.iouReport.reportName).toBe('2025-01-10 - S/.250.00');
     });
 });

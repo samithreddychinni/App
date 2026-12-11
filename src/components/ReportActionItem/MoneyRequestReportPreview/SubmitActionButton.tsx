@@ -60,7 +60,7 @@ function SubmitActionButton() {
 
 function SubmitActionButtonContent() {
     const {translate} = useLocalize();
-    const {getCurrencyDecimals} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol} = useCurrencyListActions();
     const {showConfirmModal} = useConfirmModal();
     const currentUserDetails = useCurrentUserPersonalDetails();
     const currentUserAccountID = currentUserDetails.accountID;
@@ -168,6 +168,7 @@ function SubmitActionButtonContent() {
         confirmSubmitReportViolations((shouldResolveAcknowledgedViolations) => {
             submitReport({
                 getCurrencyDecimals,
+                getCurrencySymbol,
                 expenseReport: iouReport,
                 expenseReportTransactions: transactions,
                 policy,

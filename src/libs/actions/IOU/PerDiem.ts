@@ -284,6 +284,7 @@ type PerDiemExpenseInformation = {
     delegateAccountID: number | undefined;
     isTrackIntentUser: boolean | undefined;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     /** Readiness barrier the API write waits on, handed down by whoever triggered the navigation. */
     writeBarrier?: WriteReadyBarrier;
     rules: OnyxCollection<OnyxTypes.Rule>;
@@ -319,6 +320,7 @@ type PerDiemExpenseInformationParams = {
     delegateAccountID: number | undefined;
     isTrackIntentUser: boolean | undefined;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     rules: OnyxCollection<OnyxTypes.Rule>;
     isVendorMatchingBetaEnabled: boolean | undefined;
     personalDetailsByLogins: PersonalDetailsByLogin;
@@ -338,6 +340,7 @@ type PerDiemExpenseInformationForSelfDM = {
     delegateAccountID: number | undefined;
     isTrackIntentUser: boolean | undefined;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     /** Readiness barrier the API write waits on, handed down by whoever triggered the navigation. */
     writeBarrier?: WriteReadyBarrier;
 };
@@ -441,6 +444,7 @@ function getPerDiemExpenseInformation(perDiemExpenseInformation: PerDiemExpenseI
         delegateAccountID,
         isTrackIntentUser,
         getCurrencyDecimals,
+        getCurrencySymbol,
         rules,
         isVendorMatchingBetaEnabled,
         personalDetailsByLogins,
@@ -524,6 +528,7 @@ function getPerDiemExpenseInformation(perDiemExpenseInformation: PerDiemExpenseI
                   reportTransactions,
                   isASAPSubmitBetaEnabled,
                   getCurrencyDecimals,
+                  getCurrencySymbol,
                   rules,
                   shouldDeferAutoSubmit,
               })
@@ -746,6 +751,7 @@ function getPerDiemExpenseInformation(perDiemExpenseInformation: PerDiemExpenseI
         delegateAccountID,
         isTrackIntentUser,
         getCurrencyDecimals,
+        getCurrencySymbol,
         rules,
         personalDetailsByLogins,
         isVendorMatchingBetaEnabled,
@@ -1118,6 +1124,7 @@ function submitPerDiemExpense(submitPerDiemExpenseInformation: PerDiemExpenseInf
         delegateAccountID,
         isTrackIntentUser,
         getCurrencyDecimals,
+        getCurrencySymbol,
         writeBarrier,
         rules,
         isVendorMatchingBetaEnabled,
@@ -1175,6 +1182,7 @@ function submitPerDiemExpense(submitPerDiemExpenseInformation: PerDiemExpenseInf
         delegateAccountID,
         isTrackIntentUser,
         getCurrencyDecimals,
+        getCurrencySymbol,
         rules,
         personalDetailsByLogins,
         shouldDeferAutoSubmit,
@@ -1250,6 +1258,7 @@ function submitPerDiemExpenseForSelfDM(submitPerDiemExpenseInformation: PerDiemE
         delegateAccountID,
         isTrackIntentUser,
         getCurrencyDecimals,
+        getCurrencySymbol,
         writeBarrier,
     } = submitPerDiemExpenseInformation;
     const {currency, comment = '', category, tag, created, customUnit, attendees, billable, reimbursable, isFromGlobalCreate} = transactionParams;

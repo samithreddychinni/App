@@ -169,6 +169,7 @@ function SearchTransactionsChangeReport() {
             policy: policyForMovingExpenses,
             isTrackIntentUser,
             getCurrencyDecimals,
+            getCurrencySymbol,
             rules,
             personalDetailsByLogins: getPersonalDetailsByLogin(),
             shouldDismissEmptyReportsConfirmation,

@@ -44,7 +44,7 @@ type PayActionCellProps = {
 
 function PayActionCell({isLoading, policyID, reportID, hash, amount, shouldDisablePointerEvents, chatReport}: PayActionCellProps) {
     const styles = useThemeStyles();
-    const {getCurrencyDecimals, convertToDisplayString} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol, convertToDisplayString} = useCurrencyListActions();
     const {isOffline} = useNetwork();
     const {payWithWiseQuote} = usePayWithWiseQuote();
     const {isDelegateAccessRestricted} = useDelegateNoAccessState();
@@ -214,6 +214,7 @@ function PayActionCell({isLoading, policyID, reportID, hash, amount, shouldDisab
             bankAccountList,
             isASAPSubmitBetaEnabled,
             getCurrencyDecimals,
+            getCurrencySymbol,
             paymentType: type,
             chatReport: chatReportForPayment,
             isFallbackChatReport,

@@ -60,6 +60,7 @@ type SelectPaymentTypeParams = {
     isTrackIntentUser: boolean | undefined;
     ownerLogin: string | undefined;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     allTransactionViolations: OnyxCollection<TransactionViolations>;
     personalDetailsByLogins: PersonalDetailsByLogin;
     isChatReportArchived: boolean;
@@ -266,6 +267,7 @@ const selectPaymentType = (params: SelectPaymentTypeParams) => {
         isTrackIntentUser,
         ownerLogin,
         getCurrencyDecimals,
+        getCurrencySymbol,
         allTransactionViolations,
         personalDetailsByLogins,
         isChatReportArchived,
@@ -307,6 +309,7 @@ const selectPaymentType = (params: SelectPaymentTypeParams) => {
                 delegateAccountID,
                 isTrackIntentUser,
                 getCurrencyDecimals,
+                getCurrencySymbol,
                 allTransactionViolations,
                 personalDetailsByLogins,
                 isChatReportArchived,

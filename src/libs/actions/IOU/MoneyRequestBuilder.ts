@@ -349,6 +349,7 @@ type BuildOnyxDataForMoneyRequestParams = {
     shouldFlagNewTransactionForReportTable: boolean;
     isTrackIntentUser: boolean | undefined;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     rules: OnyxCollection<OnyxTypes.Rule>;
     isVendorMatchingBetaEnabled: boolean | undefined;
     personalDetailsByLogins: PersonalDetailsByLogin | undefined;
@@ -1278,8 +1279,8 @@ function recalculateOptimisticReportName(
     iouReport: OnyxTypes.Report,
     policy: OnyxEntry<OnyxTypes.Policy>,
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'],
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'],
     optimisticTransactions: Record<string, OnyxTypes.Transaction> = {},
-    getCurrencySymbol?: CurrencyListActionsContextType['getCurrencySymbol'],
 ): string | undefined {
     if (!policy?.fieldList?.[CONST.POLICY.FIELDS.FIELD_LIST_TITLE]) {
         return undefined;
@@ -1310,9 +1311,9 @@ function maybeUpdateReportNameForFormulaTitle(
     iouReport: OnyxTypes.Report,
     policy: OnyxEntry<OnyxTypes.Policy>,
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'],
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'],
     optimisticTransactions: Record<string, OnyxTypes.Transaction> = {},
     iouReportNameValuePairs?: OnyxEntry<OnyxTypes.ReportNameValuePairs>,
-    getCurrencySymbol?: CurrencyListActionsContextType['getCurrencySymbol'],
 ): OnyxTypes.Report {
     const reportNameValuePairs = iouReportNameValuePairs ?? getAllReportNameValuePairs()?.[`${ONYXKEYS.COLLECTION.REPORT_NAME_VALUE_PAIRS}${iouReport.reportID}`];
     const titleField = reportNameValuePairs?.expensify_text_title;
@@ -1322,7 +1323,7 @@ function maybeUpdateReportNameForFormulaTitle(
         return iouReport;
     }
 
-    const updatedReportName = recalculateOptimisticReportName(iouReport, policy, getCurrencyDecimals, optimisticTransactions, getCurrencySymbol);
+    const updatedReportName = recalculateOptimisticReportName(iouReport, policy, getCurrencyDecimals, getCurrencySymbol, optimisticTransactions);
     if (!updatedReportName) {
         return iouReport;
     }
@@ -1375,6 +1376,7 @@ function getMoneyRequestInformation(moneyRequestInformation: MoneyRequestInforma
         isTrackIntentUser,
         formatPhoneNumber,
         getCurrencyDecimals,
+        getCurrencySymbol,
         rules,
         isVendorMatchingBetaEnabled,
         personalDetailsByLogins,
@@ -1519,6 +1521,7 @@ function getMoneyRequestInformation(moneyRequestInformation: MoneyRequestInforma
                   reportTransactions,
                   isASAPSubmitBetaEnabled,
                   getCurrencyDecimals,
+                  getCurrencySymbol,
                   rules,
                   shouldDeferAutoSubmit,
               })
@@ -1726,7 +1729,7 @@ function getMoneyRequestInformation(moneyRequestInformation: MoneyRequestInforma
     // Runs after STEP 3 so the optimistic transaction is in the formula context; the gate skips
     // total-stale cases where the formula would bake in a wrong `{report:total}`.
     if (!shouldCreateNewMoneyRequestReport && isPolicyExpenseChat && didUpdateOptimisticTotal) {
-        iouReport = maybeUpdateReportNameForFormulaTitle(iouReport, policy, getCurrencyDecimals, {[optimisticTransaction.transactionID]: optimisticTransaction});
+        iouReport = maybeUpdateReportNameForFormulaTitle(iouReport, policy, getCurrencyDecimals, getCurrencySymbol, {[optimisticTransaction.transactionID]: optimisticTransaction});
     }
 
     // STEP 4: Build optimistic reportActions. We need:
@@ -1940,12 +1943,12 @@ function getUpdatedMoneyRequestReportData(
     isTransactionOnHold: boolean,
     policy: OnyxEntry<OnyxTypes.Policy>,
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'],
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'],
     actorAccountID?: number,
     transactionChanges?: TransactionChanges,
     // Overlaid on Onyx in the formula context — search snapshots, prior bulk-edit iterations, etc.
     additionalTransactionsForFormula: Record<string, OnyxTypes.Transaction> = {},
     iouReportNameValuePairs?: OnyxEntry<OnyxTypes.ReportNameValuePairs>,
-    getCurrencySymbol?: CurrencyListActionsContextType['getCurrencySymbol'],
 ) {
     const calculatedDiffAmount = calculateDiffAmount(iouReport, updatedTransaction, transaction);
     // Once a prior iteration made the total pending, later ones must not recompute against a stale base.
@@ -2010,9 +2013,9 @@ function getUpdatedMoneyRequestReportData(
                 updatedMoneyRequestReport,
                 policy,
                 getCurrencyDecimals,
+                getCurrencySymbol,
                 optimisticTransactions,
                 iouReportNameValuePairs,
-                getCurrencySymbol,
             );
         }
     } else {

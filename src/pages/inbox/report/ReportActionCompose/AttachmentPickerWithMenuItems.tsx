@@ -173,7 +173,7 @@ function AttachmentPickerWithMenuItems({
     const shouldShowEmptyReportConfirmation = useShouldShowEmptyReportConfirmation(report?.policyID, !isMenuVisible);
     const [isTrackIntentUser] = useOnyx(ONYXKEYS.NVP_INTRO_SELECTED, {selector: isTrackIntentUserSelector});
     const [rules] = useOnyx(ONYXKEYS.COLLECTION.RULE);
-    const {getCurrencyDecimals} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol} = useCurrencyListActions();
     const getPersonalDetailsByLogin = useGetPersonalDetailsByLogin();
 
     const selectOption = (onSelected: () => void, shouldRestrictAction: boolean) => {
@@ -203,6 +203,7 @@ function AttachmentPickerWithMenuItems({
                         policy,
                         isTrackIntentUser,
                         getCurrencyDecimals,
+                        getCurrencySymbol,
                         rules,
                         personalDetailsByLogins: getPersonalDetailsByLogin(),
                         shouldNotifyNewAction: true,
@@ -223,6 +224,7 @@ function AttachmentPickerWithMenuItems({
                 policy,
                 isTrackIntentUser,
                 getCurrencyDecimals,
+                getCurrencySymbol,
                 rules,
                 personalDetailsByLogins: getPersonalDetailsByLogin(),
                 shouldNotifyNewAction: true,

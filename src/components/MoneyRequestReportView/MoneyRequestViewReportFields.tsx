@@ -121,7 +121,7 @@ function MoneyRequestViewReportFields({report, policy, pendingAction, style, sho
     const saveReportField = useSaveReportField(report, policy);
     const {accountID: currentUserAccountID} = useCurrentUserPersonalDetails();
     const [reportNameValuePairs] = useOnyx(`${ONYXKEYS.COLLECTION.REPORT_NAME_VALUE_PAIRS}${getNonEmptyStringOnyxID(report?.reportID)}`);
-    const {getCurrencyDecimals} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol} = useCurrencyListActions();
     const [rules] = useOnyx(ONYXKEYS.COLLECTION.RULE);
     const [reportOwnerLogin] = usePersonalDetail(report?.ownerAccountID, loginSelector);
     const [reportManagerLogin] = usePersonalDetail(report?.managerID, loginSelector);
@@ -163,7 +163,9 @@ function MoneyRequestViewReportFields({report, policy, pendingAction, style, sho
             // Seeding it with the computed value would save the resolved text over a `{field:X}` default the first
             // time it was edited, so the field would stop following the field it refers to.
             const shouldUseRawValue = isEditable && field.type !== CONST.REPORT_FIELD_TYPES.FORMULA;
-            const fieldValue = shouldUseRawValue ? (field.value ?? field.defaultValue ?? '') : resolveReportFieldValue(field, report, policy, fieldValues, fieldsByName, getCurrencyDecimals);
+            const fieldValue = shouldUseRawValue
+                ? (field.value ?? field.defaultValue ?? '')
+                : resolveReportFieldValue(field, report, policy, fieldValues, fieldsByName, getCurrencyDecimals, getCurrencySymbol);
             const violation = isFieldDisabled ? undefined : getFieldViolation(field, report);
             const violationTranslation = getFieldViolationTranslation(field, violation);
             return {

@@ -1354,6 +1354,7 @@ function useSearchBulkActions({queryJSON}: UseSearchBulkActionsParams) {
                     approveMoneyRequest({
                         personalDetailsByLogins: getPersonalDetailsByLogin(),
                         getCurrencyDecimals,
+                        getCurrencySymbol,
                         expenseReport,
                         expenseReportTransactions: Object.values(allReportsTransactionsAndViolations?.[reportID]?.transactions ?? {}),
                         expenseReportPolicy: reportPolicy,
@@ -1769,6 +1770,7 @@ function useSearchBulkActions({queryJSON}: UseSearchBulkActionsParams) {
                         getLoginByAccountID(itemReport?.ownerAccountID, personalDetails),
                         doesPersonalDetailExistSelector(itemReport?.ownerAccountID)(personalDetails),
                         getCurrencyDecimals,
+                        getCurrencySymbol,
                         rules,
                         reportTransactions,
                     );
@@ -1896,6 +1898,7 @@ function useSearchBulkActions({queryJSON}: UseSearchBulkActionsParams) {
                         bankAccountList,
                         isASAPSubmitBetaEnabled: isBetaEnabled(CONST.BETAS.ASAP_SUBMIT),
                         getCurrencyDecimals,
+                        getCurrencySymbol,
                         paymentMethodType: paymentItem.paymentType as PaymentMethodType,
                         chatReport,
                         invoiceReport: iouReport,
@@ -1948,6 +1951,7 @@ function useSearchBulkActions({queryJSON}: UseSearchBulkActionsParams) {
                     bankAccountList,
                     isASAPSubmitBetaEnabled: isBetaEnabled(CONST.BETAS.ASAP_SUBMIT),
                     getCurrencyDecimals,
+                    getCurrencySymbol,
                     paymentType: paymentItem.paymentType as PaymentMethodType,
                     chatReport,
                     iouReport,

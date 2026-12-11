@@ -30,7 +30,7 @@ type FormulaContext = {
     report: Report;
     policy: OnyxEntry<Policy>;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
-    getCurrencySymbol?: CurrencyListActionsContextType['getCurrencySymbol'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     transaction?: Transaction;
     submitterPersonalDetails?: PersonalDetails;
     managerPersonalDetails?: PersonalDetails;
@@ -416,9 +416,9 @@ function formatAmountWithSymbol(
     absoluteAmount: number,
     currencyCode: string,
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'],
-    getCurrencySymbol?: CurrencyListActionsContextType['getCurrencySymbol'],
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'],
 ): string {
-    const symbol = getCurrencySymbol?.(currencyCode);
+    const symbol = getCurrencySymbol(currencyCode);
     if (symbol) {
         return `${symbol}${convertToDisplayStringWithoutCurrencyEnLocale(absoluteAmount, currencyCode, getCurrencyDecimals)}`;
     }
@@ -434,7 +434,7 @@ function formatAmount(
     currency: string | undefined,
     displayCurrency: string | undefined,
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'],
-    getCurrencySymbol?: CurrencyListActionsContextType['getCurrencySymbol'],
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'],
 ): string | null {
     if (amount === undefined) {
         return '';
@@ -897,6 +897,7 @@ function resolveReportFieldValue(
     fieldValues: Record<string, string>,
     fieldsByName: Record<string, PolicyReportField>,
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'],
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'],
 ): string {
     const fieldValue = field.value ?? field.defaultValue ?? '';
 
@@ -904,7 +905,7 @@ function resolveReportFieldValue(
         return fieldValue;
     }
 
-    return compute(field.defaultValue, {report, policy, fieldValues, fieldsByName, getCurrencyDecimals});
+    return compute(field.defaultValue, {report, policy, fieldValues, fieldsByName, getCurrencyDecimals, getCurrencySymbol});
 }
 
 export {compute, computeWithMetadata, parse, hasCircularReferences, resolveReportFieldValue};

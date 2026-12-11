@@ -75,7 +75,7 @@ function useSplitSubmission({
     transactionTaxValue,
 }: UseSplitSubmissionParams): SubmissionHandle {
     const {formatPhoneNumber} = useLocalize();
-    const {getCurrencyDecimals} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol} = useCurrencyListActions();
     const {isBetaEnabled, isBetaEnabledOrUnknown} = usePermissions();
     const isVendorMatchingBetaEnabled = isBetaEnabledOrUnknown(CONST.BETAS.VENDOR_MATCHING);
     const isASAPSubmitBetaEnabled = isBetaEnabled(CONST.BETAS.ASAP_SUBMIT);
@@ -182,6 +182,7 @@ function useSplitSubmission({
                 splitBill({
                     isVendorMatchingBetaEnabled,
                     getCurrencyDecimals,
+                    getCurrencySymbol,
                     writeBarrier,
                     participants: splitParticipants,
                     currentUserLogin: currentUserPersonalDetails.login,
@@ -233,6 +234,7 @@ function useSplitSubmission({
             splitBillAndOpenReport({
                 isVendorMatchingBetaEnabled,
                 getCurrencyDecimals,
+                getCurrencySymbol,
                 writeBarrier,
                 participants: splitParticipants,
                 currentUserLogin: currentUserPersonalDetails.login,

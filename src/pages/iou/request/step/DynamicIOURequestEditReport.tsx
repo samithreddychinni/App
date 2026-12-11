@@ -203,6 +203,7 @@ function DynamicIOURequestEditReport({route}: DynamicIOURequestEditReportProps) 
             policy: policyForMovingExpenses,
             isTrackIntentUser: isTrackIntentUserSelector(introSelected),
             getCurrencyDecimals,
+            getCurrencySymbol,
             rules,
             personalDetailsByLogins: getPersonalDetailsByLogin(),
             shouldDismissEmptyReportsConfirmation,

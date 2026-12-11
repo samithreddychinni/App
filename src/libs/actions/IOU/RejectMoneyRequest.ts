@@ -124,6 +124,7 @@ type PrepareRejectMoneyRequestDataParams = {
     isASAPSubmitBetaEnabled: boolean;
     delegateAccountID: number | undefined;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     rules: OnyxCollection<OnyxTypes.Rule>;
     options?: RejectMoneyRequestOptions;
     shouldUseBulkAction?: boolean;
@@ -144,6 +145,7 @@ function prepareRejectMoneyRequestData({
     isASAPSubmitBetaEnabled,
     delegateAccountID,
     getCurrencyDecimals,
+    getCurrencySymbol,
     rules,
     options,
     shouldUseBulkAction,
@@ -520,6 +522,7 @@ function prepareRejectMoneyRequestData({
                 reportTransactions,
                 isASAPSubmitBetaEnabled,
                 getCurrencyDecimals,
+                getCurrencySymbol,
                 rules,
             });
             const [, createdActionForExpenseReport, iouAction] = buildOptimisticMoneyRequestEntities({

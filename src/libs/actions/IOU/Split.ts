@@ -162,6 +162,7 @@ type CreateDistanceRequestInformation = {
     formatPhoneNumber: LocaleContextProps['formatPhoneNumber'];
     participantsPolicyTags: OnyxTypes.ParticipantsPolicyTags;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
 
     /** Optimistic chat reportID to build the new chat report at, so it matches the ID the confirmation screen already subscribed to (brand-new P2P recipient). */
     optimisticChatReportID?: string;
@@ -225,6 +226,7 @@ type CreateSplitsAndOnyxDataParams = {
     isTrackIntentUser: boolean | undefined;
     formatPhoneNumber: LocaleContextProps['formatPhoneNumber'];
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     rules: OnyxCollection<OnyxTypes.Rule>;
     personalDetailsByLogins: PersonalDetailsByLogin;
     isVendorMatchingBetaEnabled: boolean | undefined;
@@ -283,6 +285,7 @@ type CompleteSplitBillActionParams = {
     sessionEmail?: string;
     formatPhoneNumber: LocaleContextProps['formatPhoneNumber'];
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     rules: OnyxCollection<OnyxTypes.Rule>;
     personalDetailsByLogins: PersonalDetailsByLogin;
     isVendorMatchingBetaEnabled: boolean | undefined;
@@ -324,6 +327,7 @@ type SplitBillActionsParams = {
     isTrackIntentUser: boolean | undefined;
     formatPhoneNumber: LocaleContextProps['formatPhoneNumber'];
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     rules: OnyxCollection<OnyxTypes.Rule>;
     personalDetailsByLogins: PersonalDetailsByLogin;
     isVendorMatchingBetaEnabled: boolean | undefined;
@@ -371,6 +375,7 @@ function splitBill({
     formatPhoneNumber,
     participantsPolicyTags,
     getCurrencyDecimals,
+    getCurrencySymbol,
     rules,
     personalDetailsByLogins,
     isVendorMatchingBetaEnabled,
@@ -411,6 +416,7 @@ function splitBill({
         isTrackIntentUser,
         formatPhoneNumber,
         getCurrencyDecimals,
+        getCurrencySymbol,
         rules,
         personalDetailsByLogins,
         isVendorMatchingBetaEnabled,
@@ -485,6 +491,7 @@ function splitBillAndOpenReport({
     formatPhoneNumber,
     participantsPolicyTags,
     getCurrencyDecimals,
+    getCurrencySymbol,
     rules,
     personalDetailsByLogins,
     isVendorMatchingBetaEnabled,
@@ -995,6 +1002,7 @@ function completeSplitBill({
     isTrackIntentUser,
     sessionEmail,
     getCurrencyDecimals,
+    getCurrencySymbol,
     rules,
     personalDetailsByLogins,
     accountIDToName,
@@ -1156,6 +1164,7 @@ function completeSplitBill({
                       reportTransactions,
                       isASAPSubmitBetaEnabled,
                       getCurrencyDecimals,
+                      getCurrencySymbol,
                       rules,
                   })
                 : buildOptimisticIOUReport(
@@ -1611,6 +1620,7 @@ function createSplitsAndOnyxData({
     isTrackIntentUser,
     formatPhoneNumber,
     getCurrencyDecimals,
+    getCurrencySymbol,
     rules,
     personalDetailsByLogins,
     existingTransactionDraft: existingTransaction,
@@ -1935,6 +1945,7 @@ function createSplitsAndOnyxData({
                       reportTransactions,
                       isASAPSubmitBetaEnabled,
                       getCurrencyDecimals,
+                      getCurrencySymbol,
                       rules,
                   })
                 : buildOptimisticIOUReport(currentUserAccountID, accountID, splitAmount, oneOnOneChatReport.reportID, currency, getCurrencyDecimals);
@@ -2177,6 +2188,7 @@ function planDistanceRequest(distanceRequestInformation: CreateDistanceRequestIn
         participantsPolicyTags,
         optimisticChatReportID,
         getCurrencyDecimals,
+        getCurrencySymbol,
         rules,
         personalDetailsByLogins,
         isVendorMatchingBetaEnabled,
@@ -2274,6 +2286,7 @@ function planDistanceRequest(distanceRequestInformation: CreateDistanceRequestIn
             isTrackIntentUser,
             formatPhoneNumber,
             getCurrencyDecimals,
+            getCurrencySymbol,
             rules,
             personalDetailsByLogins,
             isVendorMatchingBetaEnabled,
@@ -2385,6 +2398,7 @@ function planDistanceRequest(distanceRequestInformation: CreateDistanceRequestIn
             optimisticChatReportID,
             formatPhoneNumber,
             getCurrencyDecimals,
+            getCurrencySymbol,
             rules,
             personalDetailsByLogins,
             // Refactor this call site to pass real report actions instead of undefined in https://github.com/Expensify/App/issues/66522

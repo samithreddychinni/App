@@ -1086,6 +1086,7 @@ function updateSplitTransactions({
             isTrackIntentUser,
             formatPhoneNumber,
             getCurrencyDecimals,
+            getCurrencySymbol,
             rules,
             personalDetailsByLogins,
             parentChatReportActions: allReportActionsList?.[`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${parentChatReport?.reportID}`],

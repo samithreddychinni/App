@@ -421,6 +421,7 @@ function useDeleteTransactions({report, reportActions, policy}: UseDeleteTransac
                     currentUserEmail: currentUserPersonalDetails.email ?? '',
                     policy: undefined,
                     getCurrencyDecimals,
+                    getCurrencySymbol,
                 });
                 deletedTransactionIDs.push(transactionID);
                 if (action.childReportID) {
@@ -456,6 +457,7 @@ function useDeleteTransactions({report, reportActions, policy}: UseDeleteTransac
                 currentUserEmail: currentUserPersonalDetails.email ?? '',
                 policy: iouPolicy,
                 getCurrencyDecimals,
+                getCurrencySymbol,
             });
             deletedTransactionIDs.push(transactionID);
             if (action?.childReportID) {

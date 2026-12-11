@@ -157,6 +157,7 @@ function DynamicIOURequestStepUpgrade({
                 policy: newPolicy,
                 isTrackIntentUser,
                 getCurrencyDecimals,
+                getCurrencySymbol,
                 rules,
                 personalDetailsByLogins: getPersonalDetailsByLogin(),
             });

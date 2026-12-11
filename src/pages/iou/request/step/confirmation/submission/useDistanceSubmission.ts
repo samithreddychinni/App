@@ -84,7 +84,7 @@ function useDistanceSubmission({
     onExpenseWriteWillStart,
 }: UseDistanceSubmissionParams): SubmissionHandle {
     const {formatPhoneNumber} = useLocalize();
-    const {getCurrencyDecimals} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol} = useCurrencyListActions();
     const {isBetaEnabled, isBetaEnabledOrUnknown} = usePermissions();
     const isVendorMatchingBetaEnabled = isBetaEnabledOrUnknown(CONST.BETAS.VENDOR_MATCHING);
     const isASAPSubmitBetaEnabled = isBetaEnabled(CONST.BETAS.ASAP_SUBMIT);
@@ -139,6 +139,7 @@ function useDistanceSubmission({
         const distanceRequestPlan = planDistanceRequest({
             isVendorMatchingBetaEnabled,
             getCurrencyDecimals,
+            getCurrencySymbol,
             report,
             participants: selectedParticipantsForRequest,
             optimisticChatReportID,

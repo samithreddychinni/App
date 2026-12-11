@@ -382,6 +382,7 @@ function handleMoneyRequestStepDistanceNavigation({
                             delegateAccountID,
                             reportActionsList: undefined,
                             getCurrencyDecimals,
+                            getCurrencySymbol,
                             rules,
                             reusableDistanceRoutes,
                         });
@@ -470,6 +471,7 @@ function handleMoneyRequestStepDistanceNavigation({
                         delegateAccountID,
                         formatPhoneNumber,
                         getCurrencyDecimals,
+                        getCurrencySymbol,
                         participantsPolicyTags,
                         rules,
                         personalDetailsByLogins,

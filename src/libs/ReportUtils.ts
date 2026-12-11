@@ -1088,6 +1088,7 @@ type BuildOptimisticExpenseReportParams = {
     reportTransactions?: Record<string, Transaction>;
     createdTimestamp?: string;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     rules: OnyxCollection<Rule>;
     /** Keeps the optimistic report open when auto-submit is deferred for an earlier item in a batch. */
     shouldDeferAutoSubmit?: boolean;
@@ -8853,8 +8854,9 @@ function computeOptimisticReportName(
     policyID: string | undefined,
     reportTransactions: Record<string, Transaction>,
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'],
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'],
 ): string | null {
-    const result = computeOptimisticReportNameWithMetadata(report, policy, policyID, reportTransactions, getCurrencyDecimals);
+    const result = computeOptimisticReportNameWithMetadata(report, policy, policyID, reportTransactions, getCurrencyDecimals, getCurrencySymbol);
     if (!result || result.hasUnresolvedTokens) {
         return null;
     }
@@ -8871,7 +8873,7 @@ function computeOptimisticReportNameWithMetadata(
     policyID: string | undefined,
     reportTransactions: Record<string, Transaction>,
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'],
-    getCurrencySymbol?: CurrencyListActionsContextType['getCurrencySymbol'],
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'],
 ): {value: string; hasUnresolvedTokens: boolean} | null {
     if (!isGroupPolicyPolicyUtils(policy)) {
         return null;
@@ -9007,6 +9009,7 @@ function buildOptimisticExpenseReport({
     reportTransactions,
     createdTimestamp,
     getCurrencyDecimals,
+    getCurrencySymbol,
     rules,
     shouldDeferAutoSubmit = false,
 }: BuildOptimisticExpenseReportParams): OptimisticExpenseReport {
@@ -9061,7 +9064,7 @@ function buildOptimisticExpenseReport({
     }
 
     // Compute optimistic report name if applicable
-    const computedName = computeOptimisticReportName(expenseReport, policy, policyID, reportTransactions ?? {}, getCurrencyDecimals);
+    const computedName = computeOptimisticReportName(expenseReport, policy, policyID, reportTransactions ?? {}, getCurrencyDecimals, getCurrencySymbol);
     if (computedName !== null) {
         expenseReport.reportName = computedName;
     }
@@ -9082,6 +9085,7 @@ type BuildOptimisticEmptyReportParams = {
     timeOfCreation: string;
     isASAPSubmitBetaEnabled: boolean;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol: CurrencyListActionsContextType['getCurrencySymbol'];
     rules: OnyxCollection<Rule>;
     personalDetailsByLogins: PersonalDetailsByLogin;
 };
@@ -9096,6 +9100,7 @@ function buildOptimisticEmptyReport({
     timeOfCreation,
     isASAPSubmitBetaEnabled,
     getCurrencyDecimals,
+    getCurrencySymbol,
     rules,
     personalDetailsByLogins,
 }: BuildOptimisticEmptyReportParams) {
@@ -9124,7 +9129,7 @@ function buildOptimisticEmptyReport({
     };
 
     // Compute optimistic report name if applicable
-    const optimisticReportName = computeOptimisticReportName(optimisticEmptyReport as Report, policy, policy?.id, {}, getCurrencyDecimals);
+    const optimisticReportName = computeOptimisticReportName(optimisticEmptyReport as Report, policy, policy?.id, {}, getCurrencyDecimals, getCurrencySymbol);
     if (optimisticReportName !== null) {
         optimisticEmptyReport.reportName = optimisticReportName;
     }

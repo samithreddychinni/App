@@ -39,7 +39,7 @@ type RejectReasonPageProps =
 
 function RejectReasonPage({route}: RejectReasonPageProps) {
     const {translate} = useLocalize();
-    const {getCurrencyDecimals} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol} = useCurrencyListActions();
 
     const {transactionID, reportID, backTo} = route.params;
     const {removeTransaction} = useSearchSelectionActions();
@@ -75,6 +75,7 @@ function RejectReasonPage({route}: RejectReasonPageProps) {
             isASAPSubmitBetaEnabled: isBetaEnabled(CONST.BETAS.ASAP_SUBMIT),
             delegateAccountID,
             getCurrencyDecimals,
+            getCurrencySymbol,
             rules,
             reportTransactionsCollection,
             isChatReportArchived,

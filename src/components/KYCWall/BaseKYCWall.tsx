@@ -88,7 +88,7 @@ function KYCWall({
     const [doesSubmitterPersonalDetailExist] = usePersonalDetail(ownerAccountID, doesPersonalDetailExist);
 
     const {translate} = useLocalize();
-    const {getCurrencyDecimals} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol} = useCurrencyListActions();
     const currentUserDetails = useCurrentUserPersonalDetails();
     const delegateAccountID = useDelegateAccountID();
     const currentUserAccountID = currentUserDetails.accountID;
@@ -179,6 +179,7 @@ function KYCWall({
                             employeeLogin,
                             doesSubmitterPersonalDetailExist ?? false,
                             getCurrencyDecimals,
+                            getCurrencySymbol,
                             rules,
                             reportTransactions,
                         );
@@ -222,6 +223,7 @@ function KYCWall({
                             reportActionsList: submitterWorkspaceChatActions,
                             doesEmployeePersonalDetailExist: doesSubmitterPersonalDetailExist ?? false,
                             getCurrencyDecimals,
+                            getCurrencySymbol,
                             reportTransactions,
                             hasOwnedPaidPolicy: ownerPoliciesSelector(policies, currentUserAccountID).length > 0,
                         }) ?? {};

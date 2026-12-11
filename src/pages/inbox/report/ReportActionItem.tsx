@@ -250,7 +250,7 @@ function ReportActionItem({
 
     const {transitionActionSheetState} = ActionSheetAwareScrollView.useActionSheetAwareScrollViewActions();
     const {translate, datetimeToCalendarTime, formatPhoneNumber, dateFnsLocale} = useLocalize();
-    const {getCurrencyDecimals} = useCurrencyListActions();
+    const {getCurrencyDecimals, getCurrencySymbol} = useCurrencyListActions();
     const [actorDisplayName] = usePersonalDetail(action.actorAccountID, displayNameOrDefaultSelector(translate, formatPhoneNumber));
     const {showConfirmModal} = useConfirmModal();
     const {shouldUseNarrowLayout} = useResponsiveLayout();
@@ -343,6 +343,7 @@ function ReportActionItem({
                 isChatIOUReportArchived: undefined,
                 originalReportID,
                 getCurrencyDecimals,
+                getCurrencySymbol,
                 isOffline,
                 isSingleTransactionView: true,
                 policy: iouPolicy,
