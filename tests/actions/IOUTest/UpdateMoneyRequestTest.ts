@@ -547,6 +547,55 @@ describe('actions/IOU/UpdateMoneyRequest', () => {
             });
         });
 
+        it('should preserve the server currency symbol in a PEN formula title on category and amount edits', async () => {
+            const {policy, parentReport, transactionThreadReport, transaction, parentReportNameValuePairs} = await setUpFormulaTitleExpense();
+            const penTitleField = {
+                ...parentReportNameValuePairs.expensify_text_title,
+                defaultValue: '{report:startdate} - {report:total}',
+            };
+            const penPolicy: Policy = {...policy, outputCurrency: 'PEN', fieldList: {[CONST.POLICY.FIELDS.FIELD_LIST_TITLE]: penTitleField}};
+            const penReport: Report = {...parentReport, currency: 'PEN', total: -10000, reportName: '2025-01-10 - S/.100.00'};
+            const penTransaction: Transaction = {...transaction, currency: 'PEN', amount: -10000};
+            // eslint-disable-next-line @typescript-eslint/naming-convention
+            const penRNVP = {expensify_text_title: penTitleField};
+            await Onyx.set(`${ONYXKEYS.COLLECTION.POLICY}${penPolicy.id}`, penPolicy);
+            await Onyx.set(`${ONYXKEYS.COLLECTION.REPORT}${penReport.reportID}`, penReport);
+            await Onyx.set(`${ONYXKEYS.COLLECTION.TRANSACTION}${penTransaction.transactionID}`, penTransaction);
+            await waitForBatchedUpdates();
+
+            const writeSpy = jest.spyOn(API, 'write').mockImplementation(jest.fn());
+
+            updateMoneyRequestCategory({
+                translate: translateLocal,
+                isVendorMatchingBetaEnabled: false,
+                transactionID: penTransaction.transactionID,
+                transaction: penTransaction,
+                transactionThreadReport,
+                parentReport: penReport,
+                iouReportOwnerLogin: undefined,
+                rules: undefined,
+                policy: penPolicy,
+                policyTagList: {},
+                policyCategories: {},
+                reportPolicyTags: undefined,
+                currentUserAccountIDParam: RORY_ACCOUNT_ID,
+                currentUserEmailParam: RORY_EMAIL,
+                isASAPSubmitBetaEnabled: false,
+                delegateAccountID: undefined,
+                isTrackIntentUser: false,
+                violations: undefined,
+                getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
+                parentReportNameValuePairs: penRNVP,
+                category: 'New category',
+                policyRecentlyUsedCategories: undefined,
+            });
+
+            const categoryCall = writeSpy.mock.calls.find(([cmd]) => cmd === WRITE_COMMANDS.UPDATE_MONEY_REQUEST_CATEGORY);
+            const categoryReportUpdate = categoryCall?.[2]?.optimisticData?.find((update) => update.key === `${ONYXKEYS.COLLECTION.REPORT}${penReport.reportID}`);
+            expect((categoryReportUpdate?.value as Partial<Report>)?.reportName).toBe('2025-01-10 - S/.100.00');
+        });
+
         it('should recalculate a formula report title from the passed parent report RNVP', async () => {
             // Given the expense report's RNVP marks its title as a formula, but only the caller has it and Onyx doesn't,
             // so the title can only be recalculated if the RNVP entry is passed on to the write

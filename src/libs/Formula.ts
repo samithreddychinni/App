@@ -30,6 +30,7 @@ type FormulaContext = {
     report: Report;
     policy: OnyxEntry<Policy>;
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    getCurrencySymbol?: CurrencyListActionsContextType['getCurrencySymbol'];
     transaction?: Transaction;
     submitterPersonalDetails?: PersonalDetails;
     managerPersonalDetails?: PersonalDetails;
@@ -219,12 +220,12 @@ function computeReportPart(part: FormulaPart, context: FormulaContext): string {
         case 'enddate':
             return formatDate(getNewestTransactionDate(report.reportID, context) ?? new Date().toISOString(), format);
         case 'total': {
-            const formattedAmount = formatAmount(report.total, report.currency, format, context.getCurrencyDecimals);
+            const formattedAmount = formatAmount(report.total, report.currency, format, context.getCurrencyDecimals, context.getCurrencySymbol);
             // Return empty string when conversion needed (formatAmount returns null for unavailable conversions)
             return formattedAmount ?? '';
         }
         case 'reimbursable': {
-            const formattedAmount = formatAmount(getMoneyRequestSpendBreakdown(report).reimbursableSpend, report.currency, format, context.getCurrencyDecimals);
+            const formattedAmount = formatAmount(getMoneyRequestSpendBreakdown(report).reimbursableSpend, report.currency, format, context.getCurrencyDecimals, context.getCurrencySymbol);
             return formattedAmount ?? '';
         }
         case 'currency':
@@ -409,6 +410,22 @@ function getSubstring(value: string, args: string[]): string {
 }
 
 /**
+ * Format an amount using the currency's backend symbol when available, falling back to English Intl formatting.
+ */
+function formatAmountWithSymbol(
+    absoluteAmount: number,
+    currencyCode: string,
+    getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'],
+    getCurrencySymbol?: CurrencyListActionsContextType['getCurrencySymbol'],
+): string {
+    const symbol = getCurrencySymbol?.(currencyCode);
+    if (symbol) {
+        return `${symbol}${convertToDisplayStringWithoutCurrencyEnLocale(absoluteAmount, currencyCode, getCurrencyDecimals)}`;
+    }
+    return convertToDisplayStringEnLocale(absoluteAmount, currencyCode, getCurrencyDecimals);
+}
+
+/**
  * Format an amount value
  * @returns The formatted amount string, or null if currency conversion is needed (unavailable on frontend)
  */
@@ -417,6 +434,7 @@ function formatAmount(
     currency: string | undefined,
     displayCurrency: string | undefined,
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'],
+    getCurrencySymbol?: CurrencyListActionsContextType['getCurrencySymbol'],
 ): string | null {
     if (amount === undefined) {
         return '';
@@ -444,7 +462,7 @@ function formatAmount(
                 return '';
             }
 
-            return convertToDisplayStringEnLocale(absoluteAmount, trimmedDisplayCurrency, getCurrencyDecimals);
+            return formatAmountWithSymbol(absoluteAmount, trimmedDisplayCurrency, getCurrencyDecimals, getCurrencySymbol);
         }
 
         if (trimmedCurrency) {
@@ -452,7 +470,7 @@ function formatAmount(
             if (!isValidCurrencyCode(trimmedCurrency)) {
                 return '';
             }
-            return convertToDisplayStringEnLocale(absoluteAmount, trimmedCurrency, getCurrencyDecimals);
+            return formatAmountWithSymbol(absoluteAmount, trimmedCurrency, getCurrencyDecimals, getCurrencySymbol);
         }
 
         return convertToDisplayStringWithoutCurrencyEnLocale(absoluteAmount, currency, getCurrencyDecimals);

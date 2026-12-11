@@ -791,6 +791,8 @@ function updateMultipleMoneyRequests({
             optimisticReportAction?.actorAccountID,
             transactionChanges,
             additionalTransactionsForFormula,
+            undefined,
+            getCurrencySymbol,
         );
 
         if (reportIDForTracking && updatedTransaction?.transactionID) {

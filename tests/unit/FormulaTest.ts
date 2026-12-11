@@ -476,6 +476,24 @@ describe('CustomFormula', () => {
                     const result = compute('{report:total}', currencyContext);
                     expect(result).toBe('NPR\u00A0100.00');
                 });
+
+                test('uses getCurrencySymbol when provided to match backend currency symbols', () => {
+                    const symbols: Record<string, string> = {
+                        PEN: 'S/.',
+                        CLP: 'Ch$',
+                        CAD: 'C$',
+                        AED: 'Dhs',
+                    };
+                    const getCurrencySymbol = (code: string) => symbols[code];
+
+                    expect(compute('{report:startdate} - {report:total}', {...currencyContext, getCurrencySymbol, report: {...currencyContext.report, currency: 'PEN', total: -10000}})).toBe(
+                        '2025-01-08 - S/.100.00',
+                    );
+                    expect(compute('{report:total}', {...currencyContext, getCurrencySymbol, report: {...currencyContext.report, currency: 'CLP', total: -100000}})).toBe('Ch$1,000');
+                    expect(compute('{report:total}', {...currencyContext, getCurrencySymbol, report: {...currencyContext.report, currency: 'CAD', total: -10000}})).toBe('C$100.00');
+                    expect(compute('{report:total}', {...currencyContext, getCurrencySymbol, report: {...currencyContext.report, currency: 'AED', total: -10000}})).toBe('Dhs100.00');
+                    expect(compute('{report:total:nosymbol}', {...currencyContext, getCurrencySymbol, report: {...currencyContext.report, currency: 'PEN', total: -10000}})).toBe('100.00');
+                });
             });
 
             describe('Currency conversion (requires backend)', () => {
