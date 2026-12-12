@@ -32,11 +32,12 @@ import useShouldSuppressPromotionalUI from '@hooks/useShouldSuppressPromotionalU
 import useThemeStyles from '@hooks/useThemeStyles';
 import useWorkspaceList from '@hooks/useWorkspaceList';
 
+import {openDraftWorkspaceRequest} from '@libs/actions/Policy/Policy';
 import {changeReportPolicy, changeReportPolicyAndInviteSubmitter, moveIOUReportToPolicy, moveIOUReportToPolicyAndInviteSubmitter} from '@libs/actions/Report';
 import Navigation from '@libs/Navigation/Navigation';
 import type {PlatformStackScreenProps} from '@libs/Navigation/PlatformStackNavigation/types';
 import type {ReportChangeWorkspaceNavigatorParamList} from '@libs/Navigation/types';
-import {isPolicyAdmin, isPolicyMember} from '@libs/PolicyUtils';
+import {getDistanceRateCustomUnit, isPolicyAdmin, isPolicyMember} from '@libs/PolicyUtils';
 import {
     getAllPolicyExpenseChatReportActions,
     hasViolations as hasViolationsReportUtils,
@@ -150,6 +151,14 @@ function DynamicReportChangeWorkspacePage({report}: DynamicReportChangeWorkspace
             isLoading: !!currentSearchResults?.search?.isLoading,
             shouldReturnTripRooms,
         });
+    };
+
+    const selectDraftPolicy = (policyID?: string) => {
+        setDraftPolicyID(policyID);
+        // Members only get a workspace's distance rates once they open something in it. Load them on selection, so the move can reprice the expense and show its rate.
+        if (policyID && hasDistanceRequest && !getDistanceRateCustomUnit(policies?.[`${ONYXKEYS.COLLECTION.POLICY}${policyID}`])) {
+            openDraftWorkspaceRequest(policyID);
+        }
     };
 
     const selectPolicy = (policyID?: string) => {
@@ -316,7 +325,7 @@ function DynamicReportChangeWorkspacePage({report}: DynamicReportChangeWorkspace
                         <SelectionList<WorkspaceListItemType>
                             ListItem={UserListItem}
                             data={data}
-                            onSelectRow={(option) => setDraftPolicyID(option.policyID)}
+                            onSelectRow={(option) => selectDraftPolicy(option.policyID)}
                             textInputOptions={textInputOptions}
                             confirmButtonOptions={confirmButtonOptions}
                             initiallyFocusedItemKey={initialSelection}

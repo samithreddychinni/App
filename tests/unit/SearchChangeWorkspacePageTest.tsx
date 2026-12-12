@@ -4,6 +4,7 @@ import {CurrentUserPersonalDetailsProvider} from '@components/CurrentUserPersona
 import OnyxListItemProvider from '@components/OnyxListItemProvider';
 import type {SearchQueryJSON} from '@components/Search/types';
 
+import {openDraftWorkspaceRequest} from '@libs/actions/Policy/Policy';
 import {queueBulkChangeReportPolicy} from '@libs/actions/Search';
 import type * as SearchActions from '@libs/actions/Search';
 import findAllMatchingDynamicSuffixes from '@libs/Navigation/helpers/dynamicRoutesUtils/findAllMatchingDynamicSuffixes';
@@ -92,6 +93,9 @@ jest.mock('@components/Search/SearchContext', () => ({
         areAllMatchingItemsSelected: mockAreAllMatchingItemsSelected,
     }),
 }));
+jest.mock('@libs/actions/Policy/Policy', () => ({
+    openDraftWorkspaceRequest: jest.fn(),
+}));
 jest.mock('@libs/actions/Search', () => ({
     getReportFromSearchSnapshot: jest.requireActual<typeof SearchActions>('@libs/actions/Search').getReportFromSearchSnapshot,
     getReportActionsFromSearchSnapshot: jest.requireActual<typeof SearchActions>('@libs/actions/Search').getReportActionsFromSearchSnapshot,
@@ -178,6 +182,66 @@ describe('SearchChangeWorkspacePage', () => {
 
         // Then Save stays disabled, the same as picking a report's own workspace on its page
         expect(mockIsSaveDisabled).toBe(true);
+    });
+
+    it('loads the distance rates of a picked workspace when a selected report has a distance expense', async () => {
+        // Given selected reports, one of which holds a distance expense, and a destination workspace with no distance rates loaded
+        mockAreAllMatchingItemsSelected = false;
+        mockSearchData = {
+            ...mockSearchData,
+            [`${ONYXKEYS.COLLECTION.TRANSACTION}t1`]: {
+                transactionID: 't1',
+                reportID: 'report1',
+                iouRequestType: CONST.IOU.REQUEST_TYPE.DISTANCE_MAP,
+                comment: {type: CONST.TRANSACTION.TYPE.CUSTOM_UNIT, customUnit: {name: CONST.CUSTOM_UNITS.NAME_DISTANCE}},
+            },
+        };
+        render(
+            <OnyxListItemProvider>
+                <SearchChangeWorkspacePage />
+            </OnyxListItemProvider>,
+        );
+        await waitForBatchedUpdatesWithAct();
+
+        // When the user picks that workspace
+        act(() => mockSelectRow?.({policyID: 'policy2'}));
+
+        // Then its rates are requested, so the member can see the rate of the moved expense
+        expect(openDraftWorkspaceRequest).toHaveBeenCalledWith('policy2');
+    });
+
+    it('loads the distance rates of a picked workspace when all matching reports are selected', async () => {
+        // Given a select-all, whose reports beyond the loaded Search page can't be inspected
+        mockAreAllMatchingItemsSelected = true;
+        render(
+            <OnyxListItemProvider>
+                <SearchChangeWorkspacePage />
+            </OnyxListItemProvider>,
+        );
+        await waitForBatchedUpdatesWithAct();
+
+        // When the user picks a workspace with no distance rates loaded
+        act(() => mockSelectRow?.({policyID: 'policy2'}));
+
+        // Then its rates are requested, because any of those reports may hold a distance expense
+        expect(openDraftWorkspaceRequest).toHaveBeenCalledWith('policy2');
+    });
+
+    it('does not load distance rates when no selected report has a distance expense', async () => {
+        // Given selected reports with no distance expense
+        mockAreAllMatchingItemsSelected = false;
+        render(
+            <OnyxListItemProvider>
+                <SearchChangeWorkspacePage />
+            </OnyxListItemProvider>,
+        );
+        await waitForBatchedUpdatesWithAct();
+
+        // When the user picks a workspace
+        act(() => mockSelectRow?.({policyID: 'policy2'}));
+
+        // Then nothing is requested
+        expect(openDraftWorkspaceRequest).not.toHaveBeenCalled();
     });
 
     it('checks the workspace every picked report is on', async () => {

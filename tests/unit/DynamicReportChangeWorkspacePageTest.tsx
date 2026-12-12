@@ -2,6 +2,7 @@ import {act, render} from '@testing-library/react-native';
 
 import OnyxListItemProvider from '@components/OnyxListItemProvider';
 
+import {openDraftWorkspaceRequest} from '@libs/actions/Policy/Policy';
 import {changeReportPolicy} from '@libs/actions/Report';
 import type * as ReportActions from '@libs/actions/Report';
 
@@ -64,6 +65,9 @@ jest.mock('@hooks/useInFlightRequests', () => ({useIsAppLoadPending: () => false
 jest.mock('@hooks/useInitialSelection', () => (selection: string | undefined) => selection);
 jest.mock('@libs/SearchRefreshUtils', () => jest.fn());
 jest.mock('@libs/Navigation/Navigation', () => ({navigate: jest.fn(), goBack: jest.fn()}));
+jest.mock('@libs/actions/Policy/Policy', () => ({
+    openDraftWorkspaceRequest: jest.fn(),
+}));
 jest.mock('@libs/actions/Report', () => ({
     ...jest.requireActual<typeof ReportActions>('@libs/actions/Report'),
     changeReportPolicy: jest.fn(),
@@ -174,6 +178,60 @@ describe('DynamicReportChangeWorkspacePage', () => {
         const changeParams = jest.mocked(changeReportPolicy).mock.calls.at(0)?.at(0);
         expect(changeParams?.policy?.id).toBe(DESTINATION_POLICY_ID);
         expect(changeParams?.reportTransactions).toEqual(mockReportTransactions);
+    });
+
+    it('loads the distance rates of a picked workspace that has none yet', async () => {
+        // Given a report with a distance expense and a destination workspace whose distance rates this member has never loaded
+        renderPage(report);
+        await waitForBatchedUpdatesWithAct();
+
+        // When the user picks that workspace, before pressing Save
+        act(() => getSelectionListProps().onSelectRow({policyID: DESTINATION_POLICY_ID}));
+
+        // Then its rates are requested at once, so the move can reprice the expense and the Rate row can resolve the new rate
+        expect(openDraftWorkspaceRequest).toHaveBeenCalledTimes(1);
+        expect(openDraftWorkspaceRequest).toHaveBeenCalledWith(DESTINATION_POLICY_ID);
+    });
+
+    it('does not reload the distance rates of a picked workspace that already has them', async () => {
+        // Given a destination workspace whose distance rates are already loaded
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY}${DESTINATION_POLICY_ID}`, {
+            customUnits: {unit1: {customUnitID: 'unit1', name: CONST.CUSTOM_UNITS.NAME_DISTANCE, attributes: {unit: CONST.CUSTOM_UNITS.DISTANCE_UNIT_MILES}, rates: {}}},
+        });
+        renderPage(report);
+        await waitForBatchedUpdatesWithAct();
+
+        // When the user picks it
+        act(() => getSelectionListProps().onSelectRow({policyID: DESTINATION_POLICY_ID}));
+
+        // Then nothing is requested, so a workspace the member already opened costs no extra call
+        expect(openDraftWorkspaceRequest).not.toHaveBeenCalled();
+    });
+
+    it('does not load distance rates for a report without a distance expense', async () => {
+        // Given a report holding only a regular expense
+        mockReportTransactions = [{...createRandomTransaction(2), reportID: report.reportID}];
+        renderPage(report);
+        await waitForBatchedUpdatesWithAct();
+
+        // When the user picks a workspace with no distance rates loaded
+        act(() => getSelectionListProps().onSelectRow({policyID: DESTINATION_POLICY_ID}));
+
+        // Then nothing is requested, because no distance rate is needed to move the report
+        expect(openDraftWorkspaceRequest).not.toHaveBeenCalled();
+    });
+
+    it('still picks the workspace so Save moves the report', async () => {
+        // Given the page of a report with a distance expense
+        renderPage(report);
+        await waitForBatchedUpdatesWithAct();
+
+        // When the user picks a workspace and the rates request is queued
+        act(() => getSelectionListProps().onSelectRow({policyID: DESTINATION_POLICY_ID}));
+        await waitForBatchedUpdatesWithAct();
+
+        // Then Save is enabled, so loading the rates never blocks or delays the move
+        expect(getSelectionListProps().confirmButtonOptions.isDisabled).toBe(false);
     });
 
     it('shows Not Found for a report that is not a money request report', async () => {

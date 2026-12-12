@@ -19,13 +19,16 @@ import {useAllPersonalDetails} from '@hooks/usePersonalDetails';
 import useThemeStyles from '@hooks/useThemeStyles';
 import useWorkspaceList from '@hooks/useWorkspaceList';
 
+import {openDraftWorkspaceRequest} from '@libs/actions/Policy/Policy';
 import {getReportFromSearchSnapshot, queueBulkChangeReportPolicy} from '@libs/actions/Search';
 import Log from '@libs/Log';
 import Navigation from '@libs/Navigation/Navigation';
 import {getLoginByAccountID} from '@libs/PersonalDetailsUtils';
+import {getDistanceRateCustomUnit} from '@libs/PolicyUtils';
 import {buildSearchQueryJSON, getAllMatchingReportQuery, serializeQueryJSONForBackend} from '@libs/SearchQueryUtils';
 import {canBulkMoveReportToPolicy, canChangeWorkspaceOfSearchReport, getTransactionsByReportID} from '@libs/SearchUIUtils';
 import {shouldRestrictUserBillableActions} from '@libs/SubscriptionUtils';
+import {isDistanceRequest} from '@libs/TransactionUtils';
 
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
@@ -115,6 +118,18 @@ function SearchChangeWorkspacePage() {
         additionalFilter: canMoveAReportTo,
     });
 
+    // Reports beyond the loaded Search page can't be inspected, so a select-all assumes they may hold distance expenses.
+    const hasDistanceRequest =
+        areAllMatchingItemsSelected || selectedReportIDs.some((reportID) => transactionsByReportID.get(reportID)?.some((transaction) => isDistanceRequest(transaction)));
+
+    const selectPolicy = (selectedPolicyID?: string) => {
+        setPolicyID(selectedPolicyID);
+        // Members only get a workspace's distance rates once they open something in it. Load them on selection, so the move can reprice the expense and show its rate.
+        if (selectedPolicyID && hasDistanceRequest && !getDistanceRateCustomUnit(policies?.[`${ONYXKEYS.COLLECTION.POLICY}${selectedPolicyID}`])) {
+            openDraftWorkspaceRequest(selectedPolicyID);
+        }
+    };
+
     const getJSONQuery = () => {
         if (areAllMatchingItemsSelected) {
             const allMatchingQuery = currentSearchQueryJSON ? getAllMatchingReportQuery(currentSearchQueryJSON, excludedTransactions) : undefined;
@@ -176,7 +191,7 @@ function SearchChangeWorkspacePage() {
                     <SelectionList<WorkspaceListItemType>
                         ListItem={UserListItem}
                         data={data}
-                        onSelectRow={(option) => setPolicyID(option.policyID)}
+                        onSelectRow={(option) => selectPolicy(option.policyID)}
                         textInputOptions={{
                             label: shouldShowSearchInput ? translate('common.search') : undefined,
                             value: searchTerm,
