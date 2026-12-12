@@ -1515,8 +1515,8 @@ function hasSmartScanFailedWithMissingFields(transactions: Transaction[], report
             isScanRequest(transaction) &&
             transaction?.receipt?.state === CONST.IOU.RECEIPT_STATE.SCAN_FAILED &&
             hasMissingSmartscanFields(transaction, report) &&
-            // The server keeps SCANFAILED after the user edits the amount; a missing merchant alone must not hide Approve/Submit.
-            (isFailedScanAmountPlaceholder(transaction) || isCreatedMissing(transaction)),
+            // The server keeps SCANFAILED after the user edits the amount; on an expense report a missing merchant alone must not hide Approve/Submit.
+            (report?.type !== CONST.REPORT.TYPE.EXPENSE || isFailedScanAmountPlaceholder(transaction) || isCreatedMissing(transaction)),
     );
 }
 
