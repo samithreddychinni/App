@@ -7669,37 +7669,90 @@ describe('removeSettledAndApprovedTransactions', () => {
         // would reject anyway, so REPORT_DRAFT can no longer let a merge through (https://github.com/Expensify/App/issues/66414)
         expect(mergeable).toEqual([]);
     });
+});
 
-    describe('hasOnlyUnsettledExpenses', () => {
-        it('does not treat a SCANFAILED expense with a confirmed amount and empty merchant as unsettled', () => {
-            // Given a scan expense the server still marks SCANFAILED, whose amount the user edited but merchant is empty
-            const report = {...createRandomReport(1, undefined), type: CONST.REPORT.TYPE.EXPENSE};
-            const transaction = generateTransaction({
-                iouRequestType: CONST.IOU.REQUEST_TYPE.SCAN,
-                receipt: {source: 'receipt.jpg', state: CONST.IOU.RECEIPT_STATE.SCAN_FAILED},
-                amount: -1000,
-                merchant: '',
-                created: '2026-01-01',
-            });
-
-            // When checking whether the report has only unsettled expenses
-            // Then the report stays approvable
-            expect(TransactionUtils.hasOnlyUnsettledExpenses([transaction], report)).toBe(false);
+describe('scan-failed expenses with a confirmed amount', () => {
+    const expenseReport = {...createRandomReport(1, undefined), type: CONST.REPORT.TYPE.EXPENSE};
+    const iouReport = {...createRandomReport(2, undefined), type: CONST.REPORT.TYPE.IOU};
+    // Shape of the stored transaction after a failed scan: the server keeps SCANFAILED and the user's edit lives in modified* fields.
+    const scanFailed = (values: Partial<Transaction> = {}) =>
+        generateTransaction({
+            iouRequestType: CONST.IOU.REQUEST_TYPE.SCAN,
+            receipt: {source: 'receipt.jpg', state: CONST.IOU.RECEIPT_STATE.SCAN_FAILED},
+            amount: 0,
+            merchant: '',
+            modifiedMerchant: '',
+            created: '2026-01-01',
+            ...values,
         });
+    const isBlocked = (transaction: Transaction, report: typeof expenseReport | undefined) => [
+        TransactionUtils.hasOnlyUnsettledExpenses([transaction], report),
+        TransactionUtils.hasSmartScanFailedWithMissingFields([transaction], report),
+    ];
 
-        it('still treats a SCANFAILED expense with no amount as unsettled', () => {
-            // Given a failed scan whose amount was never entered
-            const report = {...createRandomReport(2, undefined), type: CONST.REPORT.TYPE.EXPENSE};
-            const transaction = generateTransaction({
-                iouRequestType: CONST.IOU.REQUEST_TYPE.SCAN,
-                receipt: {source: 'receipt.jpg', state: CONST.IOU.RECEIPT_STATE.SCAN_FAILED},
-                amount: 0,
-                merchant: '',
-                created: '2026-01-01',
-            });
+    it('is not blocked when the user set the amount and only the merchant is empty (the reported bug)', () => {
+        // Given a failed scan where the user typed 25.00, so amount stays 0 and modifiedAmount holds the edit, and the merchant is still empty
+        const transaction = scanFailed({modifiedAmount: -2500});
 
-            // When / Then it is still unsettled
-            expect(TransactionUtils.hasOnlyUnsettledExpenses([transaction], report)).toBe(true);
-        });
+        // When checking the Approve gates (hasOnlyUnsettledExpenses) and the Submit gates (hasSmartScanFailedWithMissingFields)
+        // Then neither blocks, so the report stays in Needs approval
+        expect(isBlocked(transaction, expenseReport)).toEqual([false, false]);
+    });
+
+    it('stays blocked while the amount was never set', () => {
+        // Given a failed scan with no amount typed
+        const transaction = scanFailed();
+
+        // When / Then both gates still block, because the expense has no value yet
+        expect(isBlocked(transaction, expenseReport)).toEqual([true, true]);
+    });
+
+    it('treats a 0 the user typed as a confirmed amount', () => {
+        // Given the user typed 0, which hasValidModifiedAmount accepts everywhere else in the app
+        const transaction = scanFailed({modifiedAmount: 0});
+
+        // When / Then the empty merchant alone does not block
+        expect(isBlocked(transaction, expenseReport)).toEqual([false, false]);
+    });
+
+    it('stays blocked when the date is missing, even with an amount', () => {
+        // Given a confirmed amount but no date
+        const transaction = scanFailed({modifiedAmount: -2500, created: ''});
+
+        // When / Then the missing date still blocks
+        expect(isBlocked(transaction, expenseReport)).toEqual([true, true]);
+    });
+
+    it('leaves non-expense reports and unreported expenses as they were', () => {
+        // Given the same two transactions on an IOU report and with no report
+        const unset = scanFailed();
+        const confirmed = scanFailed({modifiedAmount: -2500});
+
+        // When / Then an unset amount blocks and a confirmed amount does not, exactly as before the fix (the merchant term only applies to expense reports)
+        expect(isBlocked(unset, iouReport)).toEqual([true, true]);
+        expect(isBlocked(confirmed, iouReport)).toEqual([false, false]);
+        expect(isBlocked(confirmed, undefined)).toEqual([false, false]);
+    });
+
+    it('is not blocked when the scan did not fail', () => {
+        // Given a transaction whose scan did not fail
+        const transaction = scanFailed({receipt: {source: 'receipt.jpg', state: CONST.IOU.RECEIPT_STATE.OPEN}, merchant: 'Cafe', modifiedAmount: -2500});
+
+        // When / Then nothing blocks
+        expect(isBlocked(transaction, expenseReport)).toEqual([false, false]);
+    });
+
+    it('moves a scan-failed expense out on payment only while its amount is unset', () => {
+        // Given the partial merchant the server uses for a failed scan
+        const unset = scanFailed({merchant: CONST.TRANSACTION.PARTIAL_TRANSACTION_MERCHANT});
+        const confirmed = scanFailed({merchant: CONST.TRANSACTION.PARTIAL_TRANSACTION_MERCHANT, modifiedAmount: -2500});
+
+        // When / Then only the unset one is moved; anything with an amount stays put, as the helper's own comment requires
+        expect(TransactionUtils.isScanFailedTransactionMovedOnPayment(unset, expenseReport)).toBe(true);
+        expect(TransactionUtils.isScanFailedTransactionMovedOnPayment(confirmed, expenseReport)).toBe(false);
+
+        // And a typed 0 now stays put too (it was moved before the fix). A 0 amount adds nothing to the payment total either way, so the totals stay in sync.
+        const typedZero = scanFailed({merchant: CONST.TRANSACTION.PARTIAL_TRANSACTION_MERCHANT, modifiedAmount: 0});
+        expect(TransactionUtils.isScanFailedTransactionMovedOnPayment(typedZero, expenseReport)).toBe(false);
     });
 });
