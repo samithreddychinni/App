@@ -7669,4 +7669,37 @@ describe('removeSettledAndApprovedTransactions', () => {
         // would reject anyway, so REPORT_DRAFT can no longer let a merge through (https://github.com/Expensify/App/issues/66414)
         expect(mergeable).toEqual([]);
     });
+
+    describe('hasOnlyUnsettledExpenses', () => {
+        it('does not treat a SCANFAILED expense with a confirmed amount and empty merchant as unsettled', () => {
+            // Given a scan expense the server still marks SCANFAILED, whose amount the user edited but merchant is empty
+            const report = {...createRandomReport(1, undefined), type: CONST.REPORT.TYPE.EXPENSE};
+            const transaction = generateTransaction({
+                iouRequestType: CONST.IOU.REQUEST_TYPE.SCAN,
+                receipt: {source: 'receipt.jpg', state: CONST.IOU.RECEIPT_STATE.SCAN_FAILED},
+                amount: -1000,
+                merchant: '',
+                created: '2026-01-01',
+            });
+
+            // When checking whether the report has only unsettled expenses
+            // Then the report stays approvable
+            expect(TransactionUtils.hasOnlyUnsettledExpenses([transaction], report)).toBe(false);
+        });
+
+        it('still treats a SCANFAILED expense with no amount as unsettled', () => {
+            // Given a failed scan whose amount was never entered
+            const report = {...createRandomReport(2, undefined), type: CONST.REPORT.TYPE.EXPENSE};
+            const transaction = generateTransaction({
+                iouRequestType: CONST.IOU.REQUEST_TYPE.SCAN,
+                receipt: {source: 'receipt.jpg', state: CONST.IOU.RECEIPT_STATE.SCAN_FAILED},
+                amount: 0,
+                merchant: '',
+                created: '2026-01-01',
+            });
+
+            // When / Then it is still unsettled
+            expect(TransactionUtils.hasOnlyUnsettledExpenses([transaction], report)).toBe(true);
+        });
+    });
 });

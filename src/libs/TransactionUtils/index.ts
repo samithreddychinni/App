@@ -1511,7 +1511,12 @@ function recalculateUnreportedTransactionDetails() {
  */
 function hasSmartScanFailedWithMissingFields(transactions: Transaction[], report: OnyxEntry<Report>): boolean {
     return transactions.some(
-        (transaction) => isScanRequest(transaction) && transaction?.receipt?.state === CONST.IOU.RECEIPT_STATE.SCAN_FAILED && hasMissingSmartscanFields(transaction, report),
+        (transaction) =>
+            isScanRequest(transaction) &&
+            transaction?.receipt?.state === CONST.IOU.RECEIPT_STATE.SCAN_FAILED &&
+            hasMissingSmartscanFields(transaction, report) &&
+            // The server keeps SCANFAILED after the user edits the amount; a missing merchant alone must not hide Approve/Submit.
+            (isFailedScanAmountPlaceholder(transaction) || isCreatedMissing(transaction)),
     );
 }
 
