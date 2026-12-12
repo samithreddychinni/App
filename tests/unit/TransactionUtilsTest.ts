@@ -7734,6 +7734,17 @@ describe('scan-failed expenses with a confirmed amount', () => {
         expect(isBlocked(confirmed, undefined)).toEqual([false, false]);
     });
 
+    it('lets Submit through on a mixed report, and keeps Approve unchanged', () => {
+        // Given a report with one scan-failed expense whose amount the user set and one ordinary expense
+        const failed = scanFailed({modifiedAmount: -2500});
+        const normal = generateTransaction({amount: -1000, merchant: 'Cafe', created: '2026-01-01'});
+
+        // When checking both gates over the whole report
+        // Then Approve was never blocked (it needs every expense unsettled), and Submit (blocked by any one failed expense on main) is now open
+        expect(TransactionUtils.hasOnlyUnsettledExpenses([failed, normal], expenseReport)).toBe(false);
+        expect(TransactionUtils.hasSmartScanFailedWithMissingFields([failed, normal], expenseReport)).toBe(false);
+    });
+
     it('is not blocked when the scan did not fail', () => {
         // Given a transaction whose scan did not fail
         const transaction = scanFailed({receipt: {source: 'receipt.jpg', state: CONST.IOU.RECEIPT_STATE.OPEN}, merchant: 'Cafe', modifiedAmount: -2500});
