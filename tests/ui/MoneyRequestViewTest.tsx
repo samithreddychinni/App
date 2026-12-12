@@ -1521,6 +1521,74 @@ describe('MoneyRequestView edit fields', () => {
         });
     });
 
+    describe('Rate row of a distance expense whose rate is not found in the workspace', () => {
+        const movedRateID = 'rate_of_the_new_workspace';
+        const rateOutOfPolicyLabel = /common\.rateOutOfPolicy/;
+        const loadedDistanceUnit = {
+            unit1: {
+                rates: {},
+                customUnitID: 'unit1',
+                name: CONST.CUSTOM_UNITS.NAME_DISTANCE,
+                attributes: {unit: CONST.CUSTOM_UNITS.DISTANCE_UNIT_MILES},
+            },
+        };
+
+        const renderMovedDistanceExpense = async (policy?: PartialDeep<Policy>) => {
+            const threadReport = {...LHNTestUtils.getFakeReport(), parentReportID: expenseReportID, parentReportActionID};
+            await setupTestData();
+            await act(async () => {
+                await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`, {
+                    iouRequestType: CONST.IOU.REQUEST_TYPE.DISTANCE_MANUAL,
+                    comment: {
+                        type: CONST.TRANSACTION.TYPE.CUSTOM_UNIT,
+                        customUnit: {name: CONST.CUSTOM_UNITS.NAME_DISTANCE, customUnitRateID: movedRateID, quantity: 10, distanceUnit: CONST.CUSTOM_UNITS.DISTANCE_UNIT_MILES},
+                    },
+                });
+            });
+            await waitForBatchedUpdatesWithAct();
+            renderMoneyRequestView(threadReport, policy);
+            await waitForBatchedUpdatesWithAct();
+        };
+
+        it('does not flag the rate while the workspace distance rates have not been loaded', async () => {
+            // Given a member's copy of a workspace with no distance rates yet, and an expense just moved onto it with that workspace's rate ID
+            // When the expense is shown
+            await renderMovedDistanceExpense();
+
+            // Then the Rate row is not marked out of policy, because the missing rate only means the workspace data hasn't arrived
+            expect(screen.queryAllByLabelText(rateOutOfPolicyLabel)).toHaveLength(0);
+            expect(screen.queryAllByText(rateOutOfPolicyLabel)).toHaveLength(0);
+        });
+
+        it('still flags the rate when the workspace has a distance unit loaded but no rate left to use', async () => {
+            // Given a workspace whose distance unit is loaded but has no rates left, so the expense's rate cannot be resolved to any rate
+            // When the expense is shown
+            await renderMovedDistanceExpense({customUnits: loadedDistanceUnit});
+
+            // Then the Rate row is marked out of policy
+            await waitFor(() => {
+                expect(screen.queryAllByLabelText(rateOutOfPolicyLabel).length + screen.queryAllByText(rateOutOfPolicyLabel).length).toBeGreaterThan(0);
+            });
+        });
+
+        it('still flags the rate when the server stored an out-of-policy violation, even if the distance rates are not loaded', async () => {
+            // Given a stored CUSTOM_UNIT_OUT_OF_POLICY violation on an expense of a workspace with no distance rates loaded
+            await act(async () => {
+                await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION_VIOLATIONS}${transactionID}`, [
+                    {name: CONST.VIOLATIONS.CUSTOM_UNIT_OUT_OF_POLICY, type: CONST.VIOLATION_TYPES.VIOLATION},
+                ]);
+            });
+
+            // When the expense is shown
+            await renderMovedDistanceExpense();
+
+            // Then the server's verdict still shows, since only the guess from a missing rate is suppressed
+            await waitFor(() => {
+                expect(screen.queryAllByLabelText(rateOutOfPolicyLabel).length + screen.queryAllByText(rateOutOfPolicyLabel).length).toBeGreaterThan(0);
+            });
+        });
+    });
+
     describe('commuter exclusion in the Distance field', () => {
         const selfDMReportID = 'self_dm_mrv_123';
         // `translate` is mocked to return the key, so the commuter description is the plain distance label plus the "Original" key
