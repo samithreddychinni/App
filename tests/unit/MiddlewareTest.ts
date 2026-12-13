@@ -536,6 +536,55 @@ describe('Middleware', () => {
             expect(moveReportFormData.get('optimisticReportID')).toBe(expectedMoveReportParams.optimisticReportID);
         });
 
+        test('Request with preexistingReportID of the cached self-DM repoints the self-DM id before the response is applied', async () => {
+            // Given the cached self-DM is the optimistic one and the server replies that a self-DM already exists
+            Request.addMiddleware(handleUnusedOptimisticID);
+            await Onyx.set(ONYXKEYS.SELF_DM_REPORT_ID, '1234');
+            let selfDMIDWhenNextRequestIsSent: string | undefined;
+            Onyx.connectWithoutView({
+                key: ONYXKEYS.SELF_DM_REPORT_ID,
+                callback: (value) => {
+                    selfDMIDWhenNextRequestIsSent = value;
+                },
+            });
+            SequentialQueue.push({command: 'TrackExpense', data: {authToken: 'testToken', optimisticReportID: '1234'}, requestIndex: 10});
+            SequentialQueue.push({command: 'AddComment', data: {authToken: 'testToken', reportID: '1234'}, requestIndex: 11});
+            fetchMock.mockAPICommand('TrackExpense', () => ({
+                onyxData: [{onyxMethod: Onyx.METHOD.MERGE, key: `${ONYXKEYS.COLLECTION.REPORT}1234`, value: {preexistingReportID: '5555'}}],
+            }));
+            let selfDMIDSeenByNextRequest: string | undefined;
+            fetchMock.mockAPICommand('AddComment', () => {
+                selfDMIDSeenByNextRequest = selfDMIDWhenNextRequestIsSent;
+                return {};
+            });
+
+            // When the response passes through the middleware
+            SequentialQueue.unpause();
+            await SequentialQueue.waitForIdle();
+            await waitForBatchedUpdates();
+
+            // Then the id is already repointed while the response is still queued, so a tracked expense created in that window targets the existing self-DM
+            expect(selfDMIDSeenByNextRequest).toBe('5555');
+        });
+
+        test('Request with preexistingReportID of another report leaves the cached self-DM id alone', async () => {
+            // Given the cached self-DM is a real report and another optimistic report is replaced
+            Request.addMiddleware(handleUnusedOptimisticID);
+            await Onyx.set(ONYXKEYS.SELF_DM_REPORT_ID, '7777');
+            SequentialQueue.push({command: 'MoveIOUReportToExistingPolicy', data: {authToken: 'testToken', optimisticReportID: '1234'}, requestIndex: 12});
+            fetchMock.mockAPICommand('MoveIOUReportToExistingPolicy', () => ({
+                onyxData: [{onyxMethod: Onyx.METHOD.MERGE, key: `${ONYXKEYS.COLLECTION.REPORT}1234`, value: {preexistingReportID: '5555'}}],
+            }));
+
+            // When the response passes through the middleware
+            SequentialQueue.unpause();
+            await SequentialQueue.waitForIdle();
+            await waitForBatchedUpdates();
+
+            // Then the self-DM id is unchanged
+            expect(await getOnyxValue(ONYXKEYS.SELF_DM_REPORT_ID)).toBe('7777');
+        });
+
         test('OpenReport to a chat with preexistingReportID and clean up optimistic participant data', async () => {
             const optimisticReportID = '1234';
             const preexistingReportID = '5555';

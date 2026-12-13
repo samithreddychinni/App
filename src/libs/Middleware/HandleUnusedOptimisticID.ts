@@ -3,6 +3,7 @@ import {WRITE_COMMANDS} from '@libs/API/types';
 import deepReplaceKeysAndValues from '@libs/deepReplaceKeysAndValues';
 import {getAllPersonalDetails} from '@libs/PersonalDetailsStore';
 import {buildPersonalDetailsUpdate} from '@libs/PersonalDetailsUtils';
+import {findSelfDMReportID} from '@libs/ReportUtils';
 import type {Middleware} from '@libs/Request';
 
 import * as PersistedRequests from '@userActions/PersistedRequests';
@@ -126,6 +127,11 @@ const handleUnusedOptimisticID: Middleware = (requestResponse, request, isFromSe
                 // move optimistic data to preexisting reportID, so it'll be cleaned up after preexisting report is returned successfully
                 reportOptimisticData.set(preexistingReportID, reportOptimisticData.get(currentRequestReportID));
                 reportOptimisticData.delete(currentRequestReportID);
+            }
+
+            // Write responses are applied to Onyx only after the whole queue flushes, so until then a new tracked expense would still target the replaced self-DM id.
+            if (findSelfDMReportID() === oldReportID) {
+                Onyx.set(ONYXKEYS.SELF_DM_REPORT_ID, preexistingReportID);
             }
 
             if (isFromSequentialQueue) {
