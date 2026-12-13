@@ -25,6 +25,15 @@ Onyx.connectWithoutView({
     },
 });
 
+// Read only to repoint the self-DM id from inside the middleware; no UI subscribes, so connectWithoutView() is used.
+let selfDMReportID: string | undefined;
+Onyx.connectWithoutView({
+    key: ONYXKEYS.SELF_DM_REPORT_ID,
+    callback: (value) => {
+        selfDMReportID = value;
+    },
+});
+
 // Local cache of reportID to optimistic Onyx data
 const reportOptimisticData = new Map<
     string,
@@ -126,6 +135,11 @@ const handleUnusedOptimisticID: Middleware = (requestResponse, request, isFromSe
                 // move optimistic data to preexisting reportID, so it'll be cleaned up after preexisting report is returned successfully
                 reportOptimisticData.set(preexistingReportID, reportOptimisticData.get(currentRequestReportID));
                 reportOptimisticData.delete(currentRequestReportID);
+            }
+
+            // Write responses are applied to Onyx only after the whole queue flushes, so until then a new tracked expense would still target the replaced self-DM id.
+            if (selfDMReportID === oldReportID) {
+                Onyx.set(ONYXKEYS.SELF_DM_REPORT_ID, preexistingReportID);
             }
 
             if (isFromSequentialQueue) {
