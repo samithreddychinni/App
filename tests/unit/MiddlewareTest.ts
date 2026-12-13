@@ -2,6 +2,7 @@ import {prepareRequest, processRequest} from '@libs/API/makeRequest';
 import {READ_COMMANDS, SIDE_EFFECT_REQUEST_COMMANDS, WRITE_COMMANDS} from '@libs/API/types';
 import discardStaleReadUpdates from '@libs/Middleware/DiscardStaleReadUpdates';
 import SaveResponseInOnyx from '@libs/Middleware/SaveResponseInOnyx';
+import {findSelfDMReportID} from '@libs/ReportUtils';
 
 import CONST from '@src/CONST';
 import * as App from '@src/libs/actions/App';
@@ -540,13 +541,6 @@ describe('Middleware', () => {
             // Given the cached self-DM is the optimistic one and the server replies that a self-DM already exists
             Request.addMiddleware(handleUnusedOptimisticID);
             await Onyx.set(ONYXKEYS.SELF_DM_REPORT_ID, '1234');
-            let selfDMIDWhenNextRequestIsSent: string | undefined;
-            Onyx.connectWithoutView({
-                key: ONYXKEYS.SELF_DM_REPORT_ID,
-                callback: (value) => {
-                    selfDMIDWhenNextRequestIsSent = value;
-                },
-            });
             SequentialQueue.push({command: 'TrackExpense', data: {authToken: 'testToken', optimisticReportID: '1234'}, requestIndex: 10});
             SequentialQueue.push({command: 'AddComment', data: {authToken: 'testToken', reportID: '1234'}, requestIndex: 11});
             fetchMock.mockAPICommand('TrackExpense', () => ({
@@ -554,7 +548,8 @@ describe('Middleware', () => {
             }));
             let selfDMIDSeenByNextRequest: string | undefined;
             fetchMock.mockAPICommand('AddComment', () => {
-                selfDMIDSeenByNextRequest = selfDMIDWhenNextRequestIsSent;
+                // This is the lookup trackExpense uses to pick the destination of a new expense
+                selfDMIDSeenByNextRequest = findSelfDMReportID();
                 return {};
             });
 
