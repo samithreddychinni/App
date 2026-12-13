@@ -137,6 +137,34 @@ describe('replaceOptimisticReportWithActualReport', () => {
         expect(updatedReport?.preexistingReportID).toBeFalsy();
     });
 
+    it('should repoint the cached self-DM id when the optimistic self-DM has a preexistingReportID', async () => {
+        // Given the cached self-DM id points at an optimistic self-DM that the server did not create
+        const optimisticReportID = '11';
+        const preexistingReportID = '12';
+        await Onyx.set(ONYXKEYS.SELF_DM_REPORT_ID, optimisticReportID);
+        await waitForBatchedUpdates();
+
+        // When the server answers that a self-DM already exists
+        await Onyx.set(`${ONYXKEYS.COLLECTION.REPORT}${optimisticReportID}`, {...createRandomReport(11, CONST.REPORT.CHAT_TYPE.SELF_DM), reportID: optimisticReportID, preexistingReportID});
+        await waitForBatchedUpdates();
+
+        // Then new tracked expenses target the existing self-DM
+        expect(await getOnyxValue(ONYXKEYS.SELF_DM_REPORT_ID)).toBe(preexistingReportID);
+    });
+
+    it('should leave the cached self-DM id alone when another report is replaced', async () => {
+        // Given the cached self-DM id points at a report unrelated to the replacement
+        await Onyx.set(ONYXKEYS.SELF_DM_REPORT_ID, '21');
+        await waitForBatchedUpdates();
+
+        // When a different optimistic report is replaced
+        await Onyx.set(`${ONYXKEYS.COLLECTION.REPORT}22`, {...createRandomReport(22, undefined), reportID: '22', preexistingReportID: '23'});
+        await waitForBatchedUpdates();
+
+        // Then the cached self-DM id is unchanged
+        expect(await getOnyxValue(ONYXKEYS.SELF_DM_REPORT_ID)).toBe('21');
+    });
+
     it('should clean up stale optimistic IOU report and its report preview', async () => {
         // Given an optimistic IOU report with parent report info
         const parentReportID = '10';

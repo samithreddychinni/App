@@ -22,6 +22,7 @@ import type {MergeDuplicatesTransactionParams} from '@libs/TransactionUtils/dupl
 import CONST from '@src/CONST';
 import IntlStore from '@src/languages/IntlStore';
 import OnyxUpdateManager from '@src/libs/actions/OnyxUpdateManager';
+import '@src/libs/actions/replaceOptimisticReportWithActualReport';
 import * as API from '@src/libs/API';
 import ONYXKEYS from '@src/ONYXKEYS';
 import type {OriginalMessageIOU, Policy, PolicyTagLists, RecentWaypoint, Report, ReportActions, Rule} from '@src/types/onyx';
@@ -5229,6 +5230,71 @@ describe('actions/Duplicate', () => {
             // And the source report's optimistic total only counts the first copy, instead of a total rebuilt from the report before any copy
             const updatedSourceReport = await getOnyxValue(`${ONYXKEYS.COLLECTION.REPORT}${sourceExpenseReport.reportID}`);
             expect(updatedSourceReport?.total).toBe(-1300);
+        });
+
+        it('does not send an optimistic self-DM that already has a preexistingReportID as the destination of duplicated unreported expenses', async () => {
+            // Given the server already replied that the optimistic self-DM is really an existing one, but the optimistic report has not been cleaned up yet
+            const optimisticSelfDM: Report = {
+                ...createRandomReport(901, CONST.REPORT.CHAT_TYPE.SELF_DM),
+                reportID: 'optimisticSelfDM',
+                preexistingReportID: 'existingSelfDM',
+                ownerAccountID: RORY_ACCOUNT_ID,
+            };
+            await Onyx.set(ONYXKEYS.SESSION, {accountID: RORY_ACCOUNT_ID, email: RORY_EMAIL});
+            await Onyx.set(ONYXKEYS.SELF_DM_REPORT_ID, optimisticSelfDM.reportID);
+            await Onyx.set(`${ONYXKEYS.COLLECTION.REPORT}${optimisticSelfDM.reportID}`, optimisticSelfDM);
+            await waitForBatchedUpdates();
+            const allTransactions: Record<string, Transaction> = {};
+            const transactionIDs = ['selfdm_dup_1', 'selfdm_dup_2', 'selfdm_dup_3'];
+            for (const [index, transactionID] of transactionIDs.entries()) {
+                allTransactions[`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`] = {
+                    ...createRandomTransaction(index + 1),
+                    transactionID,
+                    reportID: CONST.REPORT.UNREPORTED_REPORT_ID,
+                    amount: -100 * (index + 1),
+                    currency: 'USD',
+                };
+            }
+
+            // When several unreported expenses are bulk duplicated
+            bulkDuplicateExpenses({
+                isVendorMatchingBetaEnabled: false,
+                personalDetailsByLogins: RORY_PERSONAL_DETAILS_BY_LOGINS,
+                conciergeChat: undefined,
+                transactionIDs,
+                allTransactions,
+                sourcePolicyIDMap: {},
+                targetPolicy: undefined,
+                targetPolicyCategories: {},
+                targetPolicyTags: {},
+                targetReport: undefined,
+                policyTagList: {},
+                personalDetails: {[RORY_ACCOUNT_ID]: {accountID: RORY_ACCOUNT_ID, login: RORY_EMAIL}},
+                isASAPSubmitBetaEnabled: false,
+                introSelected: undefined,
+                quickAction: undefined,
+                policyRecentlyUsedCurrencies: [],
+                isSelfTourViewed: false,
+                transactionDrafts: undefined,
+                recentWaypoints: [],
+                currentUser: {accountID: RORY_ACCOUNT_ID, email: RORY_EMAIL},
+                currentUserPersonalDetails: {accountID: RORY_ACCOUNT_ID, login: RORY_EMAIL},
+                currentUserLocalCurrency: undefined,
+                delegateAccountID: undefined,
+                isTrackIntentUser: false,
+                formatPhoneNumber,
+                getCurrencyDecimals: getCurrencyDecimalsLocal,
+                participantsPolicyTags: {},
+                rules: undefined,
+            });
+            await waitForBatchedUpdates();
+
+            // Then no request targets the optimistic self-DM id, because the server never created a report with that id
+            const trackExpenseCalls = writeSpy.mock.calls.filter(isWriteMockCallForCommand(WRITE_COMMANDS.TRACK_EXPENSE));
+            expect(trackExpenseCalls).toHaveLength(3);
+            for (const call of trackExpenseCalls) {
+                expect(call[1].chatReportID).not.toBe('optimisticSelfDM');
+            }
         });
     });
 

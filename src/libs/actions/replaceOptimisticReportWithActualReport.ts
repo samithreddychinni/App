@@ -57,6 +57,15 @@ Onyx.connectWithoutView({
     },
 });
 
+// Cached only to repoint the self-DM id from inside the REPORT callback below; no UI subscribes, so connectWithoutView() is used.
+let selfDMReportID: string | undefined;
+Onyx.connectWithoutView({
+    key: ONYXKEYS.SELF_DM_REPORT_ID,
+    callback: (value) => {
+        selfDMReportID = value;
+    },
+});
+
 let allReportActions: OnyxCollection<ReportActions> = {};
 // Report actions are cached only to resolve parent actions for IOU cleanup; no UI subscribes, so connectWithoutView() is used.
 Onyx.connectWithoutView({
@@ -135,6 +144,12 @@ function replaceOptimisticReportWithActualReport(report: Report, draftReportComm
                 [parentReportActionID]: null,
             });
         }
+    }
+
+    // The optimistic self-DM id is cached as the destination for new tracked expenses. Repoint it right away: cleanup below
+    // waits for transitions, and until then a new tracked expense would target the optimistic id, which the server never created.
+    if (selfDMReportID === reportID) {
+        Onyx.set(ONYXKEYS.SELF_DM_REPORT_ID, preexistingReportID);
     }
 
     TransitionTracker.runAfterTransitions({
