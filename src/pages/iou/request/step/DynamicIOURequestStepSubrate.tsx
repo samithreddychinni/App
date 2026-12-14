@@ -21,6 +21,7 @@ import useThemeStyles from '@hooks/useThemeStyles';
 import {addErrorMessage} from '@libs/ErrorUtils';
 import Navigation from '@libs/Navigation/Navigation';
 import TransitionTracker from '@libs/Navigation/TransitionTracker';
+import {getSubRates} from '@libs/PerDiemRequestUtils';
 import {getAvailablePerDiemRate} from '@libs/PolicyPerDiemUtils';
 import {getPerDiemCustomUnit} from '@libs/PolicyUtils';
 
@@ -100,7 +101,7 @@ function DynamicIOURequestStepSubrate({
     const textInputRef = useRef<AnimatedTextInputRef>(null);
     const parsedIndex = parseInt(pageIndex, 10);
     const selectedDestination = transaction?.comment?.customUnit?.customUnitRateID;
-    const allSubrates = transaction?.comment?.customUnit?.subRates ?? [];
+    const allSubrates = getSubRates(transaction?.comment?.customUnit?.subRates);
     const allPossibleSubrates = getAvailablePerDiemRate(selectedDestination ? customUnit?.rates?.[selectedDestination] : undefined)?.subRates ?? [];
     const currentSubrate: CommentSubrate | undefined = allSubrates.at(parsedIndex) ?? undefined;
     const filledSubrateCount = allSubrates.length;

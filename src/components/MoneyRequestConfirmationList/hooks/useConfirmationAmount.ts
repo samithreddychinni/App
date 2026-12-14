@@ -1,7 +1,8 @@
 import {useCurrencyListActions} from '@hooks/useCurrencyList';
 import useLocalize from '@hooks/useLocalize';
 
-import {computePerDiemExpenseAmount, getSubRates} from '@libs/actions/IOU/PerDiem';
+import {computePerDiemExpenseAmount} from '@libs/actions/IOU/PerDiem';
+import {getSubRates} from '@libs/PerDiemRequestUtils';
 import type {getAttendees} from '@libs/TransactionUtils';
 import {isFailedScanAmountPlaceholder, isScanning} from '@libs/TransactionUtils';
 

@@ -1,5 +1,5 @@
 import type {DestinationTreeSection} from '@libs/PerDiemRequestUtils';
-import {getDestinationListSections, getSubratesFields, getTimeForDisplay} from '@libs/PerDiemRequestUtils';
+import {getDestinationListSections, getSubRates, getSubratesFields, getTimeForDisplay} from '@libs/PerDiemRequestUtils';
 
 import CONST from '@src/CONST';
 import {getCustomUnitID} from '@src/libs/PerDiemRequestUtils';
@@ -217,6 +217,57 @@ describe('PerDiemRequestUtils', () => {
             // When its time range is shown
             // Then the unreadable end is blank instead of the confirmation page throwing a RangeError
             expect(getTimeForDisplay(transaction, undefined)).toBe('12:00 PM, 01/22/2026 - ');
+        });
+    });
+    describe('getSubRates', () => {
+        it('should return arrays unchanged and an empty array for missing or invalid values', () => {
+            // Given an array, nullish values and non-array scalars
+            const subRates = [{id: '1', quantity: 1, name: 'Meals', rate: 100}];
+
+            // When / Then only a real array or an index-keyed object yields sub-rates
+            expect(getSubRates(subRates)).toBe(subRates);
+            expect(getSubRates(undefined)).toEqual([]);
+            expect(getSubRates(null)).toEqual([]);
+            expect(getSubRates('1')).toEqual([]);
+            expect(getSubRates(5)).toEqual([]);
+        });
+
+        it('should return the values of an index-keyed object in index order and drop holes', () => {
+            // Given an object keyed by index with a null hole and a non-index key
+            const first = {id: '1', quantity: 1, name: 'Meals', rate: 100};
+            const second = {id: '2', quantity: 2, name: 'Lodging', rate: 200};
+
+            // When / Then the values come back ordered by index
+            expect(getSubRates({2: second, 0: first, 1: null, extra: first})).toEqual([first, second]);
+        });
+    });
+
+    describe('getSubratesFields', () => {
+        it('should not throw when the draft sub-rates are an object keyed by index', () => {
+            // Given a draft whose subRates were stored as {0: ...} instead of an array, and a destination with another sub-rate left to add
+            const customUnit = {
+                customUnitID: 'unit',
+                rates: {
+                    rate1: {
+                        customUnitRateID: 'rate1',
+                        name: 'Paris',
+                        rate: 0,
+                        currency: 'USD',
+                        subRates: [
+                            {id: '1', name: 'Breakfast', rate: 100},
+                            {id: '2', name: 'Lunch', rate: 200},
+                        ],
+                    },
+                },
+            } as unknown as CustomUnit;
+            const transaction = {
+                ...createRandomTransaction(1),
+                comment: {customUnit: {customUnitRateID: 'rate1', subRates: {0: {id: '1', name: 'Breakfast', quantity: 1, rate: 100}}}},
+            } as unknown as Transaction;
+
+            // When the sub-rate rows are built
+            // Then the stored sub-rate is kept and an empty row is offered for the remaining one
+            expect(getSubratesFields(customUnit, transaction)).toEqual([{id: '1', name: 'Breakfast', quantity: 1, rate: 100}, undefined]);
         });
     });
 });

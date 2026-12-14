@@ -188,13 +188,33 @@ function getSubratesFields(customUnit: CustomUnit | undefined, transaction: Onyx
         return [undefined];
     }
     const selectedDestination = getAvailablePerDiemRate(customUnit?.rates?.[customUnitRateID]);
-    const currentSubrates = transaction?.comment?.customUnit?.subRates ?? [];
+    const currentSubrates = getSubRates(transaction?.comment?.customUnit?.subRates);
     const currentSubrateIDs = new Set(currentSubrates.map(({id}) => id));
     const hasAvailableSubrate = selectedDestination?.subRates?.some(({id}) => !currentSubrateIDs.has(id));
     if (!hasAvailableSubrate) {
         return currentSubrates;
     }
     return [...currentSubrates, undefined];
+}
+
+type SubRates = NonNullable<NonNullable<NonNullable<Transaction['comment']>['customUnit']>['subRates']>;
+
+/**
+ * Sub-rates are typed as an array, but data that went through the backend (PHP) can come back as an object keyed by index
+ * (`{0: {...}, 1: {...}}`), and Onyx stores it as is. Read it back as the array the rest of the code expects.
+ */
+function getSubRates(subRates: unknown): SubRates {
+    if (Array.isArray(subRates)) {
+        return subRates;
+    }
+    if (!subRates || typeof subRates !== 'object') {
+        return [];
+    }
+    return Object.entries(subRates)
+        .filter(([key]) => /^\d+$/.test(key))
+        .sort(([a], [b]) => Number(a) - Number(b))
+        .map(([, subRate]) => subRate as SubRates[number])
+        .filter((subRate) => !!subRate && typeof subRate === 'object');
 }
 
 type Subrate = {
@@ -267,4 +287,4 @@ function getTimeDifferenceIntervals(transaction: OnyxEntry<Transaction>) {
 
 export type {Destination, DestinationTreeSection};
 
-export {getCustomUnitID, getDestinationListSections, getDestinationForDisplay, getSubratesFields, getSubratesForDisplay, getTimeForDisplay, getTimeDifferenceIntervals};
+export {getCustomUnitID, getDestinationListSections, getDestinationForDisplay, getSubRates, getSubratesFields, getSubratesForDisplay, getTimeForDisplay, getTimeDifferenceIntervals};

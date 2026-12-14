@@ -14,6 +14,7 @@ import {updateIOUOwnerAndTotal} from '@libs/IOUUtils';
 import {validateAmount} from '@libs/MoneyRequestUtils';
 import {buildOptimisticNextStep} from '@libs/NextStepUtils';
 import * as NumberUtils from '@libs/NumberUtils';
+import {getSubRates} from '@libs/PerDiemRequestUtils';
 import {addSMSDomainIfPhoneNumber} from '@libs/PhoneNumber';
 import {getPerDiemCustomUnit, getPerDiemRateCustomUnitRate, getReimbursementChoice} from '@libs/PolicyUtils';
 import {getReportActionHtml, getReportActionText} from '@libs/ReportActionsUtils';
@@ -71,26 +72,6 @@ import {
 } from './MoneyRequestBuilder';
 import resolveWriteBarrier from './resolveWriteBarrier';
 import signalExpenseAddedGrowl from './signalExpenseAddedGrowl';
-
-type SubRates = NonNullable<TransactionCustomUnit['subRates']>;
-
-/**
- * Sub-rates are typed as an array, but data that went through the backend (PHP) can come back as an object keyed by index
- * (`{0: {...}, 1: {...}}`), and Onyx stores it as is. Read it back as the array the rest of the code expects.
- */
-function getSubRates(subRates: unknown): SubRates {
-    if (Array.isArray(subRates)) {
-        return subRates;
-    }
-    if (!subRates || typeof subRates !== 'object') {
-        return [];
-    }
-    return Object.entries(subRates)
-        .filter(([key]) => /^\d+$/.test(key))
-        .sort(([a], [b]) => Number(a) - Number(b))
-        .map(([, subRate]) => subRate as SubRates[number])
-        .filter((subRate) => !!subRate && typeof subRate === 'object');
-}
 
 function removeSubrate(transaction: OnyxEntry<OnyxTypes.Transaction>, currentIndex: string) {
     if (!transaction) {
@@ -1213,7 +1194,7 @@ function submitPerDiemExpense(submitPerDiemExpenseInformation: PerDiemExpenseInf
         customUnitID: customUnit.customUnitID,
         customUnitRateID: customUnit.customUnitRateID,
         customUnitRate: JSON.stringify(customUnitRateParam),
-        subRates: JSON.stringify(customUnit.subRates),
+        subRates: JSON.stringify(getSubRates(customUnit.subRates)),
         startDateTime: customUnit.attributes.dates.start,
         endDateTime: customUnit.attributes.dates.end,
         currency,
@@ -1304,7 +1285,7 @@ function submitPerDiemExpenseForSelfDM(submitPerDiemExpenseInformation: PerDiemE
         customUnitID: customUnit.customUnitID,
         customUnitRateID: customUnit.customUnitRateID,
         customUnitRate: JSON.stringify(customUnitRateParam),
-        subRates: JSON.stringify(customUnit.subRates),
+        subRates: JSON.stringify(getSubRates(customUnit.subRates)),
         startDateTime: customUnit.attributes.dates.start,
         endDateTime: customUnit.attributes.dates.end,
         currency,
@@ -1345,7 +1326,6 @@ export {
     resetPerDiemCustomUnit,
     addSubrate,
     computePerDiemExpenseAmount,
-    getSubRates,
     isValidPerDiemExpenseAmount,
     hasCompletePerDiemCustomUnit,
     getPerDiemExpensePolicyID,

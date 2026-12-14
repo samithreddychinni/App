@@ -3,9 +3,10 @@ import getConfirmationFieldErrors, {getSiblingFieldErrors, hasFieldErrors, isMis
 
 import {useCurrencyListActions} from '@hooks/useCurrencyList';
 
-import {getSubRates, isValidPerDiemExpenseAmount} from '@libs/actions/IOU/PerDiem';
+import {isValidPerDiemExpenseAmount} from '@libs/actions/IOU/PerDiem';
 import {isCategoryMissing} from '@libs/CategoryUtils';
 import {validateAmount} from '@libs/MoneyRequestUtils';
+import {getSubRates} from '@libs/PerDiemRequestUtils';
 import type {getTagLists as getTagListsFn} from '@libs/PolicyUtils';
 import {canSubmitPerDiemExpenseFromWorkspace} from '@libs/PolicyUtils';
 import {hasEnabledTags, hasMatchingTag} from '@libs/TagsOptionsListUtils';

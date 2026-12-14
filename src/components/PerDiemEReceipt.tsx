@@ -7,6 +7,7 @@ import useThemeStyles from '@hooks/useThemeStyles';
 
 import {convertAmountToDisplayString} from '@libs/CurrencyUtils';
 import getNonEmptyStringOnyxID from '@libs/getNonEmptyStringOnyxID';
+import {getSubRates} from '@libs/PerDiemRequestUtils';
 import {getTransactionDetails} from '@libs/ReportUtils';
 
 import variables from '@styles/variables';
@@ -26,7 +27,7 @@ type PerDiemEReceiptProps = {
 };
 
 function computeDefaultPerDiemExpenseRates(customUnit: TransactionCustomUnit, currency: string) {
-    const subRates = customUnit.subRates ?? [];
+    const subRates = getSubRates(customUnit.subRates);
     const subRateComments = subRates.map((subRate) => {
         const rate = subRate.rate ?? 0;
         const rateComment = subRate.name ?? '';
