@@ -166,6 +166,7 @@ const translations: TranslationDeepObject<typeof en> = {
         close: 'Cerrar',
         comment: 'Comentario',
         download: 'Descargar',
+        openInNewTab: 'Abrir en una pestaña nueva',
         downloading: 'Descargando',
         uploading: 'Subiendo',
         pin: 'Fijar',

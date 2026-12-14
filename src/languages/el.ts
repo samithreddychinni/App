@@ -177,6 +177,7 @@ const translations: TranslationDeepObject<typeof en> = {
         close: 'Κλείσιμο',
         comment: 'Σχόλιο',
         download: 'Λήψη',
+        openInNewTab: 'Άνοιγμα σε νέα καρτέλα',
         downloading: 'Γίνεται λήψη',
         uploading: 'Γίνεται μεταφόρτωση',
         pin: 'Καρφιτσώστε',

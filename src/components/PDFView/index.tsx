@@ -1,9 +1,12 @@
 import {useAttachmentCarouselPagerActions, useAttachmentCarouselPagerState} from '@components/Attachments/AttachmentCarousel/Pager/AttachmentCarouselPagerContext';
 import LoadingIndicator from '@components/LoadingIndicator';
 import MultiGestureCanvas from '@components/MultiGestureCanvas';
+import PopoverMenu from '@components/PopoverMenu';
 import PressableWithoutFeedback from '@components/Pressable/PressableWithoutFeedback';
+import PressableWithSecondaryInteraction from '@components/PressableWithSecondaryInteraction';
 
 import useIsFSLabelMasked from '@hooks/useIsFSLabelMasked';
+import {useMemoizedLazyExpensifyIcons} from '@hooks/useLazyAsset';
 import useLocalize from '@hooks/useLocalize';
 import useOnyx from '@hooks/useOnyx';
 import usePrevious from '@hooks/usePrevious';
@@ -14,6 +17,7 @@ import useWindowDimensions from '@hooks/useWindowDimensions';
 
 import {isMobile} from '@libs/Browser';
 import isHTMLElement from '@libs/isHTMLElement';
+import openExternalLink from '@libs/openExternalLink';
 
 import variables from '@styles/variables';
 
@@ -21,11 +25,12 @@ import {retrieveMaxCanvasArea, retrieveMaxCanvasHeight, retrieveMaxCanvasWidth} 
 
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
+import type {AnchorPosition} from '@src/styles';
 import type {Dimensions} from '@src/types/utils/Layout';
 
 // eslint-disable-next-line no-restricted-imports
 import type {ComponentRef, CSSProperties, ReactNode} from 'react';
-import type {LayoutChangeEvent} from 'react-native';
+import type {GestureResponderEvent, LayoutChangeEvent} from 'react-native';
 
 import React, {useEffect, useRef, useState} from 'react';
 import {PDFPreviewer} from 'react-fast-pdf';
@@ -155,6 +160,9 @@ function MobilePDFGestureCanvas({children, onScaleChanged}: MobilePDFGestureCanv
 
 function PDFView({onToggleKeyboard, fileName, onPress, isFocused, onScaleChanged, sourceURL, style, isUsedInAttachmentModal, isUsedAsChatAttachment, onLoadError, rotation}: PDFViewProps) {
     const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+    const [isContextMenuVisible, setIsContextMenuVisible] = useState(false);
+    const [contextMenuAnchorPosition, setContextMenuAnchorPosition] = useState<AnchorPosition>({horizontal: 0, vertical: 0});
+    const expensifyIcons = useMemoizedLazyExpensifyIcons(['NewWindow']);
     const styles = useThemeStyles();
     const StyleUtils = useStyleUtils();
     const {windowHeight} = useWindowDimensions();
@@ -168,7 +176,17 @@ function PDFView({onToggleKeyboard, fileName, onPress, isFocused, onScaleChanged
     const [maxCanvasHeight] = useOnyx(ONYXKEYS.MAX_CANVAS_HEIGHT);
     const [maxCanvasWidth] = useOnyx(ONYXKEYS.MAX_CANVAS_WIDTH);
     const shouldUsePDFGestureZoom = isMobile() && !!isUsedInAttachmentModal && !isUsedAsChatAttachment;
+    const shouldEnableContextMenu = !!isUsedInAttachmentModal && !isUsedAsChatAttachment && !shouldUsePDFGestureZoom && !!sourceURL;
     const containerRef = useRef<ComponentRef<typeof View>>(null);
+
+    const openContextMenu = (event: GestureResponderEvent | MouseEvent) => {
+        const pointerEvent = 'nativeEvent' in event ? event.nativeEvent : event;
+        setContextMenuAnchorPosition({
+            horizontal: pointerEvent.pageX ?? 0,
+            vertical: pointerEvent.pageY ?? 0,
+        });
+        setIsContextMenuVisible(true);
+    };
 
     /**
      * On small screens notify parent that the keyboard has opened or closed.
@@ -287,6 +305,21 @@ function PDFView({onToggleKeyboard, fileName, onPress, isFocused, onScaleChanged
 
         const pdfPreviewer = renderPDFPreviewer();
 
+        const pdfContent = shouldEnableContextMenu ? (
+            <PressableWithSecondaryInteraction
+                onSecondaryInteraction={openContextMenu}
+                preventDefaultContextMenu
+                withoutFocusOnSecondaryInteraction
+                accessible={false}
+                wrapperStyle={[styles.w100, styles.h100]}
+                style={[styles.w100, styles.h100, styles.justifyContentCenter, styles.alignItemsCenter]}
+            >
+                {pdfPreviewer}
+            </PressableWithSecondaryInteraction>
+        ) : (
+            pdfPreviewer
+        );
+
         const mobilePDFGestureCanvas = (
             <MobilePDFGestureCanvas onScaleChanged={onScaleChanged}>{(shouldDisablePDFScroll) => renderPDFPreviewer(shouldDisablePDFScroll)}</MobilePDFGestureCanvas>
         );
@@ -297,7 +330,24 @@ function PDFView({onToggleKeyboard, fileName, onPress, isFocused, onScaleChanged
                 style={outerContainerStyle}
                 tabIndex={0}
             >
-                {shouldUsePDFGestureZoom ? mobilePDFGestureCanvas : pdfPreviewer}
+                {shouldUsePDFGestureZoom ? mobilePDFGestureCanvas : pdfContent}
+                {shouldEnableContextMenu && (
+                    <PopoverMenu
+                        isVisible={isContextMenuVisible}
+                        onClose={() => setIsContextMenuVisible(false)}
+                        anchorPosition={contextMenuAnchorPosition}
+                        menuItems={[
+                            {
+                                icon: expensifyIcons.NewWindow,
+                                text: translate('common.openInNewTab'),
+                                onSelected: () => openExternalLink(sourceURL),
+                                sentryLabel: CONST.SENTRY_LABEL.PDF_VIEW.OPEN_IN_NEW_TAB,
+                            },
+                        ]}
+                        shouldSetModalVisibility={false}
+                        withoutOverlay={false}
+                    />
+                )}
             </View>
         );
     };

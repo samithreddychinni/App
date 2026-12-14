@@ -246,6 +246,7 @@ const translations = {
         close: 'Close',
         comment: 'Comment',
         download: 'Download',
+        openInNewTab: 'Open in new tab',
         downloading: 'Downloading',
         // @context Indicates that a file is currently being uploaded (sent to the server), not downloaded.
         uploading: 'Uploading',

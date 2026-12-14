@@ -180,6 +180,7 @@ const translations: TranslationDeepObject<typeof en> = {
         close: 'Zamknij',
         comment: 'Komentarz',
         download: 'Pobierz',
+        openInNewTab: 'Otwórz w nowej karcie',
         downloading: 'Pobieranie',
         uploading: 'Przesyłanie',
         pin: 'Przypnij',

@@ -174,6 +174,7 @@ const translations: TranslationDeepObject<typeof en> = {
         close: '閉じる',
         comment: 'コメント',
         download: 'ダウンロード',
+        openInNewTab: '新しいタブで開く',
         downloading: 'ダウンロード中',
         uploading: 'アップロード中',
         pin: 'ピン留め',

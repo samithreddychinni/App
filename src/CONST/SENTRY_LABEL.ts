@@ -491,6 +491,7 @@ const SENTRY_LABEL = {
     },
     RECEIPT_MODAL: {
         DOWNLOAD_RECEIPT: 'ReceiptModal-DownloadReceipt',
+        OPEN_IN_NEW_TAB: 'ReceiptModal-OpenInNewTab',
         DELETE_RECEIPT: 'ReceiptModal-DeleteReceipt',
         DELETE_PAGE: 'ReceiptModal-DeletePage',
         TRANSLATE_RECEIPT: 'ReceiptModal-TranslateReceipt',
@@ -1463,6 +1464,7 @@ const SENTRY_LABEL = {
     PDF_VIEW: {
         PASSWORD_CONFIRM: 'PDFView-PasswordConfirm',
         DOCUMENT: 'PDFView-Document',
+        OPEN_IN_NEW_TAB: 'PDFView-OpenInNewTab',
         ENTER_PASSWORD_LINK: 'PDFView-EnterPasswordLink',
     },
     AVATAR_CROP_MODAL: {

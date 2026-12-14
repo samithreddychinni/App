@@ -8,7 +8,9 @@ import type useOnyx from '@hooks/useOnyx';
 
 import {replaceReceipt, setMoneyRequestReceipt} from '@libs/actions/IOU/Receipt';
 import cropOrRotateImage from '@libs/cropOrRotateImage';
+import getPlatform from '@libs/getPlatform';
 import Log from '@libs/Log';
+import openExternalLink from '@libs/openExternalLink';
 import ReceiptStorage from '@libs/ReceiptStorage';
 import type * as ReportActionsUtils from '@libs/ReportActionsUtils';
 
@@ -41,6 +43,8 @@ jest.mock('@libs/actions/IOU/Receipt', () => ({
 }));
 jest.mock('@libs/actions/OdometerTransactionUtils', () => ({removeMoneyRequestOdometerImage: jest.fn(), setMoneyRequestOdometerImage: jest.fn()}));
 jest.mock('@libs/actions/Report', () => ({openReport: jest.fn()}));
+jest.mock('@libs/openExternalLink', () => ({__esModule: true, default: jest.fn()}));
+jest.mock('@libs/getPlatform', () => ({__esModule: true, default: jest.fn(() => 'ios')}));
 jest.mock('@libs/ReceiptStorage', () => ({__esModule: true, default: {adopt: jest.fn(), toLocalUri: jest.fn(), resolve: jest.fn(), retain: jest.fn()}}));
 jest.mock('@libs/Navigation/Navigation', () => ({__esModule: true, default: {goBack: jest.fn(), navigate: jest.fn(), dismissModal: jest.fn()}}));
 jest.mock('@libs/ReportActionsUtils', () => ({
@@ -88,10 +92,31 @@ jest.mock('@components/Button', () => {
 
 // Isolate the receipt controls so the test does not require the carousel or navigation stack.
 jest.mock('@pages/media/AttachmentModalScreen/AttachmentModalContainer', () => {
-    const {View} = jest.requireActual<typeof ReactNative>('react-native');
+    const {Pressable, Text, View} = jest.requireActual<typeof ReactNative>('react-native');
     const {Children} = jest.requireActual<typeof React>('react');
     function ReceiptContainer({contentProps}: AttachmentModalContainerProps<typeof SCREENS.TRANSACTION_RECEIPT>) {
-        return <View>{Children.toArray([contentProps.customAttachmentContent, contentProps.footerActionButtons])}</View>;
+        const menuItems =
+            typeof contentProps.threeDotsMenuItems === 'function'
+                ? contentProps.threeDotsMenuItems({
+                      file: {name: contentProps.originalFileName},
+                      source: contentProps.source ?? '',
+                      isLocalSource: typeof contentProps.source === 'string' && /^file:|^blob:/.test(contentProps.source),
+                  })
+                : [];
+        return (
+            <View>
+                {Children.toArray([contentProps.customAttachmentContent, contentProps.footerActionButtons])}
+                {menuItems.map((item) => (
+                    <Pressable
+                        key={item.text}
+                        accessibilityRole="button"
+                        onPress={() => item.onSelected?.()}
+                    >
+                        <Text>{item.text}</Text>
+                    </Pressable>
+                ))}
+            </View>
+        );
     }
     return {__esModule: true, default: ReceiptContainer};
 });
@@ -221,5 +246,40 @@ describe('TransactionReceiptModalContent', () => {
         await waitFor(() => expect(replaceReceipt).toHaveBeenCalledTimes(1));
         expect(logAlertSpy).toHaveBeenCalledWith('[Receipt] rotateFailed', expect.objectContaining({reason: 'originalFallback'}));
         logAlertSpy.mockRestore();
+    });
+
+    it('includes Open in new tab in the three-dot menu for PDF receipts on web and omits it for images', async () => {
+        jest.mocked(getPlatform).mockReturnValue(CONST.PLATFORM.WEB);
+        const pdfSource = '/chat-attachments/123/receipt.pdf';
+        const pdfTransaction = createMock<Transaction>({
+            transactionID,
+            reportID,
+            receipt: {source: pdfSource, filename: 'receipt.pdf', type: 'application/pdf', state: CONST.IOU.RECEIPT_STATE.SCAN_READY},
+        });
+        jest.mocked(useAllTransactions).mockReturnValue({[`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`]: pdfTransaction});
+        await Onyx.set(`${ONYXKEYS.COLLECTION.REPORT}${reportID}`, createMock<Report>({reportID, type: CONST.REPORT.TYPE.EXPENSE}));
+        await Onyx.set(ONYXKEYS.SESSION, {accountID: 1, encryptedAuthToken: 'token123'});
+
+        const {rerender} = render(
+            <TransactionReceiptModalContent
+                navigation={createMock<ReceiptScreenProps['navigation']>({goBack: jest.fn()})}
+                route={{key: 'receipt', name: SCREENS.TRANSACTION_RECEIPT, params: {reportID, transactionID}}}
+            />,
+        );
+        await waitForBatchedUpdatesWithAct();
+
+        fireEvent.press(screen.getByText('common.openInNewTab'));
+        expect(openExternalLink).toHaveBeenCalledWith(expect.stringContaining('encryptedAuthToken=token123'));
+
+        jest.mocked(useAllTransactions).mockReturnValue({[`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`]: receiptTransaction});
+        rerender(
+            <TransactionReceiptModalContent
+                navigation={createMock<ReceiptScreenProps['navigation']>({goBack: jest.fn()})}
+                route={{key: 'receipt', name: SCREENS.TRANSACTION_RECEIPT, params: {reportID, transactionID}}}
+            />,
+        );
+        await waitForBatchedUpdatesWithAct();
+
+        expect(screen.queryByText('common.openInNewTab')).toBeNull();
     });
 });

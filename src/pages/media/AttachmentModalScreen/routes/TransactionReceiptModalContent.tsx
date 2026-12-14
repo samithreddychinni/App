@@ -30,6 +30,7 @@ import {deleteDraftReceiptPage, replaceDraftReceiptPage} from '@libs/actions/IOU
 import {removeMoneyRequestOdometerImage, setMoneyRequestOdometerImage} from '@libs/actions/OdometerTransactionUtils';
 import {showOriginalReceipt} from '@libs/actions/ReceiptTranslation';
 import {openReport} from '@libs/actions/Report';
+import addEncryptedAuthTokenToURL from '@libs/addEncryptedAuthTokenToURL';
 import cropOrRotateImage from '@libs/cropOrRotateImage';
 import type {CustomRNImageManipulatorResult} from '@libs/cropOrRotateImage/types';
 import fetchImage from '@libs/fetchImage';
@@ -38,6 +39,7 @@ import getPlatform from '@libs/getPlatform';
 import {shouldUseTransactionDraft} from '@libs/IOUUtils';
 import createDynamicRoute from '@libs/Navigation/helpers/dynamicRoutesUtils/createDynamicRoute';
 import Navigation from '@libs/Navigation/Navigation';
+import openExternalLink from '@libs/openExternalLink';
 import ReceiptStorage from '@libs/ReceiptStorage';
 import {getReceiptPages, getThumbnailAndImageURIs} from '@libs/ReceiptUtils';
 import {resolveTransactionThreadReport, isTrackExpenseAction} from '@libs/ReportActionsUtils';
@@ -99,7 +101,19 @@ function TransactionReceiptModalContent({navigation, route}: AttachmentModalScre
     const {isBetaEnabledOrUnknown} = usePermissions();
     const isVendorMatchingBetaEnabled = isBetaEnabledOrUnknown(CONST.BETAS.VENDOR_MATCHING);
     const {isOffline} = useNetwork();
-    const expensifyIcons = useMemoizedLazyExpensifyIcons(['Camera', 'Download', 'Crop', 'Trashcan', 'Rotate', 'Close', 'Checkmark', 'AttachmentNotFound', 'Translate', 'ArrowsLeftRight']);
+    const expensifyIcons = useMemoizedLazyExpensifyIcons([
+        'Camera',
+        'Download',
+        'Crop',
+        'Trashcan',
+        'Rotate',
+        'Close',
+        'Checkmark',
+        'AttachmentNotFound',
+        'Translate',
+        'ArrowsLeftRight',
+        'NewWindow',
+    ]);
 
     const [report] = useOnyx(`${ONYXKEYS.COLLECTION.REPORT}${reportID}`);
     const [hasReportActions] = useOnyx(`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${reportID}`, {selector: Boolean});
@@ -572,6 +586,16 @@ function TransactionReceiptModalContent({navigation, route}: AttachmentModalScre
                 onSelected: () => onDownloadAttachment({source: innerSource, file}),
                 shouldCallAfterModalHide: true,
                 sentryLabel: CONST.SENTRY_LABEL.RECEIPT_MODAL.DOWNLOAD_RECEIPT,
+            });
+        }
+
+        if (!isNative && isPDF && typeof innerSource === 'string' && !!innerSource && ((!isOffline && allowDownload && !isLocalSource) || !!draftTransactionID)) {
+            const encryptedSourceURL = isAuthTokenRequired ? addEncryptedAuthTokenToURL(innerSource, session?.encryptedAuthToken ?? '') : innerSource;
+            menuItems.push({
+                icon: expensifyIcons.NewWindow,
+                text: translate('common.openInNewTab'),
+                onSelected: () => openExternalLink(encryptedSourceURL),
+                sentryLabel: CONST.SENTRY_LABEL.RECEIPT_MODAL.OPEN_IN_NEW_TAB,
             });
         }
 
