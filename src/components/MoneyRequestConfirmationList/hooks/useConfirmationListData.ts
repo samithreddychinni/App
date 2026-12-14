@@ -8,6 +8,7 @@ import useCurrentUserPersonalDetails from '@hooks/useCurrentUserPersonalDetails'
 import usePrevious from '@hooks/usePrevious';
 import useReportOwnerAsAttendee from '@hooks/useReportOwnerAsAttendee';
 
+import {getSubRates} from '@libs/actions/IOU/PerDiem';
 import {getCategoryDescriptionHint, isCategoryDescriptionRequired} from '@libs/CategoryUtils';
 import {isMovingTransactionFromTrackExpense as isMovingTransactionFromTrackExpenseUtil} from '@libs/IOUUtils';
 import {getConfirmationAmount, isConfirmationMerchantRequired, shouldShowConfirmationDate} from '@libs/MoneyRequestUtils';
@@ -124,7 +125,7 @@ function useConfirmationListDataWithPolicy({
     const transactionID = transaction?.transactionID;
     const customUnitRateID = getRateID(transaction);
 
-    const subRates = transaction?.comment?.customUnit?.subRates ?? [];
+    const subRates = getSubRates(transaction?.comment?.customUnit?.subRates);
     const prevSubRates = usePrevious(subRates);
 
     const shouldShowCategories = isTrackExpense

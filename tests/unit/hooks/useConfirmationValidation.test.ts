@@ -279,6 +279,23 @@ describe('useConfirmationValidation', () => {
         expect(result.current.validate()).toEqual({errorKey: 'iou.error.invalidSubrateLength'});
     });
 
+    it('does not throw for per-diem whose sub-rates came back as an object keyed by index', () => {
+        // Given a per diem draft restored with subRates as {0: ...} instead of an array, which used to throw on .reduce
+        const subRates = {0: {id: '1', quantity: 2, name: 'Full Day', rate: 10000}} as unknown as NonNullable<NonNullable<OnyxTypes.Transaction['comment']>['customUnit']>['subRates'];
+        const {result} = renderHook(() =>
+            useConfirmationValidation({
+                ...baseParams,
+                isPerDiemRequest: true,
+                transaction: createTransactionBase({amount: 0, comment: {customUnit: {customUnitRateID: 'destination1', subRates}}}),
+            }),
+        );
+
+        // When the user confirms
+        // Then validation finishes, and the sub-rates are not reported as missing
+        expect(() => result.current.validate()).not.toThrow();
+        expect(result.current.validate()).not.toEqual({errorKey: 'iou.error.invalidSubrateLength'});
+    });
+
     it('returns fieldRequired for per-diem with no destination', () => {
         // Given a per diem expense submitted from the form before a destination was picked
         const {result} = renderHook(() =>

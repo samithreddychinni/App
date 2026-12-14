@@ -72,6 +72,26 @@ import {
 import resolveWriteBarrier from './resolveWriteBarrier';
 import signalExpenseAddedGrowl from './signalExpenseAddedGrowl';
 
+type SubRates = NonNullable<TransactionCustomUnit['subRates']>;
+
+/**
+ * Sub-rates are typed as an array, but data that went through the backend (PHP) can come back as an object keyed by index
+ * (`{0: {...}, 1: {...}}`), and Onyx stores it as is. Read it back as the array the rest of the code expects.
+ */
+function getSubRates(subRates: unknown): SubRates {
+    if (Array.isArray(subRates)) {
+        return subRates;
+    }
+    if (!subRates || typeof subRates !== 'object') {
+        return [];
+    }
+    return Object.entries(subRates)
+        .filter(([key]) => /^\d+$/.test(key))
+        .sort(([a], [b]) => Number(a) - Number(b))
+        .map(([, subRate]) => subRate as SubRates[number])
+        .filter((subRate) => !!subRate && typeof subRate === 'object');
+}
+
 function removeSubrate(transaction: OnyxEntry<OnyxTypes.Transaction>, currentIndex: string) {
     if (!transaction) {
         return;
@@ -82,7 +102,7 @@ function removeSubrate(transaction: OnyxEntry<OnyxTypes.Transaction>, currentInd
     if (index === -1) {
         return;
     }
-    const existingSubrates = transaction.comment?.customUnit?.subRates ?? [];
+    const existingSubrates = getSubRates(transaction.comment?.customUnit?.subRates);
 
     const newSubrates = [...existingSubrates];
     newSubrates.splice(index, 1);
@@ -115,7 +135,7 @@ function updateSubrate(transaction: OnyxEntry<OnyxTypes.Transaction>, currentInd
     if (index === -1) {
         return;
     }
-    const existingSubrates = transaction.comment?.customUnit?.subRates ?? [];
+    const existingSubrates = getSubRates(transaction.comment?.customUnit?.subRates);
 
     if (index >= existingSubrates.length) {
         return;
@@ -164,7 +184,7 @@ function addSubrate(transaction: OnyxEntry<OnyxTypes.Transaction>, currentIndex:
     if (index === -1) {
         return;
     }
-    const existingSubrates = transaction.comment?.customUnit?.subRates ?? [];
+    const existingSubrates = getSubRates(transaction.comment?.customUnit?.subRates);
 
     if (index !== existingSubrates.length) {
         return;
@@ -192,7 +212,7 @@ function addSubrate(transaction: OnyxEntry<OnyxTypes.Transaction>, currentIndex:
 }
 
 function computePerDiemExpenseAmount(customUnit: TransactionCustomUnit) {
-    const subRates = customUnit.subRates ?? [];
+    const subRates = getSubRates(customUnit.subRates);
     return subRates.reduce((total, subRate) => total + subRate.quantity * subRate.rate, 0);
 }
 
@@ -227,13 +247,13 @@ function hasCompletePerDiemCustomUnit(customUnit: TransactionCustomUnit | undefi
         !isEmptyObject(customUnit) &&
         !!customUnit.customUnitID &&
         !!customUnit.customUnitRateID &&
-        (customUnit.subRates ?? []).length > 0 &&
+        getSubRates(customUnit.subRates).length > 0 &&
         !isEmptyObject(customUnit.attributes)
     );
 }
 
 function computeDefaultPerDiemExpenseComment(customUnit: TransactionCustomUnit, currency: string) {
-    const subRates = customUnit.subRates ?? [];
+    const subRates = getSubRates(customUnit.subRates);
     const subRateComments = subRates.map((subRate) => {
         const rate = subRate.rate ?? 0;
         const rateComment = subRate.name ?? '';
@@ -1325,6 +1345,7 @@ export {
     resetPerDiemCustomUnit,
     addSubrate,
     computePerDiemExpenseAmount,
+    getSubRates,
     isValidPerDiemExpenseAmount,
     hasCompletePerDiemCustomUnit,
     getPerDiemExpensePolicyID,

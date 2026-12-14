@@ -24,6 +24,7 @@ jest.mock('@hooks/useCurrencyList', () => ({
 }));
 
 jest.mock('@libs/actions/IOU/PerDiem', () => ({
+    getSubRates: (subRates: unknown) => (Array.isArray(subRates) ? subRates : []),
     computePerDiemExpenseAmount: ({subRates}: Parameters<typeof PerDiem.computePerDiemExpenseAmount>[0]) => (subRates ?? []).reduce((sum, {quantity, rate}) => sum + quantity * rate, 0),
 }));
 

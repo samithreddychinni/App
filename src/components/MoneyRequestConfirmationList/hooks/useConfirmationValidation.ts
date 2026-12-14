@@ -3,7 +3,7 @@ import getConfirmationFieldErrors, {getSiblingFieldErrors, hasFieldErrors, isMis
 
 import {useCurrencyListActions} from '@hooks/useCurrencyList';
 
-import {isValidPerDiemExpenseAmount} from '@libs/actions/IOU/PerDiem';
+import {getSubRates, isValidPerDiemExpenseAmount} from '@libs/actions/IOU/PerDiem';
 import {isCategoryMissing} from '@libs/CategoryUtils';
 import {validateAmount} from '@libs/MoneyRequestUtils';
 import type {getTagLists as getTagListsFn} from '@libs/PolicyUtils';
@@ -267,7 +267,7 @@ function useConfirmationValidation({
             return {errorKey: 'common.error.fieldRequired'};
         }
 
-        if (isPerDiemRequest && (transaction?.comment?.customUnit?.subRates ?? []).length === 0) {
+        if (isPerDiemRequest && getSubRates(transaction?.comment?.customUnit?.subRates).length === 0) {
             return {errorKey: 'iou.error.invalidSubrateLength'};
         }
 
