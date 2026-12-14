@@ -4,6 +4,7 @@ import type {ButtonProps} from '@components/Button';
 import ReceiptCropView from '@components/ReceiptCropView';
 
 import useAllTransactions from '@hooks/useAllTransactions';
+import useNetwork from '@hooks/useNetwork';
 import type useOnyx from '@hooks/useOnyx';
 
 import {replaceReceipt, setMoneyRequestReceipt} from '@libs/actions/IOU/Receipt';
@@ -66,7 +67,7 @@ jest.mock('@hooks/useOnyx', () => ({__esModule: true, default: jest.requireActua
 jest.mock('@hooks/usePolicy', () => ({__esModule: true, default: () => undefined}));
 jest.mock('@hooks/useRestartOnOdometerImagesFailure', () => ({__esModule: true, default: jest.fn()}));
 jest.mock('@hooks/useConfirmModal', () => ({__esModule: true, default: () => ({showConfirmModal: jest.fn()})}));
-jest.mock('@hooks/useNetwork', () => ({__esModule: true, default: () => ({isOffline: false})}));
+jest.mock('@hooks/useNetwork', () => ({__esModule: true, default: jest.fn(() => ({isOffline: false}))}));
 jest.mock('@hooks/useLocalize', () => ({__esModule: true, default: () => ({translate: (key: string) => key})}));
 jest.mock('@hooks/useLazyAsset', () => ({useMemoizedLazyExpensifyIcons: () => ({})}));
 jest.mock('@hooks/useThemeStyles', () => ({__esModule: true, default: () => ({})}));
@@ -281,5 +282,67 @@ describe('TransactionReceiptModalContent', () => {
         await waitForBatchedUpdatesWithAct();
 
         expect(screen.queryByText('common.openInNewTab')).toBeNull();
+    });
+
+    it('omits Open in new tab for offline or local non-draft PDFs and keeps it for draft PDFs without auth token', async () => {
+        jest.mocked(getPlatform).mockReturnValue(CONST.PLATFORM.WEB);
+        jest.mocked(openExternalLink).mockClear();
+        jest.mocked(useNetwork).mockReturnValue({isOffline: true} as ReturnType<typeof useNetwork>);
+        const pdfTransaction = createMock<Transaction>({
+            transactionID,
+            reportID,
+            receipt: {source: '/chat-attachments/123/receipt.pdf', filename: 'receipt.pdf', type: 'application/pdf', state: CONST.IOU.RECEIPT_STATE.SCAN_READY},
+        });
+        jest.mocked(useAllTransactions).mockReturnValue({[`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`]: pdfTransaction});
+        await Onyx.set(`${ONYXKEYS.COLLECTION.REPORT}${reportID}`, createMock<Report>({reportID, type: CONST.REPORT.TYPE.EXPENSE}));
+        await Onyx.set(ONYXKEYS.SESSION, {accountID: 1, encryptedAuthToken: 'token123'});
+
+        const {rerender} = render(
+            <TransactionReceiptModalContent
+                navigation={createMock<ReceiptScreenProps['navigation']>({goBack: jest.fn()})}
+                route={{key: 'receipt', name: SCREENS.TRANSACTION_RECEIPT, params: {reportID, transactionID}}}
+            />,
+        );
+        await waitForBatchedUpdatesWithAct();
+        expect(screen.queryByText('common.openInNewTab')).toBeNull();
+
+        jest.mocked(useNetwork).mockReturnValue({isOffline: false} as ReturnType<typeof useNetwork>);
+        const localPdfTransaction = createMock<Transaction>({
+            transactionID,
+            reportID,
+            receipt: {source: 'blob:https://staging.new.expensify.com/local-id', filename: 'receipt.pdf', type: 'application/pdf', state: CONST.IOU.RECEIPT_STATE.SCAN_READY},
+        });
+        jest.mocked(useAllTransactions).mockReturnValue({[`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`]: localPdfTransaction});
+        rerender(
+            <TransactionReceiptModalContent
+                navigation={createMock<ReceiptScreenProps['navigation']>({goBack: jest.fn()})}
+                route={{key: 'receipt', name: SCREENS.TRANSACTION_RECEIPT, params: {reportID, transactionID}}}
+            />,
+        );
+        await waitForBatchedUpdatesWithAct();
+        expect(screen.queryByText('common.openInNewTab')).toBeNull();
+
+        jest.mocked(useNetwork).mockReturnValue({isOffline: true} as ReturnType<typeof useNetwork>);
+        const draftSource = 'blob:https://staging.new.expensify.com/draft-id';
+        jest.mocked(ReceiptStorage.resolve).mockReturnValue(draftSource);
+        await Onyx.set(
+            `${ONYXKEYS.COLLECTION.TRANSACTION_DRAFT}${transactionID}`,
+            createMock<Transaction>({
+                transactionID,
+                reportID,
+                receipt: {source: draftSource, filename: 'draft.pdf', type: 'application/pdf', state: CONST.IOU.RECEIPT_STATE.SCAN_READY},
+            }),
+        );
+        rerender(
+            <TransactionReceiptModalContent
+                navigation={createMock<ReceiptScreenProps['navigation']>({goBack: jest.fn()})}
+                route={{key: 'receipt', name: SCREENS.TRANSACTION_RECEIPT, params: {reportID, transactionID, action: CONST.IOU.ACTION.CREATE}}}
+            />,
+        );
+        await waitForBatchedUpdatesWithAct();
+
+        fireEvent.press(screen.getByText('common.openInNewTab'));
+        expect(openExternalLink).toHaveBeenCalledWith(draftSource);
+        jest.mocked(useNetwork).mockReturnValue({isOffline: false} as ReturnType<typeof useNetwork>);
     });
 });
