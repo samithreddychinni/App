@@ -17,6 +17,7 @@ import {translate as translateWithLocale} from '@libs/Localize';
 import isSearchTopmostFullScreenRoute from '@libs/Navigation/helpers/isSearchTopmostFullScreenRoute';
 import * as NumberUtils from '@libs/NumberUtils';
 import Parser from '@libs/Parser';
+import {getSubRates} from '@libs/PerDiemRequestUtils';
 import {canCreateReportOnPolicy, getPerDiemRateCustomUnitRate, getReimbursementChoice, isInstantSubmitEnabled, isSubmitAndClose} from '@libs/PolicyUtils';
 import {getIOUActionForReportID, getOriginalMessage, isMoneyRequestAction} from '@libs/ReportActionsUtils';
 import {
@@ -115,7 +116,7 @@ function buildDuplicatePerDiem(sourceCustomUnit: TransactionCustomUnit, sourceCu
                   },
               }
             : sourceCustomUnit.attributes,
-        subRates: sourceCustomUnit.subRates?.map((subRate) => ({
+        subRates: getSubRates(sourceCustomUnit.subRates).map((subRate) => ({
             ...subRate,
             quantity: Number(subRate.quantity),
             // An Expensify Classic sub-rate has no saved price, so once the workspace deletes it neither side has one
