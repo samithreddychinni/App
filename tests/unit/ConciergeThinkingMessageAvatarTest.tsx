@@ -12,6 +12,7 @@ import waitForBatchedUpdates from '../utils/waitForBatchedUpdates';
 
 // Capture props passed to AccountAvatar (only rendered for non-Concierge agents).
 let mockCapturedAvatarProps: Record<string, unknown> = {};
+let mockCapturedSenderFragments: Array<{accountID: unknown; fragmentText: unknown}> = [];
 
 jest.mock('@components/Avatar/connected/AccountAvatar', () => {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
@@ -65,7 +66,10 @@ jest.mock('@hooks/useLazyAsset', () => ({
 jest.mock('@pages/inbox/report/ReportActionItemMessageHeaderSender', () => {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
     const {View} = require('react-native');
-    return () => <View testID="MockedSender" />;
+    return (props: {accountID?: unknown; fragmentText?: unknown}) => {
+        mockCapturedSenderFragments.push({accountID: props.accountID, fragmentText: props.fragmentText});
+        return <View testID="MockedSender" />;
+    };
 });
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access
@@ -99,6 +103,7 @@ beforeAll(() => {
 
 beforeEach(async () => {
     mockCapturedAvatarProps = {};
+    mockCapturedSenderFragments = [];
     mockCandidateAgentIDs = [conciergeAccountID];
     await Onyx.merge(ONYXKEYS.PERSONAL_DETAILS_LIST, personalDetails);
     await waitForBatchedUpdates();
@@ -141,6 +146,31 @@ describe('ConciergeThinkingMessage avatar prop integration', () => {
             render(<ConciergeThinkingMessage reportID={mockAdminRoom.reportID} />);
 
             expect(mockCapturedAvatarProps.accountID).toBe(customAgentAccountID);
+        });
+    });
+
+    describe('Display name fallback', () => {
+        test('should render Concierge display name instead of Hidden when personalDetails is missing', async () => {
+            await Onyx.clear();
+            await waitForBatchedUpdates();
+            mockCandidateAgentIDs = [conciergeAccountID];
+
+            render(<ConciergeThinkingMessage reportID={mockAdminRoom.reportID} />);
+
+            expect(mockCapturedSenderFragments).toEqual([{accountID: conciergeAccountID, fragmentText: CONST.CONCIERGE_DISPLAY_NAME}]);
+        });
+
+        test('should render one bubble per distinct active agent when Concierge and custom agent are both active', () => {
+            mockCandidateAgentIDs = [conciergeAccountID, customAgentAccountID];
+
+            render(<ConciergeThinkingMessage reportID={mockAdminRoom.reportID} />);
+
+            expect(screen.getByTestId('MockedConciergeAnimatedAvatar')).toBeTruthy();
+            expect(screen.getByTestId('MockedAccountAvatar')).toBeTruthy();
+            expect(mockCapturedSenderFragments).toEqual([
+                {accountID: conciergeAccountID, fragmentText: CONST.CONCIERGE_DISPLAY_NAME},
+                {accountID: customAgentAccountID, fragmentText: 'Custom Agent'},
+            ]);
         });
     });
 });

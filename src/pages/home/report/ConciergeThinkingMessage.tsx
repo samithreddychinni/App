@@ -135,7 +135,12 @@ function ConciergeThinkingMessageContent({accountID, reasoningHistory, statusLab
     }));
 
     const [personalDetail] = usePersonalDetail(accountID);
-    const displayName = temporaryGetDisplayNameOrDefault({passedPersonalDetails: personalDetail, translate, formatPhoneNumber}) ?? CONST.CONCIERGE_DISPLAY_NAME;
+    const displayName = temporaryGetDisplayNameOrDefault({
+        passedPersonalDetails: personalDetail,
+        defaultValue: accountID === CONST.ACCOUNT_ID.CONCIERGE ? CONST.CONCIERGE_DISPLAY_NAME : undefined,
+        translate,
+        formatPhoneNumber,
+    });
     const actorIcon = personalDetail?.avatar ? {source: personalDetail.avatar, name: displayName, type: CONST.ICON_TYPE_AVATAR} : undefined;
 
     const showConciergeDetails = () => {
