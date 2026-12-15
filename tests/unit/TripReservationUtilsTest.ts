@@ -12,6 +12,7 @@ import type {ReservationData} from '@libs/TripReservationUtils';
 
 import CONST from '@src/CONST';
 import type {ReportNameValuePairs} from '@src/types/onyx';
+import type Transaction from '@src/types/onyx/Transaction';
 import type {Reservation} from '@src/types/onyx/Transaction';
 import type {HotelPnr, Pnr, RailPnr, TripData} from '@src/types/onyx/TripData';
 
@@ -3432,6 +3433,35 @@ describe('TripReservationUtils', () => {
 
             // Then the second segment is returned, because it is the closest earlier flight in the same leg, even with the hotel in between
             expect(previousConnectingFlight).toBe(secondSegment);
+        });
+    });
+
+    describe('getReservationsFromTripReport with missing reservation start', () => {
+        it('does not throw when a transaction reservation is missing start details', () => {
+            const transaction = {
+                transactionID: '1',
+                reportID: '2',
+                receipt: {
+                    reservationList: [
+                        {
+                            type: CONST.RESERVATION_TYPE.FLIGHT,
+                            reservationID: '100',
+                            start: {date: '2026-11-17T08:00:00'},
+                            end: {date: '2026-11-17T10:00:00'},
+                        },
+                        {
+                            type: CONST.RESERVATION_TYPE.CAR,
+                            reservationID: '101',
+                            start: undefined,
+                            end: {date: '2026-11-18T10:00:00'},
+                        },
+                    ],
+                },
+            } as unknown as Transaction;
+
+            const result = getReservationsFromTripReport(undefined, undefined, [transaction]);
+
+            expect(result).toHaveLength(2);
         });
     });
 });

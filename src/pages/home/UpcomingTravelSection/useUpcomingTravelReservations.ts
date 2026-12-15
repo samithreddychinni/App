@@ -1,7 +1,7 @@
 import useOnyx from '@hooks/useOnyx';
 
 import type {ReservationData} from '@libs/TripReservationUtils';
-import {getReservationsFromSpotnanaPayload} from '@libs/TripReservationUtils';
+import {compareReservationsByStartDate, getReservationsFromSpotnanaPayload} from '@libs/TripReservationUtils';
 
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
@@ -54,7 +54,7 @@ function useUpcomingTravelReservations(): UpcomingReservation[] {
             if (resData.isCancelled) {
                 continue;
             }
-            const startDate = new Date(resData.reservation.start.date);
+            const startDate = new Date(resData.reservation?.start?.date ?? '');
             if (Number.isNaN(startDate.getTime())) {
                 continue;
             }
@@ -64,7 +64,7 @@ function useUpcomingTravelReservations(): UpcomingReservation[] {
         }
     }
 
-    return upcoming.sort((a, b) => new Date(a.reservation.start.date).getTime() - new Date(b.reservation.start.date).getTime());
+    return upcoming.sort(compareReservationsByStartDate);
 }
 
 export default useUpcomingTravelReservations;

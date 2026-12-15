@@ -42,6 +42,16 @@ type ReservationPNRData = {
     reservations: ReservationData[];
 };
 
+/** Returns the start timestamp in ms, or 0 when start date is missing or invalid. */
+function getReservationStartTime(reservation?: Reservation): number {
+    const time = new Date(reservation?.start?.date ?? '').getTime();
+    return Number.isNaN(time) ? 0 : time;
+}
+
+function compareReservationsByStartDate(a: ReservationData, b: ReservationData): number {
+    return getReservationStartTime(a.reservation) - getReservationStartTime(b.reservation);
+}
+
 function getReservationsFromTripTransactions(transactions: Transaction[]): ReservationData[] {
     return transactions
         .flatMap(
@@ -54,7 +64,7 @@ function getReservationsFromTripTransactions(transactions: Transaction[]): Reser
                     sequenceIndex: reservationIndex,
                 })) ?? [],
         )
-        .sort((a, b) => new Date(a.reservation.start.date).getTime() - new Date(b.reservation.start.date).getTime());
+        .sort(compareReservationsByStartDate);
 }
 
 function getTripEReceiptIcon(icons: Record<'Plane' | 'Bed', IconAsset>, transaction?: Transaction): IconAsset | undefined {
@@ -490,7 +500,7 @@ function getReservationsFromSpotnanaPayload(reportID: string, tripData?: TripDat
         })
         .map((reservationData, index) => ({...reservationData, sequenceIndex: index}));
 
-    return reservations.sort((a, b) => new Date(a.reservation.start.date).getTime() - new Date(b.reservation.start.date).getTime());
+    return reservations.sort(compareReservationsByStartDate);
 }
 
 function getReservationsFromTripReport(tripReport?: Report, reportNameValuePairs?: ReportNameValuePairs, transactions?: Transaction[]): ReservationData[] {
@@ -656,6 +666,7 @@ export {
     getTripReservationCode,
     getReservationsFromTripReport,
     getReservationsFromSpotnanaPayload,
+    compareReservationsByStartDate,
     getTripTotal,
     getReservationDetailsFromSequence,
     formatTransitLocationLabel,
