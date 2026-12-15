@@ -40,6 +40,7 @@ function createReadinessSignals(overrides: Partial<ReportActionsReadinessSignals
         hasLoadingOlderReportActionsError: false,
         hasOnceLoadedReportActions: false,
         isLoadingInitialReportActions: false,
+        isPreMountedDraft: false,
         isLoadingApp: false,
         reportActionsLength: 0,
         oldestReportActionID: undefined,
@@ -457,5 +458,36 @@ describe('computeReportActionsSkeletonState', () => {
         expect(deepLinkSettled.shouldShowLoadingSkeleton).toBe(false);
         expect(archivedWithoutCreated.shouldShowLoadingSkeleton).toBe(false);
         expect(transactionThreadWithoutCreated.shouldShowLoadingSkeleton).toBe(false);
+    });
+
+    it('holds the skeleton on cold open before ReportFetchHandler writes loading state, and releases pre-mounted drafts', () => {
+        const coldOpenFirstRender = computeReportActionsSkeletonState(
+            createReadinessSignals({
+                report: readReport,
+                reportActionsLength: 3,
+                isMissingReportActions: false,
+                hasCreatedAction: false,
+                hasOnceLoadedReportActions: false,
+                isReportLoadPending: false,
+                isLoadingInitialReportActions: undefined,
+                isPreMountedDraft: false,
+            }),
+        );
+        const preMountedDraft = computeReportActionsSkeletonState(
+            createReadinessSignals({
+                report: readReport,
+                reportActionsLength: 0,
+                isMissingReportActions: true,
+                hasVisibleReportActionsData: true,
+                hasCreatedAction: false,
+                hasOnceLoadedReportActions: false,
+                isReportLoadPending: false,
+                isLoadingInitialReportActions: true,
+                isPreMountedDraft: true,
+            }),
+        );
+
+        expect(coldOpenFirstRender.shouldShowLoadingSkeleton).toBe(true);
+        expect(preMountedDraft.shouldShowLoadingSkeleton).toBe(false);
     });
 });

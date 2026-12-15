@@ -62,6 +62,7 @@ function useReportActionsListModel(reportID: string, isReportLoadPending: boolea
     const [reportLoadingState] = useOnyx(`${ONYXKEYS.COLLECTION.RAM_ONLY_REPORT_LOADING_STATE}${reportID}`, {
         selector: reportActionsListLoadingStateSelector,
     });
+    const [isPreMountedDraft = false] = useOnyx(`${ONYXKEYS.COLLECTION.REPORT_PRE_MOUNTED_DRAFT}${reportID}`);
     // Cached actions displayed offline must stay mounted when queued loads resume.
     const hasUsableReportActions = reportLoadingState?.hasOnceLoadedReportActions || (isOffline && reportActions.length > 0);
     const hasOnceLoadedReportActions = useInitial(hasUsableReportActions ? true : undefined);
@@ -127,6 +128,7 @@ function useReportActionsListModel(reportID: string, isReportLoadPending: boolea
         hasLoadingOlderReportActionsError,
         hasOnceLoadedReportActions,
         isLoadingInitialReportActions,
+        isPreMountedDraft,
         isLoadingApp: isAppLoadPending,
         reportActionsLength: reportActions.length,
         oldestReportActionID: currentReportOldestActionID,
