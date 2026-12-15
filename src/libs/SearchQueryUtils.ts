@@ -781,6 +781,9 @@ function buildFilterValuesString(filterName: string, queryFilters: QueryFilter[]
 
     let filterValueString = '';
     for (const [index, queryFilter] of queryFilters.entries()) {
+        if (queryFilter.value == null) {
+            continue;
+        }
         const previousValueHasSameOp = allowedOps.has(queryFilter.operator) && queryFilters?.at(index - 1)?.operator === queryFilter.operator;
         const nextValueHasSameOp = allowedOps.has(queryFilter.operator) && queryFilters?.at(index + 1)?.operator === queryFilter.operator;
 
@@ -1177,9 +1180,9 @@ function getQueryHashWithoutFilters(query: SearchQueryJSON, exclude: ReadonlySet
         .map((filter) => {
             const filterKey = filter.key;
             const filters = cloneDeep(filter.filters).map((queryFilter) =>
-                canFilterValueBeDatePreset(filterKey, queryFilter.operator) ? {...queryFilter, value: normalizeDatePreset(queryFilter.value.toString())} : queryFilter,
+                canFilterValueBeDatePreset(filterKey, queryFilter.operator) ? {...queryFilter, value: normalizeDatePreset(String(queryFilter.value ?? ''))} : queryFilter,
             );
-            filters.sort((a, b) => customCollator.compare(a.value.toString(), b.value.toString()));
+            filters.sort((a, b) => customCollator.compare(String(a.value ?? ''), String(b.value ?? '')));
             return {filterString: buildFilterValuesString(filterKey, filters), filterKey};
         })
         .sort((a, b) => customCollator.compare(a.filterString, b.filterString));
@@ -1248,7 +1251,7 @@ function getQueryHashes(query: SearchQueryJSON) {
         .map((filter) => {
             const filterKey = filter.key;
             const filters = cloneDeep(filter.filters);
-            filters.sort((a, b) => customCollator.compare(a.value.toString(), b.value.toString()));
+            filters.sort((a, b) => customCollator.compare(String(a.value ?? ''), String(b.value ?? '')));
             return {filterString: buildFilterValuesString(filterKey, filters), filterKey};
         })
         .sort((a, b) => customCollator.compare(a.filterString, b.filterString));

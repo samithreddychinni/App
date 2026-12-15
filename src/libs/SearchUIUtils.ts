@@ -5170,7 +5170,7 @@ function getSortedReportActionData(data: ReportActionListItemType[], localeCompa
         const aValue = a?.created;
         const bValue = b?.created;
 
-        if (aValue === undefined || bValue === undefined) {
+        if (!aValue || !bValue) {
             return 0;
         }
 
@@ -7343,17 +7343,23 @@ function getDisplayValue(
                 ? (value: string) => (value === CONST.SEARCH.TAG_EMPTY_VALUE ? translate('search.noTag') : getCleanedTagName(value))
                 : (value: string) => (value === CONST.SEARCH.CATEGORY_EMPTY_VALUE ? translate('search.noCategory') : value);
 
-        return form[key]
-            ?.sort((a, b) => sortOptionsWithEmptyValue(a, b, localeCompare))
-            .map(mapFn)
-            .join(', ');
+        const values = form[key];
+        return Array.isArray(values)
+            ? [...values]
+                  .sort((a, b) => sortOptionsWithEmptyValue(a, b, localeCompare))
+                  .map(mapFn)
+                  .join(', ')
+            : undefined;
     }
 
     if (key === FILTER_KEYS.VENDOR || key === FILTER_KEYS.VENDOR_NOT) {
-        return form[key]
-            ?.sort((a, b) => sortOptionsWithEmptyValue(a, b, localeCompare))
-            .map((value) => (value === CONST.SEARCH.VENDOR_EMPTY_VALUE ? translate('search.noVendor') : value))
-            .join(', ');
+        const values = form[key];
+        return Array.isArray(values)
+            ? [...values]
+                  .sort((a, b) => sortOptionsWithEmptyValue(a, b, localeCompare))
+                  .map((value) => (value === CONST.SEARCH.VENDOR_EMPTY_VALUE ? translate('search.noVendor') : value))
+                  .join(', ')
+            : undefined;
     }
 
     // Bare amounts are stored in hundredths, so they need formatting to read as the amount typed in the query
@@ -7362,7 +7368,8 @@ function getDisplayValue(
     }
 
     if (key === FILTER_KEYS.CURRENCY || key === FILTER_KEYS.CURRENCY_NOT || key === FILTER_KEYS.PURCHASE_CURRENCY || key === FILTER_KEYS.PURCHASE_CURRENCY_NOT) {
-        return form[key]?.sort(localeCompare).join(', ');
+        const values = form[key];
+        return Array.isArray(values) ? [...values].sort(localeCompare).join(', ') : undefined;
     }
 
     if (
