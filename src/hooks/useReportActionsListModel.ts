@@ -5,6 +5,7 @@ import type {ReportsSplitNavigatorParamList} from '@navigation/types';
 
 import {useConciergeChatHistoryActions} from '@pages/inbox/ConciergeChatHistoryContext';
 
+import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
 import type SCREENS from '@src/SCREENS';
 import {getStableReportSelector} from '@src/selectors/Report';
@@ -108,6 +109,7 @@ function useReportActionsListModel(reportID: string, isReportLoadPending: boolea
     });
 
     const isMissingReportActions = sortedVisibleReportActions.length === 0;
+    const hasCreatedAction = sortedVisibleReportActions.some((action) => action.actionName === CONST.REPORT.ACTIONS.TYPE.CREATED);
     const isSingleExpenseReport = reportPreviewAction?.childMoneyRequestCount === 1;
 
     // Readiness signals for the skeleton decision (some also read by the guard's effect hooks). Off the
@@ -133,6 +135,7 @@ function useReportActionsListModel(reportID: string, isReportLoadPending: boolea
         oldestUnreadReportAction,
         isSingleExpenseReport,
         isMissingReportActions,
+        hasCreatedAction,
         hasVisibleReportActionsData,
         derivedIsEmptyReport,
         hasUnreadConciergeMessageFromOthers,

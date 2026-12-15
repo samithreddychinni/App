@@ -48,6 +48,7 @@ function createReadinessSignals(overrides: Partial<ReportActionsReadinessSignals
         oldestUnreadReportAction: undefined,
         isSingleExpenseReport: false,
         isMissingReportActions: true,
+        hasCreatedAction: false,
         hasVisibleReportActionsData: false,
         derivedIsEmptyReport: undefined,
         hasUnreadConciergeMessageFromOthers: false,
@@ -295,5 +296,86 @@ describe('computeReportActionsSkeletonState', () => {
 
         // Then the derived-timing skeleton stays up instead of flashing an empty list.
         expect(state.shouldShowDerivedTimingSkeleton).toBe(true);
+    });
+
+    it('waits for initial OpenReport on a read chat when CREATED action is not cached yet', () => {
+        // Given a read chat with only newest actions cached (e.g. from OpenApp) and OpenReport still pending.
+        const pendingBeforeOpenReport = computeReportActionsSkeletonState(
+            createReadinessSignals({
+                report: readReport,
+                reportActionsLength: 2,
+                isMissingReportActions: false,
+                hasCreatedAction: false,
+                hasOnceLoadedReportActions: false,
+                isReportLoadPending: true,
+                isLoadingInitialReportActions: true,
+            }),
+        );
+        expect(pendingBeforeOpenReport.shouldShowLoadingSkeleton).toBe(true);
+
+        // When OpenReport finishes and delivers CREATED (or finishes on a long paginated chat without CREATED).
+        const loadedWithCreated = computeReportActionsSkeletonState(
+            createReadinessSignals({
+                report: readReport,
+                reportActionsLength: 3,
+                isMissingReportActions: false,
+                hasCreatedAction: true,
+                hasOnceLoadedReportActions: true,
+                isReportLoadPending: false,
+                isLoadingInitialReportActions: false,
+            }),
+        );
+        const loadedPaginatedWithoutCreated = computeReportActionsSkeletonState(
+            createReadinessSignals({
+                report: readReport,
+                reportActionsLength: 50,
+                isMissingReportActions: false,
+                hasCreatedAction: false,
+                hasOnceLoadedReportActions: true,
+                isReportLoadPending: false,
+                isLoadingInitialReportActions: false,
+            }),
+        );
+        expect(loadedWithCreated.shouldShowLoadingSkeleton).toBe(false);
+        expect(loadedPaginatedWithoutCreated.shouldShowLoadingSkeleton).toBe(false);
+    });
+
+    it('renders immediately when CREATED is already cached or when offline or already displayed', () => {
+        const cachedWithCreated = computeReportActionsSkeletonState(
+            createReadinessSignals({
+                report: readReport,
+                reportActionsLength: 2,
+                isMissingReportActions: false,
+                hasCreatedAction: true,
+                hasOnceLoadedReportActions: false,
+                isReportLoadPending: true,
+            }),
+        );
+        const offlineWithoutCreated = computeReportActionsSkeletonState(
+            createReadinessSignals({
+                report: readReport,
+                isOffline: true,
+                reportActionsLength: 2,
+                isMissingReportActions: false,
+                hasCreatedAction: false,
+                hasOnceLoadedReportActions: false,
+                isReportLoadPending: true,
+            }),
+        );
+        const alreadyDisplayed = computeReportActionsSkeletonState(
+            createReadinessSignals({
+                report: readReport,
+                reportActionsLength: 2,
+                isMissingReportActions: false,
+                hasCreatedAction: false,
+                hasOnceLoadedReportActions: false,
+                isReportLoadPending: true,
+            }),
+            true,
+        );
+
+        expect(cachedWithCreated.shouldShowLoadingSkeleton).toBe(false);
+        expect(offlineWithoutCreated.shouldShowLoadingSkeleton).toBe(false);
+        expect(alreadyDisplayed.shouldShowLoadingSkeleton).toBe(false);
     });
 });

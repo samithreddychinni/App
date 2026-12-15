@@ -57,6 +57,7 @@ function computeReportActionsSkeletonState(readinessSignals: ReportActionsReadin
         oldestUnreadReportAction,
         isSingleExpenseReport,
         isMissingReportActions,
+        hasCreatedAction,
         hasVisibleReportActionsData,
         derivedIsEmptyReport,
     } = readinessSignals;
@@ -81,8 +82,12 @@ function computeReportActionsSkeletonState(readinessSignals: ReportActionsReadin
     const isUnreadMessagePageLoadingInitially =
         !shouldBeAlignedToTop && !reportActionIDFromRoute && isReportUnread && !oldestUnreadReportAction && !hasOnceLoadedReportActions && shouldKeepInitialReportLoadGated;
 
+    // When opening a chat whose CREATED action is not cached yet, wait for the initial OpenReport load so the
+    // welcome header and cached messages mount together instead of the welcome header popping in afterwards.
+    const isWaitingForCreatedActionOnInitialLoad = !hasCreatedAction && !hasOnceLoadedReportActions && shouldKeepInitialReportLoadGated;
+
     // Once all the above conditions are met, we can consider the report ready.
-    const isReportLoading = isInitiallyLoadingReport || isUnreadMessagePageLoadingInitially;
+    const isReportLoading = isInitiallyLoadingReport || isUnreadMessagePageLoadingInitially || isWaitingForCreatedActionOnInitialLoad;
     const isReportReady = isOffline || !isReportLoading;
 
     const isMissingTransactionThreadReportID = !transactionThreadReport?.reportID;
