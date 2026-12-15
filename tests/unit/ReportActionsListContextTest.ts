@@ -378,4 +378,84 @@ describe('computeReportActionsSkeletonState', () => {
         expect(offlineWithoutCreated.shouldShowLoadingSkeleton).toBe(false);
         expect(alreadyDisplayed.shouldShowLoadingSkeleton).toBe(false);
     });
+
+    it('releases the skeleton on OpenReport failure, when reopened after first load, on deep link settle, and for report types without CREATED', () => {
+        const failedOpenReport = computeReportActionsSkeletonState(
+            createReadinessSignals({
+                report: readReport,
+                reportActionsLength: 2,
+                isMissingReportActions: false,
+                hasCreatedAction: false,
+                hasOnceLoadedReportActions: false,
+                isReportLoadPending: false,
+                isLoadingInitialReportActions: false,
+            }),
+        );
+        const reopenedAfterFirstLoad = computeReportActionsSkeletonState(
+            createReadinessSignals({
+                report: readReport,
+                reportActionsLength: 2,
+                isMissingReportActions: false,
+                hasCreatedAction: false,
+                hasOnceLoadedReportActions: true,
+                isReportLoadPending: true,
+                isLoadingInitialReportActions: true,
+            }),
+        );
+        const deepLinkPending = computeReportActionsSkeletonState(
+            createReadinessSignals({
+                report: readReport,
+                reportActionIDFromRoute: '5678',
+                reportActionsLength: 2,
+                isMissingReportActions: false,
+                hasCreatedAction: false,
+                hasOnceLoadedReportActions: false,
+                isReportLoadPending: true,
+                isLoadingInitialReportActions: true,
+            }),
+        );
+        const deepLinkSettled = computeReportActionsSkeletonState(
+            createReadinessSignals({
+                report: readReport,
+                reportActionIDFromRoute: '5678',
+                reportActionsLength: 2,
+                isMissingReportActions: false,
+                hasCreatedAction: false,
+                hasOnceLoadedReportActions: true,
+                isReportLoadPending: false,
+                isLoadingInitialReportActions: false,
+            }),
+        );
+        const archivedWithoutCreated = computeReportActionsSkeletonState(
+            createReadinessSignals({
+                report: readReport,
+                isReportArchived: true,
+                reportActionsLength: 2,
+                isMissingReportActions: false,
+                hasCreatedAction: false,
+                hasOnceLoadedReportActions: true,
+                isReportLoadPending: false,
+                isLoadingInitialReportActions: false,
+            }),
+        );
+        const transactionThreadWithoutCreated = computeReportActionsSkeletonState(
+            createReadinessSignals({
+                report: readReport,
+                isReportTransactionThread: true,
+                reportActionsLength: 2,
+                isMissingReportActions: false,
+                hasCreatedAction: false,
+                hasOnceLoadedReportActions: true,
+                isReportLoadPending: false,
+                isLoadingInitialReportActions: false,
+            }),
+        );
+
+        expect(failedOpenReport.shouldShowLoadingSkeleton).toBe(false);
+        expect(reopenedAfterFirstLoad.shouldShowLoadingSkeleton).toBe(false);
+        expect(deepLinkPending.shouldShowLoadingSkeleton).toBe(true);
+        expect(deepLinkSettled.shouldShowLoadingSkeleton).toBe(false);
+        expect(archivedWithoutCreated.shouldShowLoadingSkeleton).toBe(false);
+        expect(transactionThreadWithoutCreated.shouldShowLoadingSkeleton).toBe(false);
+    });
 });
