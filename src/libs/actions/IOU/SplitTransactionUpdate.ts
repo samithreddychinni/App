@@ -780,6 +780,7 @@ function updateSplitTransactions({
     const selfDMReportsToRestoreOnFailure = new Map<string, OnyxTypes.Report>();
 
     const savedSplitCountByReportID = new Map<string, number>();
+    const targetReportIDBySplitTransactionID = new Map<string, string>();
 
     // Built on first use so editing many splits doesn't scan every report for each of them. The loop changes some
     // reports in place but never adds one, so the indexes stay valid for the whole loop.
@@ -1094,6 +1095,9 @@ function updateSplitTransactions({
         });
         if (!isSelfDMSplit) {
             savedSplitCountByReportID.set(moneyRequestIOUReport.reportID, (savedSplitCountByReportID.get(moneyRequestIOUReport.reportID) ?? 0) + 1);
+            if (splitExpense.transactionID) {
+                targetReportIDBySplitTransactionID.set(splitExpense.transactionID, moneyRequestIOUReport.reportID);
+            }
         }
 
         let updateMoneyRequestParamsOnyxData: OnyxData<UpdateMoneyRequestDataKeys> = {};
@@ -2298,6 +2302,163 @@ function updateSplitTransactions({
                 key: `${ONYXKEYS.COLLECTION.REPORT}${countedReportID}`,
                 value: {transactionCount: countedReport.transactionCount},
             });
+        }
+    }
+
+    if (isFromSplitExpensesFlow && !isCreationOfSplits && !isReverseSplitOperation && undeletedTransactions.length > 0) {
+        type ReportFinancialDelta = {
+            total: number;
+            unheldTotal: number;
+            reimbursableTotal: number;
+            unheldReimbursableTotal: number;
+            nonReimbursableTotal: number;
+            unheldNonReimbursableTotal: number;
+            hasForeignCurrencyDelta: boolean;
+            hasCrossReportMove: boolean;
+        };
+        const reportDeltas = new Map<string, ReportFinancialDelta>();
+        const getOrCreateReportDelta = (reportID: string): ReportFinancialDelta => {
+            const existing = reportDeltas.get(reportID);
+            if (existing) {
+                return existing;
+            }
+            const created: ReportFinancialDelta = {
+                total: 0,
+                unheldTotal: 0,
+                reimbursableTotal: 0,
+                unheldReimbursableTotal: 0,
+                nonReimbursableTotal: 0,
+                unheldNonReimbursableTotal: 0,
+                hasForeignCurrencyDelta: false,
+                hasCrossReportMove: false,
+            };
+            reportDeltas.set(reportID, created);
+            return created;
+        };
+        const applySignedTransactionDelta = (
+            reportID: string | undefined,
+            signedAmount: number,
+            currency: string | undefined,
+            isReimbursable: boolean,
+            isHeld: boolean,
+            isCrossReportMove = false,
+        ) => {
+            if (!reportID || reportID === CONST.REPORT.UNREPORTED_REPORT_ID || emptiedExpenseReportIDs.includes(reportID)) {
+                return;
+            }
+            const targetReport = allReportsList?.[`${ONYXKEYS.COLLECTION.REPORT}${reportID}`];
+            if (!targetReport || !isMoneyRequestReport(targetReport)) {
+                return;
+            }
+            const delta = getOrCreateReportDelta(reportID);
+            if (currency && targetReport.currency && currency !== targetReport.currency) {
+                delta.hasForeignCurrencyDelta = true;
+            }
+            if (isCrossReportMove) {
+                delta.hasCrossReportMove = true;
+            }
+            delta.total += signedAmount;
+            if (!isHeld) {
+                delta.unheldTotal += signedAmount;
+            }
+            if (isReimbursable) {
+                delta.reimbursableTotal += signedAmount;
+                if (!isHeld) {
+                    delta.unheldReimbursableTotal += signedAmount;
+                }
+            } else {
+                delta.nonReimbursableTotal += signedAmount;
+                if (!isHeld) {
+                    delta.unheldNonReimbursableTotal += signedAmount;
+                }
+            }
+        };
+
+        for (const splitExpense of splitExpenses) {
+            const existingTx = splitExpense.transactionID ? allTransactionsList?.[`${ONYXKEYS.COLLECTION.TRANSACTION}${splitExpense.transactionID}`] : undefined;
+            const targetReportID = splitExpense.transactionID ? (targetReportIDBySplitTransactionID.get(splitExpense.transactionID) ?? splitExpense.reportID) : splitExpense.reportID;
+            const newCurrency = originalTransactionDetails?.currency;
+            if (existingTx) {
+                const oldDetails = getTransactionDetails(existingTx);
+                const oldAmount = oldDetails?.amount ?? 0;
+                const oldCurrency = oldDetails?.currency ?? newCurrency;
+                const oldReportID = existingTx.reportID;
+                const wasReimbursable = Boolean(existingTx.reimbursable);
+                const wasHeld = isOnHold(existingTx);
+                const isNowReimbursable = Boolean(splitExpense.reimbursable ?? existingTx.reimbursable);
+                if (oldReportID === targetReportID) {
+                    applySignedTransactionDelta(targetReportID, splitExpense.amount - oldAmount, newCurrency, isNowReimbursable, wasHeld);
+                } else {
+                    applySignedTransactionDelta(oldReportID, -oldAmount, oldCurrency, wasReimbursable, wasHeld, true);
+                    applySignedTransactionDelta(targetReportID, splitExpense.amount, newCurrency, isNowReimbursable, wasHeld, true);
+                }
+            } else {
+                applySignedTransactionDelta(targetReportID, splitExpense.amount, newCurrency, Boolean(splitExpense.reimbursable ?? true), false);
+            }
+        }
+
+        for (const undeletedTransaction of undeletedTransactions) {
+            const removedTx = undeletedTransaction?.transactionID ? allTransactionsList?.[`${ONYXKEYS.COLLECTION.TRANSACTION}${undeletedTransaction.transactionID}`] : undefined;
+            if (!removedTx) {
+                continue;
+            }
+            const removedDetails = getTransactionDetails(removedTx);
+            const removedAmount = removedDetails?.amount ?? 0;
+            const removedCurrency = removedDetails?.currency ?? originalTransactionDetails?.currency;
+            applySignedTransactionDelta(removedTx.reportID, -removedAmount, removedCurrency, Boolean(removedTx.reimbursable), isOnHold(removedTx));
+        }
+
+        for (const [reportID, delta] of reportDeltas) {
+            const report = allReportsList?.[`${ONYXKEYS.COLLECTION.REPORT}${reportID}`];
+            if (!report || !isMoneyRequestReport(report) || report.total === undefined || Number.isNaN(report.total)) {
+                continue;
+            }
+            if (!reportsToRestoreOnFailure.has(reportID)) {
+                reportsToRestoreOnFailure.set(reportID, report);
+            }
+            if (delta.hasForeignCurrencyDelta && (delta.total !== 0 || delta.hasCrossReportMove)) {
+                continue;
+            }
+            const reconciledTotals: Partial<OnyxTypes.Report> = delta.hasForeignCurrencyDelta
+                ? {
+                      total: report.total,
+                      unheldTotal: report.unheldTotal,
+                      nonReimbursableTotal: report.nonReimbursableTotal,
+                      unheldNonReimbursableTotal: report.unheldNonReimbursableTotal,
+                      reimbursableTotal: getReimbursableTotal(report),
+                      unheldReimbursableTotal: getUnheldReimbursableTotal(report),
+                      pendingFields: {total: report.pendingFields?.total ?? null},
+                  }
+                : {
+                      total: report.total - delta.total,
+                      reimbursableTotal: getReimbursableTotal(report) - delta.reimbursableTotal,
+                      unheldReimbursableTotal: getUnheldReimbursableTotal(report) - delta.unheldReimbursableTotal,
+                      ...(typeof report.unheldTotal === 'number' ? {unheldTotal: report.unheldTotal - delta.unheldTotal} : {}),
+                      ...(typeof report.nonReimbursableTotal === 'number' ? {nonReimbursableTotal: report.nonReimbursableTotal - delta.nonReimbursableTotal} : {}),
+                      ...(typeof report.unheldNonReimbursableTotal === 'number' ? {unheldNonReimbursableTotal: report.unheldNonReimbursableTotal - delta.unheldNonReimbursableTotal} : {}),
+                  };
+            const reportKey = `${ONYXKEYS.COLLECTION.REPORT}${reportID}` as const;
+            onyxData.optimisticData?.push({
+                onyxMethod: Onyx.METHOD.MERGE,
+                key: reportKey,
+                value: reconciledTotals,
+            });
+            for (const [snapshotKey, snapshotValue] of Object.entries(allSnapshots ?? {})) {
+                const snapshotData = snapshotValue?.data;
+                if (!snapshotData || !isSnapshotKey(snapshotKey) || !Object.hasOwn(snapshotData, reportKey)) {
+                    continue;
+                }
+                onyxData.optimisticData?.push({
+                    onyxMethod: Onyx.METHOD.MERGE,
+                    key: snapshotKey,
+                    value: {data: {[reportKey]: reconciledTotals}},
+                });
+                onyxData.failureData?.push({
+                    onyxMethod: Onyx.METHOD.MERGE,
+                    key: snapshotKey,
+                    value: {data: {[reportKey]: snapshotData[reportKey] ?? null}},
+                });
+            }
         }
     }
 
