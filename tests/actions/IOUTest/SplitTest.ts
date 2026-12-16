@@ -3750,6 +3750,337 @@ describe('updateSplitTransactionsFromSplitExpensesFlow', () => {
         }
     });
 
+    it('should keep non-reimbursable report subtotals unchanged when removing a split on a submitted report while offline and roll back on failure', async () => {
+        const expenseReportID = 'non-reimb-submitted-report';
+        const originalTransactionID = 'non-reimb-orig-tx';
+        const splitOneID = 'non-reimb-split-1';
+        const splitTwoID = 'non-reimb-split-2';
+        const created = DateUtils.getDBTime();
+
+        const expenseReport: Report = {
+            ...createRandomReport(1, undefined),
+            reportID: expenseReportID,
+            type: CONST.REPORT.TYPE.EXPENSE,
+            statusNum: CONST.REPORT.STATUS_NUM.SUBMITTED,
+            stateNum: CONST.REPORT.STATE_NUM.SUBMITTED,
+            currency: CONST.CURRENCY.USD,
+            total: -7000,
+            unheldTotal: -7000,
+            reimbursableTotal: 0,
+            unheldReimbursableTotal: 0,
+            nonReimbursableTotal: -7000,
+            unheldNonReimbursableTotal: -7000,
+        };
+        const originalTransaction: Transaction = {
+            ...createRandomTransaction(1),
+            transactionID: originalTransactionID,
+            reportID: expenseReportID,
+            amount: -7000,
+            currency: CONST.CURRENCY.USD,
+            reimbursable: false,
+            created,
+        };
+        const splitOne: Transaction = {
+            ...createRandomTransaction(2),
+            transactionID: splitOneID,
+            reportID: expenseReportID,
+            amount: -3500,
+            currency: CONST.CURRENCY.USD,
+            reimbursable: false,
+            created,
+            comment: {originalTransactionID, source: CONST.IOU.TYPE.SPLIT},
+        };
+        const splitTwo: Transaction = {
+            ...createRandomTransaction(3),
+            transactionID: splitTwoID,
+            reportID: expenseReportID,
+            amount: -3500,
+            currency: CONST.CURRENCY.USD,
+            reimbursable: false,
+            created,
+            comment: {originalTransactionID, source: CONST.IOU.TYPE.SPLIT},
+        };
+        const actionOne: ReportAction = {
+            ...createRandomReportAction(1),
+            actionName: CONST.REPORT.ACTIONS.TYPE.IOU,
+            originalMessage: {IOUTransactionID: splitOneID, IOUReportID: expenseReportID, amount: 3500, currency: CONST.CURRENCY.USD, type: CONST.IOU.REPORT_ACTION_TYPE.CREATE},
+        } as ReportAction;
+        const actionTwo: ReportAction = {
+            ...createRandomReportAction(2),
+            actionName: CONST.REPORT.ACTIONS.TYPE.IOU,
+            originalMessage: {IOUTransactionID: splitTwoID, IOUReportID: expenseReportID, amount: 3500, currency: CONST.CURRENCY.USD, type: CONST.IOU.REPORT_ACTION_TYPE.CREATE},
+        } as ReportAction;
+
+        await Onyx.multiSet({
+            [`${ONYXKEYS.COLLECTION.REPORT}${expenseReportID}`]: expenseReport,
+            [`${ONYXKEYS.COLLECTION.TRANSACTION}${originalTransactionID}`]: originalTransaction,
+            [`${ONYXKEYS.COLLECTION.TRANSACTION}${splitOneID}`]: splitOne,
+            [`${ONYXKEYS.COLLECTION.TRANSACTION}${splitTwoID}`]: splitTwo,
+            [`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${expenseReportID}`]: {
+                [actionOne.reportActionID]: actionOne,
+                [actionTwo.reportActionID]: actionTwo,
+            },
+        });
+        await waitForBatchedUpdates();
+
+        let allTransactions: OnyxCollection<Transaction>;
+        let allReports: OnyxCollection<Report>;
+        let allReportActions: OnyxCollection<ReportActions>;
+        let allReportNameValuePairs: OnyxCollection<ReportNameValuePairs>;
+        await getOnyxData({key: ONYXKEYS.COLLECTION.TRANSACTION, callback: (value) => (allTransactions = value)});
+        await getOnyxData({key: ONYXKEYS.COLLECTION.REPORT, callback: (value) => (allReports = value)});
+        await getOnyxData({key: ONYXKEYS.COLLECTION.REPORT_ACTIONS, callback: (value) => (allReportActions = value)});
+        await getOnyxData({key: ONYXKEYS.COLLECTION.REPORT_NAME_VALUE_PAIRS, callback: (value) => (allReportNameValuePairs = value)});
+        const allPolicyTags = await getAllPolicyTags();
+
+        mockFetch?.pause?.();
+        try {
+            updateSplitTransactionsFromSplitExpensesFlow({
+                translate: translateLocal,
+                personalDetailsByLogins: {},
+                getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
+                isVendorMatchingBetaEnabled: false,
+                allTransactionsList: allTransactions,
+                allReportsList: allReports,
+                reportDrafts: {},
+                allReportActionsList: allReportActions,
+                allReportNameValuePairsList: allReportNameValuePairs,
+                transactionData: {
+                    reportID: expenseReportID,
+                    originalTransactionID,
+                    splitExpenses: [{transactionID: splitOneID, amount: 7000, created, reportID: expenseReportID, reimbursable: false}],
+                    splitExpensesTotal: 7000,
+                },
+                policyCategories: undefined,
+                policy: undefined,
+                policyRecentlyUsedCategories: [],
+                iouReport: expenseReport,
+                firstIOU: undefined,
+                isASAPSubmitBetaEnabled: false,
+                currentUserPersonalDetails,
+                transactionViolations: {},
+                policyRecentlyUsedCurrencies: [],
+                quickAction: undefined,
+                allPolicyTags,
+                personalDetails: {[RORY_ACCOUNT_ID]: {accountID: RORY_ACCOUNT_ID, login: RORY_EMAIL}},
+                transactionReport: expenseReport,
+                expenseReport,
+                isOffline: true,
+                delegateAccountID: undefined,
+                isTrackIntentUser: false,
+                formatPhoneNumber,
+                rules: undefined,
+            });
+            await waitForBatchedUpdates();
+
+            const offlineReport = await getOnyxValue(`${ONYXKEYS.COLLECTION.REPORT}${expenseReportID}`);
+            expect({
+                total: offlineReport?.total,
+                unheldTotal: offlineReport?.unheldTotal,
+                reimbursableTotal: offlineReport?.reimbursableTotal,
+                unheldReimbursableTotal: offlineReport?.unheldReimbursableTotal,
+                nonReimbursableTotal: offlineReport?.nonReimbursableTotal,
+                unheldNonReimbursableTotal: offlineReport?.unheldNonReimbursableTotal,
+            }).toEqual({
+                total: -7000,
+                unheldTotal: -7000,
+                reimbursableTotal: 0,
+                unheldReimbursableTotal: 0,
+                nonReimbursableTotal: -7000,
+                unheldNonReimbursableTotal: -7000,
+            });
+
+            mockFetch?.fail?.();
+        } finally {
+            await mockFetch?.resume?.();
+        }
+        await waitForBatchedUpdates();
+
+        const rolledBackReport = await getOnyxValue(`${ONYXKEYS.COLLECTION.REPORT}${expenseReportID}`);
+        expect({
+            total: rolledBackReport?.total,
+            unheldTotal: rolledBackReport?.unheldTotal,
+            reimbursableTotal: rolledBackReport?.reimbursableTotal,
+            unheldReimbursableTotal: rolledBackReport?.unheldReimbursableTotal,
+            nonReimbursableTotal: rolledBackReport?.nonReimbursableTotal,
+            unheldNonReimbursableTotal: rolledBackReport?.unheldNonReimbursableTotal,
+        }).toEqual({
+            total: -7000,
+            unheldTotal: -7000,
+            reimbursableTotal: 0,
+            unheldReimbursableTotal: 0,
+            nonReimbursableTotal: -7000,
+            unheldNonReimbursableTotal: -7000,
+        });
+    });
+
+    it('should keep held and submitted 3-to-2 report subtotals unchanged when removing a split while offline', async () => {
+        const expenseReportID = 'held-submitted-3to2-report';
+        const originalTransactionID = 'held-orig-tx';
+        const splitOneID = 'held-split-1';
+        const splitTwoID = 'held-split-2';
+        const splitThreeID = 'held-split-3';
+        const created = DateUtils.getDBTime();
+
+        const expenseReport: Report = {
+            ...createRandomReport(1, undefined),
+            reportID: expenseReportID,
+            type: CONST.REPORT.TYPE.EXPENSE,
+            statusNum: CONST.REPORT.STATUS_NUM.SUBMITTED,
+            stateNum: CONST.REPORT.STATE_NUM.SUBMITTED,
+            currency: CONST.CURRENCY.USD,
+            total: -9000,
+            unheldTotal: -6000,
+            reimbursableTotal: -9000,
+            unheldReimbursableTotal: -6000,
+            nonReimbursableTotal: 0,
+            unheldNonReimbursableTotal: 0,
+        };
+        const originalTransaction: Transaction = {
+            ...createRandomTransaction(1),
+            transactionID: originalTransactionID,
+            reportID: expenseReportID,
+            amount: -9000,
+            currency: CONST.CURRENCY.USD,
+            reimbursable: true,
+            created,
+        };
+        const splitOne: Transaction = {
+            ...createRandomTransaction(2),
+            transactionID: splitOneID,
+            reportID: expenseReportID,
+            amount: -3000,
+            currency: CONST.CURRENCY.USD,
+            reimbursable: true,
+            created,
+            comment: {originalTransactionID, source: CONST.IOU.TYPE.SPLIT, hold: 'hold-action-1'},
+        };
+        const splitTwo: Transaction = {
+            ...createRandomTransaction(3),
+            transactionID: splitTwoID,
+            reportID: expenseReportID,
+            amount: -3000,
+            currency: CONST.CURRENCY.USD,
+            reimbursable: true,
+            created,
+            comment: {originalTransactionID, source: CONST.IOU.TYPE.SPLIT},
+        };
+        const splitThree: Transaction = {
+            ...createRandomTransaction(4),
+            transactionID: splitThreeID,
+            reportID: expenseReportID,
+            amount: -3000,
+            currency: CONST.CURRENCY.USD,
+            reimbursable: true,
+            created,
+            comment: {originalTransactionID, source: CONST.IOU.TYPE.SPLIT},
+        };
+        const actionOne: ReportAction = {
+            ...createRandomReportAction(1),
+            actionName: CONST.REPORT.ACTIONS.TYPE.IOU,
+            originalMessage: {IOUTransactionID: splitOneID, IOUReportID: expenseReportID, amount: 3000, currency: CONST.CURRENCY.USD, type: CONST.IOU.REPORT_ACTION_TYPE.CREATE},
+        } as ReportAction;
+        const actionTwo: ReportAction = {
+            ...createRandomReportAction(2),
+            actionName: CONST.REPORT.ACTIONS.TYPE.IOU,
+            originalMessage: {IOUTransactionID: splitTwoID, IOUReportID: expenseReportID, amount: 3000, currency: CONST.CURRENCY.USD, type: CONST.IOU.REPORT_ACTION_TYPE.CREATE},
+        } as ReportAction;
+        const actionThree: ReportAction = {
+            ...createRandomReportAction(3),
+            actionName: CONST.REPORT.ACTIONS.TYPE.IOU,
+            originalMessage: {IOUTransactionID: splitThreeID, IOUReportID: expenseReportID, amount: 3000, currency: CONST.CURRENCY.USD, type: CONST.IOU.REPORT_ACTION_TYPE.CREATE},
+        } as ReportAction;
+
+        await Onyx.multiSet({
+            [`${ONYXKEYS.COLLECTION.REPORT}${expenseReportID}`]: expenseReport,
+            [`${ONYXKEYS.COLLECTION.TRANSACTION}${originalTransactionID}`]: originalTransaction,
+            [`${ONYXKEYS.COLLECTION.TRANSACTION}${splitOneID}`]: splitOne,
+            [`${ONYXKEYS.COLLECTION.TRANSACTION}${splitTwoID}`]: splitTwo,
+            [`${ONYXKEYS.COLLECTION.TRANSACTION}${splitThreeID}`]: splitThree,
+            [`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${expenseReportID}`]: {
+                [actionOne.reportActionID]: actionOne,
+                [actionTwo.reportActionID]: actionTwo,
+                [actionThree.reportActionID]: actionThree,
+            },
+        });
+        await waitForBatchedUpdates();
+
+        let allTransactions: OnyxCollection<Transaction>;
+        let allReports: OnyxCollection<Report>;
+        let allReportActions: OnyxCollection<ReportActions>;
+        let allReportNameValuePairs: OnyxCollection<ReportNameValuePairs>;
+        await getOnyxData({key: ONYXKEYS.COLLECTION.TRANSACTION, callback: (value) => (allTransactions = value)});
+        await getOnyxData({key: ONYXKEYS.COLLECTION.REPORT, callback: (value) => (allReports = value)});
+        await getOnyxData({key: ONYXKEYS.COLLECTION.REPORT_ACTIONS, callback: (value) => (allReportActions = value)});
+        await getOnyxData({key: ONYXKEYS.COLLECTION.REPORT_NAME_VALUE_PAIRS, callback: (value) => (allReportNameValuePairs = value)});
+        const allPolicyTags = await getAllPolicyTags();
+
+        mockFetch?.pause?.();
+        try {
+            updateSplitTransactionsFromSplitExpensesFlow({
+                translate: translateLocal,
+                personalDetailsByLogins: {},
+                getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
+                isVendorMatchingBetaEnabled: false,
+                allTransactionsList: allTransactions,
+                allReportsList: allReports,
+                reportDrafts: {},
+                allReportActionsList: allReportActions,
+                allReportNameValuePairsList: allReportNameValuePairs,
+                transactionData: {
+                    reportID: expenseReportID,
+                    originalTransactionID,
+                    splitExpenses: [
+                        {transactionID: splitOneID, amount: 3000, created, reportID: expenseReportID, reimbursable: true},
+                        {transactionID: splitTwoID, amount: 6000, created, reportID: expenseReportID, reimbursable: true},
+                    ],
+                    splitExpensesTotal: 9000,
+                },
+                policyCategories: undefined,
+                policy: undefined,
+                policyRecentlyUsedCategories: [],
+                iouReport: expenseReport,
+                firstIOU: undefined,
+                isASAPSubmitBetaEnabled: false,
+                currentUserPersonalDetails,
+                transactionViolations: {},
+                policyRecentlyUsedCurrencies: [],
+                quickAction: undefined,
+                allPolicyTags,
+                personalDetails: {[RORY_ACCOUNT_ID]: {accountID: RORY_ACCOUNT_ID, login: RORY_EMAIL}},
+                transactionReport: expenseReport,
+                expenseReport,
+                isOffline: true,
+                delegateAccountID: undefined,
+                isTrackIntentUser: false,
+                formatPhoneNumber,
+                rules: undefined,
+            });
+            await waitForBatchedUpdates();
+
+            const offlineReport = await getOnyxValue(`${ONYXKEYS.COLLECTION.REPORT}${expenseReportID}`);
+            expect({
+                total: offlineReport?.total,
+                unheldTotal: offlineReport?.unheldTotal,
+                reimbursableTotal: offlineReport?.reimbursableTotal,
+                unheldReimbursableTotal: offlineReport?.unheldReimbursableTotal,
+                nonReimbursableTotal: offlineReport?.nonReimbursableTotal,
+                unheldNonReimbursableTotal: offlineReport?.unheldNonReimbursableTotal,
+            }).toEqual({
+                total: -9000,
+                unheldTotal: -6000,
+                reimbursableTotal: -9000,
+                unheldReimbursableTotal: -6000,
+                nonReimbursableTotal: 0,
+                unheldNonReimbursableTotal: 0,
+            });
+        } finally {
+            await mockFetch?.resume?.();
+        }
+    });
+
     it('should keep the report transaction count equal to the rows it holds when splits are added and removed while offline', async () => {
         // Given a workspace expense report that holds one expense
         let expenseReport: OnyxEntry<Report>;
