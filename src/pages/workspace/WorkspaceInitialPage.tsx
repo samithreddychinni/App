@@ -49,6 +49,8 @@ import {canMemberRead, shouldShowPolicy as checkIfShouldShowPolicy, goBackFromIn
 
 import type {WorkspaceSplitNavigatorParamList} from '@navigation/types';
 
+import variables from '@styles/variables';
+
 import CONST from '@src/CONST';
 import type {TranslationPaths} from '@src/languages/types';
 import ONYXKEYS from '@src/ONYXKEYS';
@@ -233,13 +235,18 @@ function WorkspaceInitialPage({policyDraft, policy: policyProp, route}: Workspac
     }
     const triggerScrollEvent = useScrollEventEmitter();
     const connectionsMenuItem = workspaceMenuItems.find((item) => item.screenName === SCREENS.WORKSPACE.CONNECTIONS);
+    const isOnConnectionsMovedVisibleScreen = !shouldUseNarrowLayout || activeRoute === SCREENS.WORKSPACE.INITIAL;
     const {
         shouldShowTooltip: shouldShowConnectionsTooltip,
         hideTooltip: hideConnectionsTooltip,
         renderTooltipContent: renderConnectionsTooltip,
     } = useConnectionsMovedTooltip(
         // New workspaces never used the old integration pages, so only point this out where something is already connected.
-        isWorkspacesTabFocused && !hasPolicyCreationError && (!isEmptyObject(policy?.connections) || !!policy?.receiptPartners?.uber?.enabled) && !!connectionsMenuItem,
+        isWorkspacesTabFocused &&
+            isOnConnectionsMovedVisibleScreen &&
+            !hasPolicyCreationError &&
+            (!isEmptyObject(policy?.connections) || !!policy?.receiptPartners?.uber?.enabled) &&
+            !!connectionsMenuItem,
         activeRoute,
         !!connectionsMenuItem && [connectionsMenuItem.screenName, ...(connectionsMenuItem.aliasScreenNames ?? [])].some((screenName) => screenName === activeRoute),
         isWorkspacesTabFocused,
@@ -385,6 +392,7 @@ function WorkspaceInitialPage({policyDraft, policy: policyProp, route}: Workspac
                                                 shouldRenderTooltip={isConnectionsItem && shouldShowConnectionsTooltip}
                                                 renderTooltipContent={renderConnectionsTooltip}
                                                 tooltipWrapperStyle={styles.productTrainingTooltipWrapper}
+                                                tooltipMaxWidth={shouldUseNarrowLayout ? undefined : variables.sideBarWithLHBWidth - 2 * styles.mh3.marginHorizontal}
                                                 tooltipAnchorAlignment={{horizontal: CONST.MODAL.ANCHOR_ORIGIN_HORIZONTAL.LEFT, vertical: CONST.MODAL.ANCHOR_ORIGIN_VERTICAL.TOP}}
                                                 onEducationTooltipPress={onPress}
                                                 // The workspace menu is the sidebar, which isn't the navigation-focused screen on wide layouts.

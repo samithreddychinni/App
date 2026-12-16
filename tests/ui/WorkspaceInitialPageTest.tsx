@@ -5,10 +5,14 @@ import NavigationSectionHeader from '@components/Navigation/NavigationSectionHea
 import OnyxListItemProvider from '@components/OnyxListItemProvider';
 
 import {openPolicyInitialPage} from '@libs/actions/Policy/Policy';
+import {dismissProductTraining} from '@libs/actions/Welcome';
 
 import {WorkspaceInitialPage} from '@pages/workspace/WorkspaceInitialPage';
 
+import variables from '@styles/variables';
+
 import CONST from '@src/CONST';
+import SCREENS from '@src/SCREENS';
 import type {Policy} from '@src/types/onyx';
 
 import type * as ReactNavigation from '@react-navigation/native';
@@ -20,11 +24,23 @@ import createMock from '../utils/createMock';
 const mockFullPageNotFoundView = jest.fn(({children}: {children: React.ReactNode}) => children);
 let mockActiveRoute: string | undefined;
 let mockIsWorkspacesTabFocused = true;
+let mockShouldUseNarrowLayout = true;
 
 jest.mock('@libs/actions/Policy/Policy', () => ({
     clearErrors: jest.fn(),
     openPolicyInitialPage: jest.fn(),
     removeWorkspace: jest.fn(),
+}));
+
+jest.mock('@libs/actions/Welcome', () => ({
+    dismissProductTraining: jest.fn(),
+}));
+
+jest.mock('@components/ProductTrainingContext', () => ({
+    useProductTrainingContext: (_tooltipName: string, shouldShow: boolean) => ({
+        shouldShowProductTrainingTooltip: shouldShow,
+        hideProductTrainingTooltip: jest.fn(),
+    }),
 }));
 
 jest.mock('@libs/Navigation/Navigation', () => ({
@@ -55,7 +71,7 @@ jest.mock('@hooks/useNetwork', () => jest.fn(() => ({isOffline: false})));
 jest.mock('@hooks/useOnyx', () => () => [undefined]);
 jest.mock('@hooks/usePermissions', () => () => ({isBetaEnabled: () => false, isBetaEnabledOrUnknown: () => false}));
 jest.mock('@hooks/usePolicyConnectionsPrefetch', () => jest.fn());
-jest.mock('@hooks/useResponsiveLayout', () => () => ({shouldUseNarrowLayout: true}));
+jest.mock('@hooks/useResponsiveLayout', () => () => ({shouldUseNarrowLayout: mockShouldUseNarrowLayout}));
 jest.mock('@hooks/useSingleExecution', () => () => ({singleExecution: (callback: () => void) => callback, isExecuting: false}));
 jest.mock('@hooks/useThemeStyles', () => () => ({
     alignItemsCenter: {},
@@ -63,7 +79,7 @@ jest.mock('@hooks/useThemeStyles', () => () => ({
     flexRow: {},
     gap2: {},
     gap4: {},
-    mh3: {},
+    mh3: {marginHorizontal: 12},
     mt3: {},
     mutedNormalTextLabel: {},
     overflowVisible: {},
@@ -120,6 +136,7 @@ describe('WorkspaceInitialPage', () => {
         jest.mocked(HighlightableMenuItem).mockReset();
         mockActiveRoute = undefined;
         mockIsWorkspacesTabFocused = true;
+        mockShouldUseNarrowLayout = true;
     });
 
     it('waits for route params before fetching policy data', () => {
@@ -185,5 +202,82 @@ describe('WorkspaceInitialPage', () => {
             {text: 'workspace.common.members', isSectionTitle: false},
             {text: 'workspace.common.rooms', isSectionTitle: false},
         ]);
+    });
+
+    it('suppresses the Connections tooltip on narrow layout when Categories is active without dismissing it', () => {
+        const policy = createMock<Policy>({
+            id: '1',
+            name: 'Connected workspace',
+            type: CONST.POLICY.TYPE.TEAM,
+            role: CONST.POLICY.ROLE.ADMIN,
+            areCategoriesEnabled: true,
+            receiptPartners: {uber: {enabled: true}},
+        });
+        const props = createMock<React.ComponentProps<typeof WorkspaceInitialPage>>({policy, route: {params: {policyID: policy.id}}});
+        mockShouldUseNarrowLayout = true;
+        mockActiveRoute = SCREENS.WORKSPACE.CATEGORIES;
+
+        const {rerender} = render(
+            <OnyxListItemProvider>
+                <WorkspaceInitialPage {...props} />
+            </OnyxListItemProvider>,
+        );
+
+        const getConnectionsItemProps = () =>
+            screen.UNSAFE_root.find((node) => node.type === HighlightableMenuItem && node.props.title === 'workspace.common.connections').props as React.ComponentProps<
+                typeof HighlightableMenuItem
+            >;
+
+        expect(getConnectionsItemProps().shouldRenderTooltip).toBe(false);
+        expect(dismissProductTraining).not.toHaveBeenCalled();
+
+        // Navigating back to the workspace menu reveals the still-undismissed tooltip
+        mockActiveRoute = SCREENS.WORKSPACE.INITIAL;
+        rerender(
+            <OnyxListItemProvider>
+                <WorkspaceInitialPage {...props} />
+            </OnyxListItemProvider>,
+        );
+
+        expect(getConnectionsItemProps().shouldRenderTooltip).toBe(true);
+    });
+
+    it('clamps the Connections tooltip maxWidth to the sidebar width on wide layout and hides it on resize to narrow', () => {
+        const policy = createMock<Policy>({
+            id: '1',
+            name: 'Connected workspace',
+            type: CONST.POLICY.TYPE.TEAM,
+            role: CONST.POLICY.ROLE.ADMIN,
+            areCategoriesEnabled: true,
+            receiptPartners: {uber: {enabled: true}},
+        });
+        const props = createMock<React.ComponentProps<typeof WorkspaceInitialPage>>({policy, route: {params: {policyID: policy.id}}});
+        mockShouldUseNarrowLayout = false;
+        mockActiveRoute = SCREENS.WORKSPACE.CATEGORIES;
+
+        const {rerender} = render(
+            <OnyxListItemProvider>
+                <WorkspaceInitialPage {...props} />
+            </OnyxListItemProvider>,
+        );
+
+        const getConnectionsItemProps = () =>
+            screen.UNSAFE_root.find((node) => node.type === HighlightableMenuItem && node.props.title === 'workspace.common.connections').props as React.ComponentProps<
+                typeof HighlightableMenuItem
+            >;
+
+        expect(getConnectionsItemProps().shouldRenderTooltip).toBe(true);
+        expect(getConnectionsItemProps().tooltipMaxWidth).toBe(variables.sideBarWithLHBWidth - 24);
+
+        // Resizing wide -> narrow while on Categories hides the tooltip without dismissing it
+        mockShouldUseNarrowLayout = true;
+        rerender(
+            <OnyxListItemProvider>
+                <WorkspaceInitialPage {...props} />
+            </OnyxListItemProvider>,
+        );
+
+        expect(getConnectionsItemProps().shouldRenderTooltip).toBe(false);
+        expect(dismissProductTraining).not.toHaveBeenCalled();
     });
 });
