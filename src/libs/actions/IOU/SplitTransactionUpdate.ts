@@ -2448,15 +2448,19 @@ function updateSplitTransactions({
                 if (!snapshotData || !isSnapshotKey(snapshotKey) || !Object.hasOwn(snapshotData, reportKey)) {
                     continue;
                 }
+                const optimisticSnapshotData: SearchResultDataType = {};
+                const failureSnapshotData: SearchResultDataType = {};
+                optimisticSnapshotData[reportKey] = {...reconciledTotals, reportID};
+                failureSnapshotData[reportKey] = snapshotData[reportKey];
                 onyxData.optimisticData?.push({
                     onyxMethod: Onyx.METHOD.MERGE,
                     key: snapshotKey,
-                    value: {data: {[reportKey]: reconciledTotals}},
+                    value: {data: optimisticSnapshotData},
                 });
                 onyxData.failureData?.push({
                     onyxMethod: Onyx.METHOD.MERGE,
                     key: snapshotKey,
-                    value: {data: {[reportKey]: snapshotData[reportKey] ?? null}},
+                    value: {data: failureSnapshotData},
                 });
             }
         }
