@@ -137,8 +137,8 @@ describe('TryNewDotUtils', () => {
         expect(shouldHideOldAppRedirect(undefined, true, true)).toBe(true);
     });
 
-    it('does not hide web Classic entry points just because tryNewDot is still loading', () => {
-        expect(shouldHideOldAppRedirect(undefined, true, false)).toBe(false);
+    it('hides web Classic entry points while tryNewDot is still loading', () => {
+        expect(shouldHideOldAppRedirect(undefined, true, false)).toBe(true);
     });
 
     it('blocks Hybrid OldApp exits while tryNewDot is still unresolved', () => {

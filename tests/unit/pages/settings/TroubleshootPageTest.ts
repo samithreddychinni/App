@@ -289,6 +289,21 @@ describe('TroubleshootPage Classic eligibility', () => {
         // Then Classic becomes available rather than remaining hidden indefinitely
         expect(screen.getByRole('button', {name: 'exitSurvey.goToExpensifyClassic'})).toBeTruthy();
     });
+
+    it('keeps the row hidden on web after clearing the NVP while OpenApp is loading', () => {
+        mockIsHybridApp = false;
+        try {
+            const {rerender} = render(React.createElement(TroubleshootPage));
+            expect(screen.queryByRole('button', {name: 'exitSurvey.goToExpensifyClassic'})).toBeNull();
+
+            tryNewDot = createMock<TryNewDot>({classicRedirect: {dismissed: false, isLockedToNewDot: true}});
+            isLoadingApp = false;
+            rerender(React.createElement(TroubleshootPage));
+            expect(screen.queryByRole('button', {name: 'exitSurvey.goToExpensifyClassic'})).toBeNull();
+        } finally {
+            mockIsHybridApp = true;
+        }
+    });
 });
 
 describe('TroubleshootPage switch to Classic', () => {

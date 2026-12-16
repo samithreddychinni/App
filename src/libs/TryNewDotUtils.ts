@@ -52,7 +52,7 @@ function shouldHideOldAppRedirect(tryNewDot: OnyxEntry<TryNewDot>, isLoadingTryN
         return false;
     }
 
-    return (shouldRespectMobileLock && isLoadingTryNewDot) || isOldAppRedirectBlocked(tryNewDot, shouldRespectMobileLock);
+    return isLoadingTryNewDot || isOldAppRedirectBlocked(tryNewDot, shouldRespectMobileLock);
 }
 
 function shouldUseOldApp(tryNewDot: TryNewDot): boolean | undefined {
