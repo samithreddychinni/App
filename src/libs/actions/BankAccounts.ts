@@ -500,7 +500,8 @@ function getVBBADataForOnyx(currentStep?: BankAccountStep, shouldShowLoading = t
             key: ONYXKEYS.REIMBURSEMENT_ACCOUNT,
             value: {
                 isLoading: false,
-                errors: getMicroSecondOnyxErrorWithTranslationKey('walletPage.addBankAccountFailure'),
+                // Key 0 so a server-sent error always sorts newer than this fallback, even with device clock skew
+                errors: getMicroSecondOnyxErrorWithTranslationKey('walletPage.addBankAccountFailure', 0),
             },
         },
         {

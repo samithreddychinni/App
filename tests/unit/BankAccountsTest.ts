@@ -11,6 +11,7 @@ import {
     createCorpayBankAccountForWalletFlow,
     deletePaymentBankAccount,
     getCorpayOnboardingFields,
+    updatePersonalInformationForBankAccount,
 } from '@userActions/BankAccounts';
 
 import CONST from '@src/CONST';
@@ -185,6 +186,47 @@ describe('BankAccounts', () => {
             // Then the server's specific message still wins over the generic fallback
             const personalBankAccount = await getOnyxValue(ONYXKEYS.PERSONAL_BANK_ACCOUNT);
             expect(getLatestErrorMessage(personalBankAccount)).toBe(serverMessage);
+        });
+    });
+
+    describe('updatePersonalInformationForBankAccount', () => {
+        afterEach(async () => {
+            jest.restoreAllMocks();
+            await Onyx.clear();
+        });
+
+        test('keeps the server error message over the generic fallback when the device clock is ahead of the server', async () => {
+            const serverMessage = 'Sorry, you have attempted this action too many times in a short period.';
+            const serverErrorKey = 1700000000000000;
+            await Onyx.merge(ONYXKEYS.REIMBURSEMENT_ACCOUNT, {errors: {[serverErrorKey]: serverMessage}});
+            await waitForBatchedUpdates();
+
+            jest.spyOn(DateUtils, 'getMicroseconds').mockReturnValue(serverErrorKey + 1_000_000_000);
+            updatePersonalInformationForBankAccount(1234, {} as never, policyID, true);
+            const [, , onyxData] = mockWrite.mock.calls.at(-1) ?? [];
+            const reimbursementAccountFailure = onyxData?.failureData?.find((update) => update.key === ONYXKEYS.REIMBURSEMENT_ACCOUNT);
+            if (!reimbursementAccountFailure?.value) {
+                throw new Error('updatePersonalInformationForBankAccount did not write failureData for REIMBURSEMENT_ACCOUNT');
+            }
+            await Onyx.merge(ONYXKEYS.REIMBURSEMENT_ACCOUNT, reimbursementAccountFailure.value);
+            await waitForBatchedUpdates();
+
+            const reimbursementAccount = await getOnyxValue(ONYXKEYS.REIMBURSEMENT_ACCOUNT);
+            expect(getLatestErrorMessage(reimbursementAccount)).toBe(serverMessage);
+        });
+
+        test('shows the generic fallback error when the server sends no error', async () => {
+            updatePersonalInformationForBankAccount(1234, {} as never, policyID, true);
+            const [, , onyxData] = mockWrite.mock.calls.at(-1) ?? [];
+            const reimbursementAccountFailure = onyxData?.failureData?.find((update) => update.key === ONYXKEYS.REIMBURSEMENT_ACCOUNT);
+            if (!reimbursementAccountFailure?.value) {
+                throw new Error('updatePersonalInformationForBankAccount did not write failureData for REIMBURSEMENT_ACCOUNT');
+            }
+            await Onyx.merge(ONYXKEYS.REIMBURSEMENT_ACCOUNT, reimbursementAccountFailure.value);
+            await waitForBatchedUpdates();
+
+            const reimbursementAccount = await getOnyxValue(ONYXKEYS.REIMBURSEMENT_ACCOUNT);
+            expect(getLatestErrorMessage(reimbursementAccount)).toBe(translateLocal('walletPage.addBankAccountFailure'));
         });
     });
 
