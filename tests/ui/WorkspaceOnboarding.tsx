@@ -1379,6 +1379,59 @@ describe('OnboardingWorkspaces Page', () => {
         await waitForBatchedUpdatesWithAct();
     });
 
+    it('should keep the Employer intent when an Employer joins a workspace that does not need approval', async () => {
+        jest.spyOn(Navigation, 'dismissModal').mockImplementation(({afterTransition} = {}) => {
+            afterTransition?.();
+        });
+        jest.spyOn(Navigation, 'setNavigationActionToMicrotaskQueue').mockImplementation((callback: () => void) => callback());
+
+        await TestHelper.signInWithTestUser();
+
+        // Given an Employer who sees a workspace that anyone on the domain can join right away
+        await act(async () => {
+            await Onyx.merge(ONYXKEYS.NVP_ONBOARDING, {
+                hasCompletedGuidedSetupFlow: false,
+            });
+            await Onyx.set(ONYXKEYS.ONBOARDING_PURPOSE_SELECTED, CONST.ONBOARDING_CHOICES.EMPLOYER);
+            await Onyx.merge(ONYXKEYS.FORMS.ONBOARDING_PERSONAL_DETAILS_FORM, {
+                firstName: 'Test',
+                lastName: 'User',
+            });
+            await Onyx.set(ONYXKEYS.CONCIERGE_REPORT_ID, 'concierge-report-id');
+            await Onyx.set(ONYXKEYS.JOINABLE_POLICIES, {
+                teamPolicyID: {
+                    policyID: 'team-policy-id',
+                    policyName: 'Team Workspace',
+                    policyOwner: 'owner@test.com',
+                    employeeCount: 4,
+                    hasPendingAccess: false,
+                    automaticJoiningEnabled: true,
+                    policyType: CONST.POLICY.TYPE.TEAM,
+                },
+            });
+        });
+
+        const {unmount} = renderOnboardingWorkspacesPage(SCREENS.ONBOARDING.WORKSPACES, {backTo: ''});
+
+        await waitForBatchedUpdatesWithAct();
+
+        // When the user presses "Join now"
+        fireEvent.press(screen.getByText(TestHelper.translateLocal('workspace.workspaceList.joinNow')));
+
+        // Then the intent is not changed, because the user becomes a member right away and no request is left pending
+        await waitFor(() => {
+            expect(mockCompleteOnboarding).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    engagementChoice: CONST.ONBOARDING_CHOICES.EMPLOYER,
+                    shouldSkipConciergeOnboarding: true,
+                }),
+            );
+        });
+
+        unmount();
+        await waitForBatchedUpdatesWithAct();
+    });
+
     it('should complete onboarding without passing the joined workspace policyID and land on Concierge with the side panel closed', async () => {
         jest.spyOn(Navigation, 'dismissModal').mockImplementation(({afterTransition} = {}) => {
             afterTransition?.();

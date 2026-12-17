@@ -12,6 +12,7 @@ import ROUTES, {DYNAMIC_ROUTES} from '@src/ROUTES';
 import type {Route} from '@src/ROUTES';
 import SCREENS from '@src/SCREENS';
 import type {DomainSecurityGroupMembership, IntroSelected, Policy, SecurityGroup, Session} from '@src/types/onyx';
+import {isEmptyObject} from '@src/types/utils/EmptyObject';
 
 import type {NavigationAction, NavigationState} from '@react-navigation/native';
 import type {OnyxCollection, OnyxEntry} from 'react-native-onyx';
@@ -32,6 +33,8 @@ let hasShownSubmitMigrationModal: OnyxEntry<boolean>;
 let myDomainSecurityGroups: OnyxEntry<Record<string, DomainSecurityGroupMembership>>;
 let securityGroups: OnyxCollection<SecurityGroup>;
 let isSubmitMigrationModalShownLoaded = false;
+// An Ask to join request that is still waiting for an answer. It is stored locally when the user asks and kept until the server answers or the request fails.
+let hasPendingJoinRequest = false;
 let hasLoadedApp = false;
 
 let hasRedirectedToSubmitPlanModal = false;
@@ -86,7 +89,7 @@ function shouldShowSubmitPlanWelcomeModal(): boolean {
     const hasEmployerIntent = introSelected?.choice === CONST.ONBOARDING_CHOICES.EMPLOYER;
     const groupPolicies = getGroupPoliciesWhereReportCanBeCreated(policies, session?.email);
 
-    return hasEmployerIntent && !!hasCompletedGuidedSetupFlow && groupPolicies.length === 0 && !isPolicyCreationRestricted() && !hasShownSubmitMigrationModal;
+    return hasEmployerIntent && !!hasCompletedGuidedSetupFlow && groupPolicies.length === 0 && !hasPendingJoinRequest && !isPolicyCreationRestricted() && !hasShownSubmitMigrationModal;
 }
 
 /**
@@ -187,6 +190,14 @@ Onyx.connectWithoutView({
             scheduleSubmitPlanWelcomeModalEvaluation();
         }
         hadReportablePolicy = hasReportablePolicy;
+    },
+});
+
+Onyx.connectWithoutView({
+    key: ONYXKEYS.COLLECTION.POLICY_JOIN_MEMBER,
+    waitForCollectionCallback: true,
+    callback: (value) => {
+        hasPendingJoinRequest = Object.values(value ?? {}).some((request) => !!request && isEmptyObject(request.errors));
     },
 });
 

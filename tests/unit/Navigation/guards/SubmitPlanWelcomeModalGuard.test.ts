@@ -116,6 +116,32 @@ describe('SubmitPlanWelcomeModalGuard', () => {
         expect(result.type).toBe('ALLOW');
     });
 
+    it('should allow while an Ask to join request is still pending', async () => {
+        // Given an Employer with no workspace who asked to join one that needs approval
+        await setUpEligibleUser();
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY_JOIN_MEMBER}policy1`, {policyID: 'policy1'});
+        await waitForBatchedUpdates();
+
+        // When the guard evaluates a navigation
+        const result = SubmitPlanWelcomeModalGuard.evaluate(mockState, mockAction, defaultContext);
+
+        // Then the free plan prompt is not shown
+        expect(result.type).toBe('ALLOW');
+    });
+
+    it('should redirect when the Ask to join request failed', async () => {
+        // Given an Employer with no workspace whose join request failed
+        await setUpEligibleUser();
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.POLICY_JOIN_MEMBER}policy1`, {policyID: 'policy1', errors: {1: 'Something went wrong'}});
+        await waitForBatchedUpdates();
+
+        // When the guard evaluates a navigation
+        const result = SubmitPlanWelcomeModalGuard.evaluate(mockState, mockAction, defaultContext);
+
+        // Then the free plan prompt can show, since nothing is pending
+        expect(result.type).toBe('REDIRECT');
+    });
+
     it('should allow when the modal has already been shown', async () => {
         await setUpEligibleUser();
         await Onyx.merge(ONYXKEYS.NVP_SUBMIT_MIGRATION_MODAL_SHOWN, true);
