@@ -131,7 +131,7 @@ describe('RenderHTML', () => {
         );
 
         expect(mockConfigProps?.renderersProps?.a?.onPress).toBe(onLinkPress);
-        expect(mockConfigProps?.renderers).not.toHaveProperty('a');
+        expect(mockConfigProps?.renderersProps?.['anchor-press']).toEqual({onPress: onLinkPress});
         expect(mockConfigProps?.renderers).toHaveProperty('bullet-item');
     });
 
@@ -150,11 +150,11 @@ describe('RenderHTML', () => {
             </BaseHTMLEngineProvider>,
         );
 
-        // Then only the anchor renderer is omitted, so mentions work and the built-in anchor can invoke the callback
+        // Then the app's anchor renderer is kept next to the mentions, so links keep their tooltip and link menu and the renderer can invoke the callback
         expect(mockConfigProps?.renderers).toHaveProperty('mention-user');
         expect(mockConfigProps?.renderers).toHaveProperty('mention-report');
         expect(mockConfigProps?.renderers).toHaveProperty('emoji');
-        expect(mockConfigProps?.renderers).not.toHaveProperty('a');
+        expect(mockConfigProps?.renderers).toHaveProperty('a');
         expect(mockConfigProps?.defaultTextProps).toMatchObject({selectable: false, textBreakStrategy: 'simple'});
         expect(mockConfigProps?.defaultViewProps).toBe(mockInheritedDefaultViewProps);
         expect(mockConfigProps?.enableExperimentalBRCollapsing).toBe(true);

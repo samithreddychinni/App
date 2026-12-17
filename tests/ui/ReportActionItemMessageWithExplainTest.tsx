@@ -14,6 +14,7 @@ import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
 import type {Report, ReportAction} from '@src/types/onyx';
 
+import {NavigationContainer} from '@react-navigation/native';
 import React from 'react';
 import Onyx from 'react-native-onyx';
 
@@ -78,7 +79,7 @@ describe('ReportActionItemMessageWithExplain', () => {
         });
 
         render(
-            <ComposeProviders components={[OnyxListItemProvider, CurrentUserPersonalDetailsProvider, LocaleContextProvider, HTMLEngineProvider]}>
+            <ComposeProviders components={[OnyxListItemProvider, CurrentUserPersonalDetailsProvider, LocaleContextProvider, HTMLEngineProvider, NavigationContainer]}>
                 <ReportActionItemMessageWithExplain
                     message={`changed the description from "${mentionHTML}" to "Updated ${mentionHTML}"`}
                     action={reimbursedAction}
@@ -124,7 +125,7 @@ describe('ReportActionItemMessageWithExplain', () => {
         });
 
         render(
-            <ComposeProviders components={[OnyxListItemProvider, CurrentUserPersonalDetailsProvider, LocaleContextProvider, HTMLEngineProvider]}>
+            <ComposeProviders components={[OnyxListItemProvider, CurrentUserPersonalDetailsProvider, LocaleContextProvider, HTMLEngineProvider, NavigationContainer]}>
                 <ReportActionItemMessageWithExplain
                     message="Reimbursed via ACH"
                     action={reimbursedAction}

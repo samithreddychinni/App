@@ -1,6 +1,6 @@
 import type ChildrenProps from '@src/types/utils/ChildrenProps';
 
-import type {StyleProp, TextStyle, ViewStyle} from 'react-native';
+import type {GestureResponderEvent, StyleProp, TextStyle, ViewStyle} from 'react-native';
 
 type AnchorForCommentsOnlyProps = ChildrenProps & {
     /** The URL to open */
@@ -18,7 +18,7 @@ type AnchorForCommentsOnlyProps = ChildrenProps & {
     wrapperStyle?: StyleProp<ViewStyle>;
 
     /** Press handler for the link, when not passed, default href is used to create a link like behaviour */
-    onPress?: () => void;
+    onPress?: (event?: GestureResponderEvent) => void;
 
     /** Indicates whether an image is wrapped in an anchor (`<a>`) tag with an `href` link */
     linkHasImage?: boolean;
@@ -37,7 +37,7 @@ type BaseAnchorForCommentsOnlyProps = AnchorForCommentsOnlyProps & {
 
 type LinkProps = {
     /** Press handler for the link, when not passed, default href is used to create a link like behaviour */
-    onPress?: () => void;
+    onPress?: (event?: GestureResponderEvent) => void;
 
     /** The URL to open */
     href?: string;

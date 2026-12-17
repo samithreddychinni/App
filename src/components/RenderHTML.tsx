@@ -59,15 +59,15 @@ function HTMLConfigOverrideProvider({children, isSelectable, onLinkPress, onConc
     const hasLinkOverrides = !!(onLinkPress ?? onConciergeLinkPress);
     let renderers = htmlRenderers;
     if (hasLinkOverrides) {
+        // AnchorRenderer stays registered and calls renderersProps.a.onPress itself, so links keep their tooltip and link context menu.
         renderers = {...DEFAULT_LINK_RENDERERS, ...htmlRenderers};
-        if (onLinkPress) {
-            // AnchorRenderer handles links itself; the built-in renderer honors renderersProps.a.onPress instead.
-            delete renderers.a;
-        }
     }
 
     const renderersProps = {
         a: anchorProps,
+        // The library's own anchor props always carry a default press handler, so the caller's handler travels under its own key for AnchorRenderer.
+        // eslint-disable-next-line @typescript-eslint/naming-convention -- HTML tag names require hyphens.
+        'anchor-press': {onPress: onLinkPress},
         // eslint-disable-next-line @typescript-eslint/naming-convention -- HTML tag names require hyphens.
         'concierge-link': conciergeProps,
     };

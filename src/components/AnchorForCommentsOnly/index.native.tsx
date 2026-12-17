@@ -1,3 +1,5 @@
+import type {GestureResponderEvent} from 'react-native';
+
 import React from 'react';
 import {Linking} from 'react-native';
 
@@ -6,9 +8,9 @@ import type {AnchorForCommentsOnlyProps} from './types';
 import BaseAnchorForCommentsOnly from './BaseAnchorForCommentsOnly';
 
 function AnchorForCommentsOnly({onPress, href = '', ...props}: AnchorForCommentsOnlyProps) {
-    const onLinkPress = () => {
+    const onLinkPress = (event?: GestureResponderEvent) => {
         if (onPress) {
-            onPress();
+            onPress(event);
         } else {
             Linking.openURL(href);
         }

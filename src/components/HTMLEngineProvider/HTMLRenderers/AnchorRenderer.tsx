@@ -17,11 +17,11 @@ import tryResolveUrlFromApiRoot from '@libs/tryResolveUrlFromApiRoot';
 
 import CONST from '@src/CONST';
 
-import type {CustomRendererProps, TPhrasing, TText} from '@native-html/render';
-import type {StyleProp, TextStyle} from 'react-native';
+import type {CustomRendererProps, RenderersProps, TPhrasing, TText} from '@native-html/render';
+import type {GestureResponderEvent, StyleProp, TextStyle} from 'react-native';
 import type {Writable} from 'type-fest';
 
-import {TNodeChildrenRenderer} from '@native-html/render';
+import {TNodeChildrenRenderer, useRendererProps} from '@native-html/render';
 import {Str} from 'expensify-common';
 import React, {useContext} from 'react';
 
@@ -32,6 +32,12 @@ type AnchorRendererProps = CustomRendererProps<TText | TPhrasing> & {
     key?: string;
 };
 
+// Custom HTML renderer keys must use hyphenated tag names per @native-html/render API
+type AnchorPressRenderersProps = RenderersProps & {
+    // eslint-disable-next-line @typescript-eslint/naming-convention
+    'anchor-press': {onPress?: NonNullable<RenderersProps['a']>['onPress']};
+};
+
 function AnchorRenderer({tnode, style, key}: AnchorRendererProps) {
     const theme = useTheme();
     const styles = useThemeStyles();
@@ -40,7 +46,8 @@ function AnchorRenderer({tnode, style, key}: AnchorRendererProps) {
     const {environmentURL} = useEnvironment();
     const session = useSession();
     const {hovered, bind} = useHover();
-    // An auth token is needed to download Expensify chat attachments. An edited comment comes back without the source
+    // A custom link handler passed to RenderHTML replaces the default link opening.
+    const {onPress: onPressOverride} = useRendererProps<AnchorPressRenderersProps, 'anchor-press'>('anchor-press') ?? {};    // An auth token is needed to download Expensify chat attachments. An edited comment comes back without the source
     // attribute, so the comment fragment restores the ID before this runs.
     const isAttachment = isAttachmentAnchor(htmlAttribs.href, htmlAttribs[CONST.ATTACHMENT_SOURCE_ATTRIBUTE], htmlAttribs[CONST.ATTACHMENT_ID_ATTRIBUTE]);
     // An edited label such as `my_file.csv` can come back wrapped in `<em>`, so the name is gathered from every text node.
@@ -65,7 +72,14 @@ function AnchorRenderer({tnode, style, key}: AnchorRendererProps) {
     // The `styles.link` used by the non-comment link path above already handles this, but AnchorForCommentsOnly does not use it.
     const highContrastUnderlineStyle = theme.isHighContrast ? styles.underline : {};
 
-    const onLinkPress = internalNewExpensifyPath || internalExpensifyPath ? () => openLink(attrHref, environmentURL, isAttachment, session) : undefined;
+    const onLinkPress = (event?: GestureResponderEvent) => {
+        if (!onPressOverride) {
+            openLink(attrHref, environmentURL, isAttachment, session);
+            return;
+        }
+        // The comment anchor reports a press without an event on native, so the handler may get undefined there.
+        onPressOverride(event as GestureResponderEvent, attrHref, htmlAttribs, (htmlAttribs.target || '_blank') as Parameters<typeof onPressOverride>[3]);
+    };
 
     // The table row already navigates to this link's destination, so the cell shows the link text as plain content
     // rather than a second target styled as a link.
@@ -125,7 +139,7 @@ function AnchorRenderer({tnode, style, key}: AnchorRendererProps) {
         return (
             <TextLink
                 style={linkStyle}
-                onPress={() => openLink(attrHref, environmentURL, isAttachment, session)}
+                onPress={(event) => onLinkPress(event as GestureResponderEvent)}
                 suppressDefaultStyle
                 sentryLabel={CONST.SENTRY_LABEL.HTML_RENDERER.LINK}
             >
@@ -167,8 +181,8 @@ function AnchorRenderer({tnode, style, key}: AnchorRendererProps) {
                 hoverStyle,
             ]}
             key={key}
-            // Only pass the press handler for internal links. For public links or whitelisted internal links fallback to default link handling
-            onPress={onLinkPress}
+            // Only pass the press handler for internal links or a custom RenderHTML handler. For public links or whitelisted internal links fallback to default link handling
+            onPress={onPressOverride || internalNewExpensifyPath || internalExpensifyPath ? onLinkPress : undefined}
             {...bind}
             linkHasImage={linkHasImage}
             isChildOfTaskTitle={isChildOfTaskTitle}
@@ -179,7 +193,7 @@ function AnchorRenderer({tnode, style, key}: AnchorRendererProps) {
                     if (props.childTnode.tagName === 'br') {
                         return <Text key={props.key}>{'\n'}</Text>;
                     }
-                    if (props.childTnode.type === 'text' && props.childTnode.tagName !== 'code') {
+                    if (props.childTnode.type === 'text' && props.childTnode.tagName !== 'code' && props.childTnode.tagName !== 'sparkles-icon') {
                         return (
                             <Text
                                 key={props.key}

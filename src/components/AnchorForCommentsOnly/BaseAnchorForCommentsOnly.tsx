@@ -90,7 +90,7 @@ function BaseAnchorForCommentsOnly({
                 }
 
                 event?.preventDefault();
-                linkProps.onPress();
+                linkProps.onPress(event);
             }}
             onPressIn={onPressIn}
             onPressOut={onPressOut}
