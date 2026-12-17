@@ -14,7 +14,7 @@ import {onModalDidClose, setCloseModal, willAlertModalBecomeVisible} from '@libs
 import CONST from '@src/CONST';
 import viewRef from '@src/types/utils/viewRef';
 
-import React, {useEffect} from 'react';
+import React, {useEffect, useRef} from 'react';
 import {View} from 'react-native';
 
 import type PopoverWithoutOverlayProps from './types';
@@ -59,9 +59,11 @@ function PopoverWithoutOverlay({
             enableEdgeToEdgeBottomSafeAreaPadding,
         });
 
+    const wasVisibleRef = useRef(false);
     useEffect(() => {
         let removeOnClose: () => void;
         if (isVisible) {
+            wasVisibleRef.current = true;
             onModalShow();
 
             onOpen?.({
@@ -72,7 +74,8 @@ function PopoverWithoutOverlay({
                 shouldCloseOnBrowserTabChange,
             });
             removeOnClose = setCloseModal(onClose ?? NOOP);
-        } else {
+        } else if (wasVisibleRef.current) {
+            wasVisibleRef.current = false;
             onModalHide();
             close(anchorRef);
             onModalDidClose();
