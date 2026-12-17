@@ -7,6 +7,7 @@ import * as Report from '@src/libs/actions/Report';
 import ONYXKEYS from '@src/ONYXKEYS';
 
 import Onyx from 'react-native-onyx';
+import type {ValueOf} from 'type-fest';
 import {formatPhoneNumber} from 'tests/utils/TestHelper';
 
 import waitForBatchedUpdates from '../utils/waitForBatchedUpdates';
@@ -230,5 +231,55 @@ describe('showReportActionNotification', () => {
 
         // Then that account is not notified, because the whisper is targeted to someone else
         expect(mockShowCommentNotification).not.toHaveBeenCalled();
+    });
+
+    describe('admin room notification preference', () => {
+        const adminRoomAction = {
+            reportActionID: 'action6',
+            actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
+            actorAccountID: OTHER_USER_ACCOUNT_ID,
+            created: '2026-01-01 00:00:00.000',
+            message: [{type: 'COMMENT', html: 'hello admins', text: 'hello admins'}],
+            person: [{type: 'TEXT', style: 'strong', text: 'Other User'}],
+        };
+
+        async function notifyWithPreference(chatType: ValueOf<typeof CONST.REPORT.CHAT_TYPE>, notificationPreference: string) {
+            await Onyx.set(ONYXKEYS.SESSION, {accountID: CURRENT_USER_ACCOUNT_ID, email: CURRENT_USER_LOGIN});
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${REPORT_ID}`, {
+                reportID: REPORT_ID,
+                chatType,
+                participants: {[CURRENT_USER_ACCOUNT_ID]: {notificationPreference: notificationPreference as ValueOf<typeof CONST.REPORT.NOTIFICATION_PREFERENCE>}},
+            });
+            await waitForBatchedUpdates();
+            Report.showReportActionNotification(REPORT_ID, adminRoomAction, undefined, CURRENT_USER_ACCOUNT_ID, CURRENT_USER_LOGIN, formatPhoneNumber, DERIVED_REPORT_NAME, undefined);
+            await waitForBatchedUpdates();
+        }
+
+        it('notifies an admin whose preference is empty, the same way the Settings page shows it', async () => {
+            // Given an #admins room where the admin is a participant but the stored preference is empty, which Settings shows as Immediately
+            // When a message arrives in that room
+            await notifyWithPreference(CONST.REPORT.CHAT_TYPE.POLICY_ADMINS, '');
+
+            // Then the admin is notified instead of the empty preference being read as hidden
+            expect(mockShowCommentNotification).toHaveBeenCalledTimes(1);
+        });
+
+        it('still respects an explicit mute in an admin room', async () => {
+            // Given an #admins room the admin explicitly muted
+            // When a message arrives in that room
+            await notifyWithPreference(CONST.REPORT.CHAT_TYPE.POLICY_ADMINS, CONST.REPORT.NOTIFICATION_PREFERENCE.MUTE);
+
+            // Then no notification is shown
+            expect(mockShowCommentNotification).not.toHaveBeenCalled();
+        });
+
+        it('keeps an empty preference hidden outside admin rooms', async () => {
+            // Given a workspace room with an empty preference, which the app treats as hidden
+            // When a message arrives in that room
+            await notifyWithPreference(CONST.REPORT.CHAT_TYPE.POLICY_ROOM, '');
+
+            // Then no notification is shown
+            expect(mockShowCommentNotification).not.toHaveBeenCalled();
+        });
     });
 });

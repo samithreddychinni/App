@@ -165,6 +165,7 @@ import {
     getReportLastVisibleActionCreated,
     getReportMetadata,
     getReportNotificationPreference,
+    getReportNotificationPreferenceForSettings,
     getReportOrDraftReport,
     getReportPreviewReportActionMessage,
     getUploadingAttachmentHtmlFromComment,
@@ -6012,7 +6013,8 @@ function shouldShowReportActionNotification(
     // We don't want to send a local notification if the user preference is daily, mute or hidden,
     // unless the action is explicitly marked as important for the current user (e.g. a payment they are owed).
     const isImportant = action ? ReportActionsUtils.isImportantForCurrentUser(action, currentUserAccountID) : false;
-    const notificationPreference = getReportNotificationPreference(allReports?.[`${ONYXKEYS.COLLECTION.REPORT}${reportID}`]);
+    // Use the same preference the Settings page shows, so a legacy #admins room with an empty preference is not silently dropped.
+    const notificationPreference = getReportNotificationPreferenceForSettings(allReports?.[`${ONYXKEYS.COLLECTION.REPORT}${reportID}`]);
     if (!isImportant && notificationPreference !== CONST.REPORT.NOTIFICATION_PREFERENCE.ALWAYS) {
         Log.info(`${tag} No notification because user preference is to be notified: ${notificationPreference}`);
         return false;
