@@ -47,7 +47,8 @@ function AnchorRenderer({tnode, style, key}: AnchorRendererProps) {
     const session = useSession();
     const {hovered, bind} = useHover();
     // A custom link handler passed to RenderHTML replaces the default link opening.
-    const {onPress: onPressOverride} = useRendererProps<AnchorPressRenderersProps, 'anchor-press'>('anchor-press') ?? {};    // An auth token is needed to download Expensify chat attachments. An edited comment comes back without the source
+    const {onPress: onPressOverride} = useRendererProps<AnchorPressRenderersProps, 'anchor-press'>('anchor-press') ?? {};
+    // An auth token is needed to download Expensify chat attachments. An edited comment comes back without the source
     // attribute, so the comment fragment restores the ID before this runs.
     const isAttachment = isAttachmentAnchor(htmlAttribs.href, htmlAttribs[CONST.ATTACHMENT_SOURCE_ATTRIBUTE], htmlAttribs[CONST.ATTACHMENT_ID_ATTRIBUTE]);
     // An edited label such as `my_file.csv` can come back wrapped in `<em>`, so the name is gathered from every text node.
