@@ -33,7 +33,8 @@ let hasShownSubmitMigrationModal: OnyxEntry<boolean>;
 let myDomainSecurityGroups: OnyxEntry<Record<string, DomainSecurityGroupMembership>>;
 let securityGroups: OnyxCollection<SecurityGroup>;
 let isSubmitMigrationModalShownLoaded = false;
-// An Ask to join request that is still waiting for an answer. It is stored locally when the user asks and kept until the server answers or the request fails.
+// Whether a join request (Ask to join, Join now, invite link) was sent from this device and has not failed.
+// Nothing clears the local entry once the server answers, so an answered or rejected request keeps hiding the prompt on this device.
 let hasPendingJoinRequest = false;
 let hasLoadedApp = false;
 
@@ -193,6 +194,7 @@ Onyx.connectWithoutView({
     },
 });
 
+// The guard runs outside React during navigation and reads this synchronously, so it can't use useOnyx.
 Onyx.connectWithoutView({
     key: ONYXKEYS.COLLECTION.POLICY_JOIN_MEMBER,
     waitForCollectionCallback: true,
