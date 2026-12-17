@@ -1,11 +1,14 @@
 import {act, render, screen} from '@testing-library/react-native';
 
 import ComposeProviders from '@components/ComposeProviders';
+import {CurrentUserPersonalDetailsProvider} from '@components/CurrentUserPersonalDetailsProvider';
 import {LocaleContextProvider} from '@components/LocaleContextProvider';
 import OnyxListItemProvider from '@components/OnyxListItemProvider';
 
 import useConciergeAskState from '@hooks/useConciergeAskState';
 import useResponsiveLayout from '@hooks/useResponsiveLayout';
+
+import NotificationPermission from '@libs/Notification/notificationPermission';
 
 import EnableNotificationsBanner from '@pages/inbox/report/EnableNotificationsBanner';
 import ReportActionCompose from '@pages/inbox/report/ReportActionCompose/ReportActionCompose';
@@ -28,6 +31,14 @@ jest.mock('@hooks/useResponsiveLayout', () => jest.fn());
 const mockedUseResponsiveLayout = jest.mocked(useResponsiveLayout);
 
 jest.mock('@pages/inbox/report/useShouldShowEnableNotificationsBanner', () => jest.fn(() => false));
+jest.mock('@libs/Notification/notificationPermission', () => ({
+    __esModule: true,
+    default: {
+        getStatusSync: jest.fn(() => 'default'),
+        getStatus: jest.fn(() => Promise.resolve('default')),
+        request: jest.fn(() => Promise.resolve('default')),
+    },
+}));
 jest.mock('@components/MerchantRuleSuggestionBanner', () => jest.fn(() => null));
 
 jest.mock('@react-navigation/native', () => {
@@ -124,7 +135,10 @@ describe('ReportFooter', () => {
             await Onyx.clear();
         });
         jest.clearAllMocks();
+        jest.mocked(useShouldShowEnableNotificationsBanner).mockImplementation(() => false);
         jest.mocked(useConciergeAskState).mockImplementation(jest.requireActual<{default: typeof useConciergeAskState}>('@hooks/useConciergeAskState').default);
+        jest.mocked(NotificationPermission.getStatusSync).mockReturnValue('default');
+        jest.mocked(NotificationPermission.getStatus).mockResolvedValue('default');
     });
 
     it('keeps the composer mounted when the notification banner appears and disappears', async () => {
@@ -233,5 +247,85 @@ describe('ReportFooter', () => {
             expect(screen.getByText(bannerText)).toBeOnTheScreen();
             expect(screen.queryByText(OFFLINE_MESSAGE)).not.toBeOnTheScreen();
         });
+    });
+
+    it('renders EnableNotificationsBanner in a Concierge chat thread after the user message is acknowledged', async () => {
+        // Given a Concierge chat thread whose parent Concierge DM has an acknowledged user comment and undecided notification permission.
+        const actualUseShouldShowBanner = jest.requireActual<{default: typeof useShouldShowEnableNotificationsBanner}>('@pages/inbox/report/useShouldShowEnableNotificationsBanner').default;
+        jest.mocked(useShouldShowEnableNotificationsBanner).mockImplementation(actualUseShouldShowBanner);
+        mockLayout({isSmallScreenWidth: false, isInNarrowPaneModal: false});
+        const conciergeReportID = '100';
+        const threadReportID = '101';
+        const currentUserAccountID = 200;
+        mockedUseRoute.mockReturnValue({key: 'report', name: 'Report', params: {reportID: threadReportID}});
+        await act(async () => {
+            await Onyx.merge(ONYXKEYS.SESSION, {accountID: currentUserAccountID});
+            await Onyx.merge(ONYXKEYS.CONCIERGE_REPORT_ID, conciergeReportID);
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${threadReportID}`, {
+                reportID: threadReportID,
+                type: CONST.REPORT.TYPE.CHAT,
+                parentReportID: conciergeReportID,
+                parentReportActionID: '1',
+            });
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${conciergeReportID}`, {
+                1: {
+                    reportActionID: '1',
+                    actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
+                    actorAccountID: currentUserAccountID,
+                    created: '2026-12-01 10:00:00.000',
+                },
+            });
+        });
+
+        // When the footer renders inside the Concierge thread.
+        render(
+            <ComposeProviders components={[OnyxListItemProvider, CurrentUserPersonalDetailsProvider, LocaleContextProvider]}>
+                <ReportFooter />
+            </ComposeProviders>,
+        );
+        await waitForBatchedUpdatesWithAct();
+
+        // Then EnableNotificationsBanner is rendered in the thread footer.
+        expect(screen.UNSAFE_queryByType(EnableNotificationsBanner)).not.toBeNull();
+    });
+
+    it('does not render EnableNotificationsBanner in a task report created inside Concierge', async () => {
+        // Given a task report whose parent is the Concierge DM with an acknowledged user comment and undecided notification permission.
+        const actualUseShouldShowBanner = jest.requireActual<{default: typeof useShouldShowEnableNotificationsBanner}>('@pages/inbox/report/useShouldShowEnableNotificationsBanner').default;
+        jest.mocked(useShouldShowEnableNotificationsBanner).mockImplementation(actualUseShouldShowBanner);
+        mockLayout({isSmallScreenWidth: false, isInNarrowPaneModal: false});
+        const conciergeReportID = '100';
+        const taskReportID = '102';
+        const currentUserAccountID = 200;
+        mockedUseRoute.mockReturnValue({key: 'report', name: 'Report', params: {reportID: taskReportID}});
+        await act(async () => {
+            await Onyx.merge(ONYXKEYS.SESSION, {accountID: currentUserAccountID});
+            await Onyx.merge(ONYXKEYS.CONCIERGE_REPORT_ID, conciergeReportID);
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${taskReportID}`, {
+                reportID: taskReportID,
+                type: CONST.REPORT.TYPE.TASK,
+                parentReportID: conciergeReportID,
+                parentReportActionID: '1',
+            });
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${conciergeReportID}`, {
+                1: {
+                    reportActionID: '1',
+                    actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
+                    actorAccountID: currentUserAccountID,
+                    created: '2026-12-01 10:00:00.000',
+                },
+            });
+        });
+
+        // When the footer renders inside the task report.
+        render(
+            <ComposeProviders components={[OnyxListItemProvider, CurrentUserPersonalDetailsProvider, LocaleContextProvider]}>
+                <ReportFooter />
+            </ComposeProviders>,
+        );
+        await waitForBatchedUpdatesWithAct();
+
+        // Then EnableNotificationsBanner is not rendered in the task report footer.
+        expect(screen.UNSAFE_queryByType(EnableNotificationsBanner)).toBeNull();
     });
 });

@@ -3,32 +3,36 @@ import useOnyxState from '@hooks/useOnyxState';
 import NotificationPermission from '@libs/Notification/notificationPermission';
 import type {NotificationPermissionStatus} from '@libs/Notification/notificationPermission/types';
 import {isAddCommentAction} from '@libs/ReportActionsUtils';
-import {isConciergeChatReport} from '@libs/ReportUtils';
+import {isChatThread, isConciergeChatReport} from '@libs/ReportUtils';
 
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
-import type {Report} from '@src/types/onyx';
+import type {Report, ReportAction} from '@src/types/onyx';
 
 import type {OnyxEntry} from 'react-native-onyx';
 
 import {useEffect, useState} from 'react';
 
+function isAcceptedUserComment(action: OnyxEntry<ReportAction>, currentUserAccountID: number): boolean {
+    return isAddCommentAction(action) && action.actorAccountID === currentUserAccountID && !action.isOptimisticAction && action.pendingAction !== CONST.RED_BRICK_ROAD_PENDING_ACTION.ADD;
+}
+
 function useShouldShowEnableNotificationsBanner(report: OnyxEntry<Report>, currentUserAccountID: number): boolean {
     const isEligibleForBanner = useOnyxState((state) => {
-        if (!isConciergeChatReport(report, state[ONYXKEYS.CONCIERGE_REPORT_ID]) || !currentUserAccountID) {
+        const conciergeReportID = state[ONYXKEYS.CONCIERGE_REPORT_ID];
+        const isConciergeThread = !!conciergeReportID && report?.parentReportID === conciergeReportID && isChatThread(report);
+        if ((!isConciergeChatReport(report, conciergeReportID) && !isConciergeThread) || !currentUserAccountID) {
             return false;
         }
         if (state[ONYXKEYS.RAM_ONLY_HAS_DISMISSED_CONCIERGE_NOTIFICATION_BANNER]) {
             return false;
         }
-        const actions = state[`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${report?.reportID}`];
+        const conciergeActions = state[`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${conciergeReportID}`];
+        const threadActions = isConciergeThread ? state[`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${report?.reportID}`] : undefined;
         // Only acknowledged adds count; later edits, deletions or their errors must not undo eligibility.
-        return Object.values(actions ?? {}).some(
-            (action) =>
-                isAddCommentAction(action) &&
-                action.actorAccountID === currentUserAccountID &&
-                !action.isOptimisticAction &&
-                action.pendingAction !== CONST.RED_BRICK_ROAD_PENDING_ACTION.ADD,
+        return (
+            Object.values(conciergeActions ?? {}).some((action) => isAcceptedUserComment(action, currentUserAccountID)) ||
+            Object.values(threadActions ?? {}).some((action) => isAcceptedUserComment(action, currentUserAccountID))
         );
     });
     // Reserve the banner's space before the report list makes its initial scroll-to-end measurement.
