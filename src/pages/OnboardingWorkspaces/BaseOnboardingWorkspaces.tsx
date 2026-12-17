@@ -149,7 +149,7 @@ function BaseOnboardingWorkspaces({route, shouldUseNativeStyles}: BaseOnboarding
         returnToOriginReport();
     };
 
-    const finishOnboarding = (policy: JoinablePolicy) => {
+    const finishOnboarding = (policy: JoinablePolicy, isAskingToJoin = false) => {
         if (isFinishingOnboarding.current) {
             return;
         }
@@ -163,6 +163,8 @@ function BaseOnboardingWorkspaces({route, shouldUseNativeStyles}: BaseOnboarding
             onboardingIntent === CONST.ONBOARDING_CHOICES.JOIN_WORKSPACE || onboardingIntent === CONST.ONBOARDING_CHOICES.EMPLOYER
                 ? onboardingIntent
                 : CONST.ONBOARDING_CHOICES.LOOKING_AROUND;
+        // An Employer who asks to join already works at a company that uses Expensify, so record Submit intent. Otherwise the free plan prompt, which only targets Employer users, still shows while the request is pending.
+        const engagementChoice = isAskingToJoin && completionIntent === CONST.ONBOARDING_CHOICES.EMPLOYER ? CONST.ONBOARDING_CHOICES.SUBMIT : completionIntent;
         let onboardingMessage = isJoiningCompanyWorkspace ? joinWorkspaceOnboardingMessage : onboardingMessages[completionIntent];
         if (shouldUseSubmitFlow) {
             onboardingMessage = EMPTY_ONBOARDING_MESSAGE;
@@ -177,7 +179,7 @@ function BaseOnboardingWorkspaces({route, shouldUseNativeStyles}: BaseOnboarding
         }
 
         completeOnboarding({
-            engagementChoice: completionIntent,
+            engagementChoice,
             onboardingMessage,
             firstName: onboardingPersonalDetails?.firstName ?? '',
             lastName: onboardingPersonalDetails?.lastName ?? '',
@@ -229,7 +231,7 @@ function BaseOnboardingWorkspaces({route, shouldUseNativeStyles}: BaseOnboarding
             return;
         }
 
-        finishOnboarding(policy);
+        finishOnboarding(policy, !policy.automaticJoiningEnabled);
     };
 
     const allPolicyIDItems = Object.values(joinablePolicies ?? {})

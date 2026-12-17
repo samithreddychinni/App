@@ -1325,6 +1325,60 @@ describe('OnboardingWorkspaces Page', () => {
         await waitForBatchedUpdatesWithAct();
     });
 
+    it('should record Submit intent and keep skipping the Concierge welcome when an Employer asks to join a workspace', async () => {
+        jest.spyOn(Navigation, 'dismissModal').mockImplementation(({afterTransition} = {}) => {
+            afterTransition?.();
+        });
+        jest.spyOn(Navigation, 'setNavigationActionToMicrotaskQueue').mockImplementation((callback: () => void) => callback());
+
+        await TestHelper.signInWithTestUser();
+
+        // Given an Employer who sees a workspace that requires approval to join
+        await act(async () => {
+            await Onyx.merge(ONYXKEYS.NVP_ONBOARDING, {
+                hasCompletedGuidedSetupFlow: false,
+            });
+            await Onyx.set(ONYXKEYS.ONBOARDING_PURPOSE_SELECTED, CONST.ONBOARDING_CHOICES.EMPLOYER);
+            await Onyx.merge(ONYXKEYS.FORMS.ONBOARDING_PERSONAL_DETAILS_FORM, {
+                firstName: 'Test',
+                lastName: 'User',
+            });
+            await Onyx.set(ONYXKEYS.CONCIERGE_REPORT_ID, 'concierge-report-id');
+            await Onyx.set(ONYXKEYS.JOINABLE_POLICIES, {
+                teamPolicyID: {
+                    policyID: 'team-policy-id',
+                    policyName: 'Team Workspace',
+                    policyOwner: 'owner@test.com',
+                    employeeCount: 4,
+                    hasPendingAccess: false,
+                    automaticJoiningEnabled: false,
+                    policyType: CONST.POLICY.TYPE.TEAM,
+                },
+            });
+        });
+
+        const {unmount} = renderOnboardingWorkspacesPage(SCREENS.ONBOARDING.WORKSPACES, {backTo: ''});
+
+        await waitForBatchedUpdatesWithAct();
+
+        // When the user presses "Ask to join"
+        fireEvent.press(screen.getByText(TestHelper.translateLocal('workspace.workspaceList.askToJoin')));
+
+        // Then Submit intent is saved, so the free plan prompt (Employer users only) can't show while the request is pending,
+        // and the Concierge welcome is still skipped exactly as it was for the Employer intent
+        await waitFor(() => {
+            expect(mockCompleteOnboarding).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    engagementChoice: CONST.ONBOARDING_CHOICES.SUBMIT,
+                    shouldSkipConciergeOnboarding: true,
+                }),
+            );
+        });
+
+        unmount();
+        await waitForBatchedUpdatesWithAct();
+    });
+
     it('should complete onboarding without passing the joined workspace policyID and land on Concierge with the side panel closed', async () => {
         jest.spyOn(Navigation, 'dismissModal').mockImplementation(({afterTransition} = {}) => {
             afterTransition?.();
