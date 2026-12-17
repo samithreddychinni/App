@@ -49,8 +49,6 @@ import {canMemberRead, shouldShowPolicy as checkIfShouldShowPolicy, goBackFromIn
 
 import type {WorkspaceSplitNavigatorParamList} from '@navigation/types';
 
-import variables from '@styles/variables';
-
 import CONST from '@src/CONST';
 import type {TranslationPaths} from '@src/languages/types';
 import ONYXKEYS from '@src/ONYXKEYS';
@@ -392,7 +390,6 @@ function WorkspaceInitialPage({policyDraft, policy: policyProp, route}: Workspac
                                                 shouldRenderTooltip={isConnectionsItem && shouldShowConnectionsTooltip}
                                                 renderTooltipContent={renderConnectionsTooltip}
                                                 tooltipWrapperStyle={styles.productTrainingTooltipWrapper}
-                                                tooltipMaxWidth={shouldUseNarrowLayout ? undefined : variables.sideBarWithLHBWidth - 2 * styles.mh3.marginHorizontal}
                                                 tooltipAnchorAlignment={{horizontal: CONST.MODAL.ANCHOR_ORIGIN_HORIZONTAL.LEFT, vertical: CONST.MODAL.ANCHOR_ORIGIN_VERTICAL.TOP}}
                                                 onEducationTooltipPress={onPress}
                                                 // The workspace menu is the sidebar, which isn't the navigation-focused screen on wide layouts.

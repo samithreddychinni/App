@@ -9,8 +9,6 @@ import {dismissProductTraining} from '@libs/actions/Welcome';
 
 import {WorkspaceInitialPage} from '@pages/workspace/WorkspaceInitialPage';
 
-import variables from '@styles/variables';
-
 import CONST from '@src/CONST';
 import SCREENS from '@src/SCREENS';
 import type {Policy} from '@src/types/onyx';
@@ -79,7 +77,7 @@ jest.mock('@hooks/useThemeStyles', () => () => ({
     flexRow: {},
     gap2: {},
     gap4: {},
-    mh3: {marginHorizontal: 12},
+    mh3: {},
     mt3: {},
     mutedNormalTextLabel: {},
     overflowVisible: {},
@@ -246,7 +244,7 @@ describe('WorkspaceInitialPage', () => {
         expect(getConnectionsItemProps().shouldRenderTooltip).toBe(true);
     });
 
-    it('clamps the Connections tooltip maxWidth to the sidebar width on wide layout and hides it on resize to narrow', () => {
+    it('keeps the Connections tooltip on wide layout and hides it without dismissing when resized to narrow', () => {
         // Given a connected workspace on wide layout with Categories active
         const policy = createMock<Policy>({
             id: '1',
@@ -272,9 +270,8 @@ describe('WorkspaceInitialPage', () => {
                 typeof HighlightableMenuItem
             >;
 
-        // Then the tooltip renders with maxWidth clamped to the sidebar width
+        // Then the tooltip still renders, since the sidebar is visible next to Categories
         expect(getConnectionsItemProps().shouldRenderTooltip).toBe(true);
-        expect(getConnectionsItemProps().tooltipMaxWidth).toBe(variables.sideBarWithLHBWidth - 24);
 
         // When resizing from wide to narrow while on Categories
         mockShouldUseNarrowLayout = true;

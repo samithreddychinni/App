@@ -333,9 +333,6 @@ type MenuItemBaseProps = ForwardedFSClassProps &
         tooltipAnchorAlignment?: TooltipAnchorAlignment;
         tooltipWrapperStyle?: StyleProp<ViewStyle>;
 
-        /** Maximum width of the tooltip */
-        tooltipMaxWidth?: number;
-
         /** Any additional amount to manually adjust the horizontal position of the tooltip */
         tooltipShiftHorizontal?: number;
 
@@ -508,7 +505,6 @@ function MenuItem({
     shouldHideTooltipOnNavigate = true,
     tooltipAnchorAlignment,
     tooltipWrapperStyle = {},
-    tooltipMaxWidth,
     tooltipShiftHorizontal = 0,
     tooltipShiftVertical = 0,
     renderTooltipContent,
@@ -738,7 +734,6 @@ function MenuItem({
                 anchorAlignment={tooltipAnchorAlignment}
                 renderTooltipContent={renderTooltipContent}
                 wrapperStyle={tooltipWrapperStyle}
-                maxWidth={tooltipMaxWidth}
                 shiftHorizontal={tooltipShiftHorizontal}
                 shiftVertical={tooltipShiftVertical}
                 shouldTeleportPortalToModalLayer={shouldTeleportPortalToModalLayer}
