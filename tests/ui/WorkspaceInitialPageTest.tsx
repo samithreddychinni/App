@@ -205,6 +205,7 @@ describe('WorkspaceInitialPage', () => {
     });
 
     it('suppresses the Connections tooltip on narrow layout when Categories is active without dismissing it', () => {
+        // Given a connected workspace on narrow layout with Categories active
         const policy = createMock<Policy>({
             id: '1',
             name: 'Connected workspace',
@@ -217,6 +218,7 @@ describe('WorkspaceInitialPage', () => {
         mockShouldUseNarrowLayout = true;
         mockActiveRoute = SCREENS.WORKSPACE.CATEGORIES;
 
+        // When WorkspaceInitialPage renders
         const {rerender} = render(
             <OnyxListItemProvider>
                 <WorkspaceInitialPage {...props} />
@@ -228,10 +230,11 @@ describe('WorkspaceInitialPage', () => {
                 typeof HighlightableMenuItem
             >;
 
+        // Then the tooltip is suppressed without dismissing product training
         expect(getConnectionsItemProps().shouldRenderTooltip).toBe(false);
         expect(dismissProductTraining).not.toHaveBeenCalled();
 
-        // Navigating back to the workspace menu reveals the still-undismissed tooltip
+        // When navigating back to the workspace menu
         mockActiveRoute = SCREENS.WORKSPACE.INITIAL;
         rerender(
             <OnyxListItemProvider>
@@ -239,10 +242,12 @@ describe('WorkspaceInitialPage', () => {
             </OnyxListItemProvider>,
         );
 
+        // Then the still-undismissed tooltip renders
         expect(getConnectionsItemProps().shouldRenderTooltip).toBe(true);
     });
 
     it('clamps the Connections tooltip maxWidth to the sidebar width on wide layout and hides it on resize to narrow', () => {
+        // Given a connected workspace on wide layout with Categories active
         const policy = createMock<Policy>({
             id: '1',
             name: 'Connected workspace',
@@ -255,6 +260,7 @@ describe('WorkspaceInitialPage', () => {
         mockShouldUseNarrowLayout = false;
         mockActiveRoute = SCREENS.WORKSPACE.CATEGORIES;
 
+        // When WorkspaceInitialPage renders
         const {rerender} = render(
             <OnyxListItemProvider>
                 <WorkspaceInitialPage {...props} />
@@ -266,10 +272,11 @@ describe('WorkspaceInitialPage', () => {
                 typeof HighlightableMenuItem
             >;
 
+        // Then the tooltip renders with maxWidth clamped to the sidebar width
         expect(getConnectionsItemProps().shouldRenderTooltip).toBe(true);
         expect(getConnectionsItemProps().tooltipMaxWidth).toBe(variables.sideBarWithLHBWidth - 24);
 
-        // Resizing wide -> narrow while on Categories hides the tooltip without dismissing it
+        // When resizing from wide to narrow while on Categories
         mockShouldUseNarrowLayout = true;
         rerender(
             <OnyxListItemProvider>
@@ -277,6 +284,7 @@ describe('WorkspaceInitialPage', () => {
             </OnyxListItemProvider>,
         );
 
+        // Then the tooltip is hidden without dismissing product training
         expect(getConnectionsItemProps().shouldRenderTooltip).toBe(false);
         expect(dismissProductTraining).not.toHaveBeenCalled();
     });

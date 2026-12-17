@@ -14,6 +14,8 @@ describe('MenuItem tooltipMaxWidth', () => {
     });
 
     it('forwards tooltipMaxWidth to EducationalTooltip as maxWidth', () => {
+        // Given a MenuItem with shouldRenderTooltip and tooltipMaxWidth
+        // When MenuItem renders
         render(
             <OnyxListItemProvider>
                 <MenuItem
@@ -25,6 +27,7 @@ describe('MenuItem tooltipMaxWidth', () => {
             </OnyxListItemProvider>,
         );
 
+        // Then EducationalTooltip receives the forwarded maxWidth
         expect(EducationalTooltip).toHaveBeenCalled();
         const tooltipProps = jest.mocked(EducationalTooltip).mock.calls[0]?.[0];
         expect(tooltipProps?.maxWidth).toBe(236);
