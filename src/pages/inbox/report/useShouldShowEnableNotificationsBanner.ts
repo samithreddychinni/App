@@ -28,12 +28,8 @@ function useShouldShowEnableNotificationsBanner(report: OnyxEntry<Report>, curre
             return false;
         }
         const conciergeActions = state[`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${conciergeReportID}`];
-        const threadActions = isConciergeThread ? state[`${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${report?.reportID}`] : undefined;
         // Only acknowledged adds count; later edits, deletions or their errors must not undo eligibility.
-        return (
-            Object.values(conciergeActions ?? {}).some((action) => isAcceptedUserComment(action, currentUserAccountID)) ||
-            Object.values(threadActions ?? {}).some((action) => isAcceptedUserComment(action, currentUserAccountID))
-        );
+        return Object.values(conciergeActions ?? {}).some((action) => isAcceptedUserComment(action, currentUserAccountID));
     });
     // Reserve the banner's space before the report list makes its initial scroll-to-end measurement.
     const [permissionStatus, setPermissionStatus] = useState<NotificationPermissionStatus>(() => NotificationPermission.getStatusSync());

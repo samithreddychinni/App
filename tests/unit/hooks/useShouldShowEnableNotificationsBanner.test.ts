@@ -240,14 +240,14 @@ describe('useShouldShowEnableNotificationsBanner', () => {
         await waitFor(() => expect(result.current).toBe(true));
     });
 
-    it('returns true in a Concierge chat thread when only the thread has an accepted user message', async () => {
+    it('returns false in a Concierge chat thread when only the thread has an accepted user message', async () => {
         // Given no user message in the main Concierge DM, but an accepted user message inside the Concierge thread.
         await setReportActions([]);
         await setReportActions([acceptedMessage], THREAD_REPORT_ACTIONS_KEY);
         // When the Concierge chat thread opens.
         const {result} = renderHook(() => useShouldShowEnableNotificationsBanner(conciergeThreadReport, CURRENT_USER_ACCOUNT_ID));
-        // Then the thread's own acknowledged message makes the banner eligible.
-        await waitFor(() => expect(result.current).toBe(true));
+        // Then eligibility depends only on an acknowledged user comment in the parent Concierge DM.
+        await waitFor(() => expect(result.current).toBe(false));
     });
 
     it('waits for acknowledgement in a Concierge chat thread before showing the banner', async () => {
