@@ -47,7 +47,7 @@ type UseOptimisticSearchTrackingParams = {
  * and a `trackingState` object to pass to `useStableOptimisticSortedData`.
  */
 function useOptimisticSearchTracking({searchResults, queryJSON, currentUserAccountID, transactions, reportActions}: UseOptimisticSearchTrackingParams) {
-    const {type} = queryJSON;
+    const {type, groupBy} = queryJSON;
 
     const hasPendingWriteOnMount = hasPendingSearchWrite();
     const initialWatchKey = hasPendingWriteOnMount ? getSearchWriteWatchKey() : undefined;
@@ -133,9 +133,9 @@ function useOptimisticSearchTracking({searchResults, queryJSON, currentUserAccou
             return cleanup;
         }
 
-        // Step 2: stop tracking an expense the query filters out. The server never returns it, so tracking
-        // would otherwise never resolve.
-        if (isTransactionSearchType(type) && !doesOptimisticTransactionMatchQuery) {
+        // Step 2: stop tracking an expense the query filters out, or one a grouped list never shows as a row. The server never
+        // returns the former and group rows hold no top-level transaction, so tracking would otherwise never resolve.
+        if (isTransactionSearchType(type) && (!doesOptimisticTransactionMatchQuery || !!groupBy)) {
             clearOptimisticTracking();
             return;
         }
@@ -167,7 +167,7 @@ function useOptimisticSearchTracking({searchResults, queryJSON, currentUserAccou
         tracking.hasSwappedFromParent = true;
         const rafID = requestAnimationFrame(() => setOptimisticWatchKey(childKey));
         return () => cancelAnimationFrame(rafID);
-    }, [isOptimisticTrackingCleared, optimisticWatchKey, transactions, type, doesOptimisticTransactionMatchQuery]);
+    }, [isOptimisticTrackingCleared, optimisticWatchKey, transactions, type, groupBy, doesOptimisticTransactionMatchQuery]);
 
     // Augment search data with the optimistic transaction (before it appears in server snapshot).
     const searchDataWithOptimisticTransaction = (() => {

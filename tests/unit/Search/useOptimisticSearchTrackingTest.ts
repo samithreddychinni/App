@@ -169,6 +169,23 @@ describe('useOptimisticSearchTracking', () => {
         expect(result.current.showPendingExpensePlaceholder).toBe(false);
     });
 
+    it('stops tracking and hides the skeleton row when the search is grouped', () => {
+        // Given a submission whose expense is still pending
+        markPendingSearchWrite();
+        setSearchWriteWatchKey(TRANSACTION_KEY);
+
+        // When Search mounts with a group-by query, whose rows are groups and never hold the new expense as a top-level row
+        const queryJSON = buildSearchQueryJSON('type:expense group-by:merchant');
+        if (!queryJSON) {
+            throw new Error('Expected a valid group-by query');
+        }
+        const {result} = renderTracking(queryJSON.hash, {queryJSON});
+
+        // Then tracking stops right away instead of leaving the skeleton row until the 10s timeout
+        expect(result.current.trackingState.isOptimisticTrackingCleared).toBe(true);
+        expect(result.current.showPendingExpensePlaceholder).toBe(false);
+    });
+
     it('adds only matching optimistic IOU actions and preserves snapshot entries', () => {
         // Given a pending expense and real IOU actions with matching, missing and different metadata
         markPendingSearchWrite();
