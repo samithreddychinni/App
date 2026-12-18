@@ -87,9 +87,27 @@ describe('saveTextFile', () => {
         expect(mockWriteFile).toHaveBeenCalledWith('/cache/onyx-state.txt', options.content, 'utf8');
         expect(mockShareOpen).toHaveBeenCalledWith({
             url: 'file:///cache/onyx-state.txt',
+            type: 'text/plain',
             failOnCancel: false,
         });
         expect(mockUnlink).toHaveBeenCalledWith('/cache/onyx-state.txt');
+    });
+
+    it('shares a file with an unknown extension as plain text so Android does not send */*', async () => {
+        // Given an ABA payment file, whose .aba extension has no registered MIME type
+        mockWriteFile.mockResolvedValueOnce(undefined);
+        mockShareOpen.mockResolvedValueOnce({success: true, message: ''});
+        mockUnlink.mockResolvedValueOnce(undefined);
+
+        // When saving the file
+        await saveTextFileNative({fileName: 'ABA_Report_test.aba', content: 'example'});
+
+        // Then the share sheet gets an explicit text/plain type that the Share intent handler accepts
+        expect(mockShareOpen).toHaveBeenCalledWith({
+            url: 'file:///cache/ABA_Report_test.aba',
+            type: 'text/plain',
+            failOnCancel: false,
+        });
     });
 
     it('removes the native temporary file and propagates a share failure', async () => {
