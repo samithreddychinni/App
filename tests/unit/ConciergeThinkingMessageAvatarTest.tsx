@@ -143,4 +143,15 @@ describe('ConciergeThinkingMessage avatar prop integration', () => {
             expect(mockCapturedAvatarProps.accountID).toBe(customAgentAccountID);
         });
     });
+
+    describe('Status label font scaling', () => {
+        test('should disable native font scaling on the status label because its size is already scaled', () => {
+            // Given a room where an agent is processing with a status label
+            // When the thinking bubble renders
+            render(<ConciergeThinkingMessage reportID={mockAdminRoom.reportID} />);
+
+            // Then the label must not be scaled a second time by the system font scale
+            expect(screen.getByText('Thinking...').props.allowFontScaling).toBe(false);
+        });
+    });
 });
