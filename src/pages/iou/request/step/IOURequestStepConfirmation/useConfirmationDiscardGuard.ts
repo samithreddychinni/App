@@ -4,6 +4,8 @@
  */
 import useDiscardChangesConfirmation from '@hooks/useDiscardChangesConfirmation';
 
+import {removeDraftTransactionsByIDs} from '@userActions/TransactionEdit';
+
 import type {IOURequestType} from '@src/CONST';
 
 import {useState} from 'react';
@@ -20,6 +22,9 @@ type UseConfirmationDiscardGuardParams = {
 
     /** Whether the expense is being submitted, which leaves the confirmation on purpose */
     isSubmitting: boolean;
+
+    /** The flow's drafts, which Discard removes */
+    draftTransactionIDs: string[] | undefined;
 
     /** Runs when the user picks Cancel and stays on the confirmation */
     onCancel: () => void;
@@ -41,6 +46,7 @@ function useConfirmationDiscardGuard({
     requestType,
     isAmountSet,
     isSubmitting,
+    draftTransactionIDs,
     onCancel,
 }: UseConfirmationDiscardGuardParams): UseConfirmationDiscardGuardResult {
     const [hasUnsavedAmountInput, setHasUnsavedAmountInput] = useState(false);
@@ -54,6 +60,8 @@ function useConfirmationDiscardGuard({
     const {suppressDiscardPrompt} = useDiscardChangesConfirmation({
         getHasUnsavedChanges: () => shouldConfirmDiscardingChanges && !isSubmitting && (isAmountSet || hasUnsavedAmountInput),
         onVisibilityChange: setIsDiscardModalVisible,
+        // A reload or a direct link opens this page without clearing old drafts, so discarded values would come back
+        onConfirm: () => removeDraftTransactionsByIDs(draftTransactionIDs),
         onCancel,
     });
 

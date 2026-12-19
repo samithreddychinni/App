@@ -6,18 +6,27 @@ import useConfirmationDiscardGuard from '@pages/iou/request/step/IOURequestStepC
 import type {UseConfirmationDiscardGuardParams} from '@pages/iou/request/step/IOURequestStepConfirmation/useConfirmationDiscardGuard';
 
 import CONST from '@src/CONST';
+import ONYXKEYS from '@src/ONYXKEYS';
+
+import Onyx from 'react-native-onyx';
+
+import createRandomTransaction from '../../utils/collections/transaction';
+import getOnyxValue from '../../utils/getOnyxValue';
+import waitForBatchedUpdates from '../../utils/waitForBatchedUpdates';
 
 let mockGetHasUnsavedChanges: () => boolean = () => false;
 let mockOnVisibilityChange: UseDiscardChangesConfirmationOptions['onVisibilityChange'];
 let mockOnCancel: UseDiscardChangesConfirmationOptions['onCancel'];
+let mockOnConfirm: UseDiscardChangesConfirmationOptions['onConfirm'];
 const mockSuppressDiscardPrompt = jest.fn();
 
 jest.mock('@hooks/useDiscardChangesConfirmation', () => ({
     __esModule: true,
-    default: ({getHasUnsavedChanges, onVisibilityChange, onCancel}: UseDiscardChangesConfirmationOptions) => {
+    default: ({getHasUnsavedChanges, onVisibilityChange, onCancel, onConfirm}: UseDiscardChangesConfirmationOptions) => {
         mockGetHasUnsavedChanges = getHasUnsavedChanges;
         mockOnVisibilityChange = onVisibilityChange;
         mockOnCancel = onCancel;
+        mockOnConfirm = onConfirm;
         return {suppressDiscardPrompt: mockSuppressDiscardPrompt};
     },
 }));
@@ -27,6 +36,7 @@ const untouchedFlowStart: UseConfirmationDiscardGuardParams = {
     requestType: CONST.IOU.REQUEST_TYPE.MANUAL,
     isAmountSet: false,
     isSubmitting: false,
+    draftTransactionIDs: undefined,
     onCancel: () => {},
 };
 
@@ -116,6 +126,21 @@ describe('useConfirmationDiscardGuard', () => {
 
         // Then the page gets to put the cursor back in the field the user was typing in
         expect(refocusActiveField).toHaveBeenCalledTimes(1);
+    });
+
+    it('removes the draft when the user picks Discard', async () => {
+        // Given the form that opens the flow, where the user typed an amount into the draft
+        Onyx.init({keys: ONYXKEYS});
+        const draftKey = `${ONYXKEYS.COLLECTION.TRANSACTION_DRAFT}${CONST.IOU.OPTIMISTIC_TRANSACTION_ID}` as const;
+        await Onyx.set(draftKey, {...createRandomTransaction(1), transactionID: CONST.IOU.OPTIMISTIC_TRANSACTION_ID, amount: 4200, isAmountSet: true});
+        renderHook(() => useConfirmationDiscardGuard({...untouchedFlowStart, isAmountSet: true, draftTransactionIDs: [CONST.IOU.OPTIMISTIC_TRANSACTION_ID]}));
+
+        // When the user leaves and picks Discard on the prompt
+        await mockOnConfirm?.();
+        await waitForBatchedUpdates();
+
+        // Then the draft is gone, so a link that opens the form again doesn't bring the amount back
+        expect(await getOnyxValue(draftKey)).toBeUndefined();
     });
 
     it('does not ask on a form that a later step shows', () => {

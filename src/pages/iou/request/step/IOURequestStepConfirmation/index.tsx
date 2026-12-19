@@ -414,6 +414,7 @@ function IOURequestStepConfirmationContent({report: reportReal, reportDraft, rou
         requestType,
         isAmountSet: !!transaction?.isAmountSet,
         isSubmitting: isConfirmed,
+        draftTransactionIDs,
         onCancel: refocusActiveField,
     });
 
