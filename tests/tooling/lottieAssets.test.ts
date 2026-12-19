@@ -74,7 +74,7 @@ test('emits the Lottie player binary as a content-hashed file', async () => {
 
         // Then it is emitted unchanged under a hashed name that keeps the player's name, because the prefetch list matches on that name
         const files = await readdir(outputPath, {recursive: true});
-        const binaries = files.filter((file) => /dotlottie-player\.[0-9a-f]+\.wasm$/.test(file));
+        const binaries = files.filter((file) => /dotlottie-player\.[0-9a-f]{10}\.wasm$/.test(file));
         expect(binaries).toHaveLength(1);
         expect(await readFile(path.join(outputPath, binaries.at(0) ?? ''))).toEqual(await readFile(wasmPath));
     } finally {
