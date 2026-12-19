@@ -14,6 +14,7 @@ import CONST from '@src/CONST';
 import type {AppRegistry as WebAppRegistry} from 'react-native-web';
 
 import {setWasmUrl} from '@lottiefiles/dotlottie-react';
+import dotLottieWasmUrl from '@lottiefiles/dotlottie-web/dotlottie-player.wasm';
 import {AppRegistry} from 'react-native';
 
 import type PlatformSpecificUpdater from './types';
@@ -126,8 +127,9 @@ export default function () {
     // Initialize Cache API
     CacheAPI.init();
 
-    // dotlottie-web loads its WASM binary from a third-party CDN that our Content Security Policy blocks, so it must point at the Expensify CDN proxy before the app renders
-    setWasmUrl(CONST.DOTLOTTIE_WASM_URL);
+    // dotlottie-web loads its WASM binary from a third-party CDN that our Content Security Policy blocks, so it must point at the copy in our build before the app renders.
+    // The build prefetches that copy with the animations, so they can start as soon as their page opens.
+    setWasmUrl(dotLottieWasmUrl);
 
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- on web `react-native` resolves to react-native-web, whose AppRegistry takes a DOM node
     (AppRegistry.runApplication as unknown as WebAppRegistry['runApplication'])(Config.APP_NAME, {

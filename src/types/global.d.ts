@@ -39,6 +39,11 @@ declare module '*.lottie' {
     export default value;
 }
 
+declare module '*.wasm' {
+    const value: string;
+    export default value;
+}
+
 // Allows to add generic type in require
 // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
 interface NodeRequire {
