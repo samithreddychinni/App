@@ -592,8 +592,7 @@ const getCommonConfiguration = async ({file = '.env', platform = 'web', isDevSer
                     new RspackPreloadPlugin({
                         rel: 'prefetch',
                         as: 'fetch',
-                        // No animation can draw before the player's WASM binary is loaded, so it's downloaded ahead of time too.
-                        fileWhitelist: [/\.lottie$/, /dotlottie-player.*\.wasm$/],
+                        fileWhitelist: [/\.lottie$/],
                         htmlPlugin: HtmlPlugin,
                     }),
                     new rspack.ProvidePlugin({process: 'process/browser'}),

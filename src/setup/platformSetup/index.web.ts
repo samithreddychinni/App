@@ -13,7 +13,7 @@ import CONST from '@src/CONST';
 
 import type {AppRegistry as WebAppRegistry} from 'react-native-web';
 
-import {setWasmUrl} from '@lottiefiles/dotlottie-react';
+import {DotLottie, setWasmUrl} from '@lottiefiles/dotlottie-react';
 import dotLottieWasmUrl from '@lottiefiles/dotlottie-web/dotlottie-player.wasm';
 import {AppRegistry} from 'react-native';
 
@@ -128,8 +128,13 @@ export default function () {
     CacheAPI.init();
 
     // dotlottie-web loads its WASM binary from a third-party CDN that our Content Security Policy blocks, so it must point at the copy in our build before the app renders.
-    // The build prefetches that copy with the animations, so they can start as soon as their page opens.
+    // No animation can draw before the binary is loaded, so start loading it now instead of when the first animation mounts. Safari ignores prefetch links, so this isn't one.
     setWasmUrl(dotLottieWasmUrl);
+    DotLottie.preload().catch((error: unknown) => {
+        // Soft-fail: the player loads the binary again when an animation mounts, so we only log the error to the console
+        // eslint-disable-next-line no-console
+        console.warn('[Lottie] failed to preload the player', error);
+    });
 
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- on web `react-native` resolves to react-native-web, whose AppRegistry takes a DOM node
     (AppRegistry.runApplication as unknown as WebAppRegistry['runApplication'])(Config.APP_NAME, {
