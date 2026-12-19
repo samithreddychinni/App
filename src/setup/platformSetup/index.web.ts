@@ -128,7 +128,7 @@ export default function () {
     CacheAPI.init();
 
     // dotlottie-web loads its WASM binary from a third-party CDN that our Content Security Policy blocks, so it must point at the copy in our build before the app renders.
-    // No animation can draw before the binary is loaded, so start loading it now instead of when the first animation mounts. Safari ignores prefetch links, so this isn't one.
+    // No animation can draw before the binary is loaded, so start loading it now instead of when the first animation mounts. A prefetch link wouldn't do, because Safari ignores those.
     DotLottie.setWasmUrl(dotLottieWasmUrl);
     DotLottie.preload().catch((error: unknown) => {
         // Soft-fail: the player loads the binary again when an animation mounts, so we only log the error to the console

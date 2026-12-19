@@ -1,6 +1,6 @@
 import {expect, test} from 'bun:test';
 
-/** Small Lottie archives must load as files because they have no data URL MIME type, and the Lottie player's WASM binary must be a file we can prefetch. */
+/** Small Lottie archives must load as files because they have no data URL MIME type, and the Lottie player's WASM binary must be a file it can download. */
 import {createRsbuild} from '@rsbuild/core';
 import {mkdtemp, readFile, readdir, rm} from 'fs/promises';
 import {tmpdir} from 'os';
@@ -72,7 +72,7 @@ test('emits the Lottie player binary as a content-hashed file', async () => {
         });
         await rsbuild.build();
 
-        // Then it is emitted unchanged under a hashed name that keeps the player's name, because the prefetch list matches on that name
+        // Then it is emitted unchanged under a hashed name, because only hashed files get the long-lived cache header
         const files = await readdir(outputPath, {recursive: true});
         const binaries = files.filter((file) => /dotlottie-player\.[0-9a-f]{10}\.wasm$/.test(file));
         expect(binaries).toHaveLength(1);

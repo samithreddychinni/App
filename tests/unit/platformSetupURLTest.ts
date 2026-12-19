@@ -4,13 +4,13 @@ import {isSharedProductHost, readExperienceCookie} from '@libs/ExperienceCookie'
 
 import CONST from '@src/CONST';
 
-import {setWasmUrl} from '@lottiefiles/dotlottie-react';
+import {DotLottie} from '@lottiefiles/dotlottie-web';
 import dotLottieWasmUrl from '@lottiefiles/dotlottie-web/dotlottie-player.wasm';
 import {AppRegistry} from 'react-native';
 
 import type platformSetupImpl from '../../src/setup/platformSetup/index';
 
-jest.mock('@lottiefiles/dotlottie-react', () => ({setWasmUrl: jest.fn()}));
+jest.mock('@lottiefiles/dotlottie-web', () => ({DotLottie: {setWasmUrl: jest.fn(), preload: jest.fn(() => Promise.resolve())}}));
 jest.mock('@libs/CacheAPI', () => ({__esModule: true, default: {init: jest.fn()}}));
 jest.mock('@libs/checkForUpdates', () => ({__esModule: true, default: jest.fn()}));
 jest.mock('@libs/DateUtils', () => ({__esModule: true, default: {startCurrentDateUpdater: jest.fn()}}));
@@ -111,24 +111,45 @@ describe('web startup URL', () => {
 describe('dotlottie WASM binary', () => {
     beforeEach(() => {
         jest.spyOn(AppRegistry, 'runApplication').mockImplementation(() => {});
-        jest.mocked(setWasmUrl).mockClear();
+        jest.spyOn(DotLottie, 'setWasmUrl').mockClear();
+        jest.spyOn(DotLottie, 'preload').mockClear().mockResolvedValue(undefined);
     });
 
     afterEach(() => {
         jest.restoreAllMocks();
     });
 
-    it('loads from our own build before the app renders', () => {
-        // Given web startup, where dotlottie would otherwise fetch its WASM binary from a third-party CDN that the Content Security Policy blocks
+    it('starts loading from our own build before the app renders', () => {
+        // Given web startup, where dotlottie would otherwise fetch its WASM binary from a third-party CDN, and only once the first animation mounts
         const runApplication = jest.mocked(AppRegistry.runApplication);
+        const setWasmUrl = jest.spyOn(DotLottie, 'setWasmUrl');
+        const preload = jest.spyOn(DotLottie, 'preload');
 
         // When web setup starts the app
         platformSetup();
 
-        // Then the WASM URL points at the copy the build emits and prefetches, before any Lottie animation can render
+        // Then the player points at the copy the build emits, because a load that has already started keeps its old URL
         expect(setWasmUrl).toHaveBeenCalledTimes(1);
         expect(setWasmUrl).toHaveBeenCalledWith(dotLottieWasmUrl);
-        expect(jest.mocked(setWasmUrl).mock.invocationCallOrder.at(0)).toBeLessThan(runApplication.mock.invocationCallOrder.at(0) ?? 0);
+        expect(setWasmUrl.mock.invocationCallOrder.at(0)).toBeLessThan(preload.mock.invocationCallOrder.at(0) ?? 0);
+
+        // Then the download starts before the app renders, so the first animation doesn't have to wait for it
+        expect(preload).toHaveBeenCalledTimes(1);
+        expect(preload.mock.invocationCallOrder.at(0)).toBeLessThan(runApplication.mock.invocationCallOrder.at(0) ?? 0);
+    });
+
+    it('still starts the app when the binary fails to load', async () => {
+        // Given a network that can't deliver the binary
+        const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        jest.spyOn(DotLottie, 'preload').mockRejectedValue(new Error('offline'));
+
+        // When web setup starts the app
+        platformSetup();
+        await Promise.resolve();
+
+        // Then the app still renders and the failure is only logged, because the player tries again when an animation mounts
+        expect(AppRegistry.runApplication).toHaveBeenCalledTimes(1);
+        expect(warn).toHaveBeenCalledWith('[Lottie] failed to preload the player', expect.any(Error));
     });
 });
 
