@@ -19,6 +19,7 @@ import {View} from 'react-native';
 import type {LottieViewProps, LottieViewRef} from './LottieView/types';
 
 import LottieView from './LottieView';
+import preloadPlayer from './preloadPlayer';
 
 type Props = {
     source: DotLottieAnimation;
@@ -41,6 +42,11 @@ function Lottie({ref, source, webStyle, shouldLoadAfterInteractions, ...props}: 
     useEffect(() => {
         setAnimationFile(source.file);
     }, [setAnimationFile, source.file]);
+
+    // The player mounts only after the splash screen and transitions are done, so load its binary while we wait for them.
+    useEffect(() => {
+        preloadPlayer();
+    }, []);
 
     useEffect(() => {
         if (!shouldLoadAfterInteractions) {
