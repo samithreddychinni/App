@@ -5,6 +5,7 @@ import {isSharedProductHost, readExperienceCookie} from '@libs/ExperienceCookie'
 import CONST from '@src/CONST';
 
 import {setWasmUrl} from '@lottiefiles/dotlottie-react';
+import dotLottieWasmUrl from '@lottiefiles/dotlottie-web/dotlottie-player.wasm';
 import {AppRegistry} from 'react-native';
 
 import type platformSetupImpl from '../../src/setup/platformSetup/index';
@@ -117,16 +118,16 @@ describe('dotlottie WASM binary', () => {
         jest.restoreAllMocks();
     });
 
-    it('loads from the Expensify CDN proxy before the app renders', () => {
+    it('loads from our own build before the app renders', () => {
         // Given web startup, where dotlottie would otherwise fetch its WASM binary from a third-party CDN that the Content Security Policy blocks
         const runApplication = jest.mocked(AppRegistry.runApplication);
 
         // When web setup starts the app
         platformSetup();
 
-        // Then the WASM URL points at the Expensify CDN proxy before any Lottie animation can render
+        // Then the WASM URL points at the copy the build emits and prefetches, before any Lottie animation can render
         expect(setWasmUrl).toHaveBeenCalledTimes(1);
-        expect(setWasmUrl).toHaveBeenCalledWith(CONST.DOTLOTTIE_WASM_URL);
+        expect(setWasmUrl).toHaveBeenCalledWith(dotLottieWasmUrl);
         expect(jest.mocked(setWasmUrl).mock.invocationCallOrder.at(0)).toBeLessThan(runApplication.mock.invocationCallOrder.at(0) ?? 0);
     });
 });
