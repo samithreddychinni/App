@@ -68,12 +68,28 @@ function useParticipantPickerState({transaction, iouType, action, reportID, repo
     // Opens on its own once per expense, so coming back without a pick doesn't reopen it.
     const autoOpenedForTransactionIDRef = useRef<string | undefined>(undefined);
     useEffect(() => {
-        // The confirmation is also a tab of `IOURequestStartPage`, so only the focused tab opens it.
-        if (!shouldAutoOpenParticipantPicker || !isFocused || autoOpenedForTransactionIDRef.current === activeTransactionID) {
+        if (!shouldAutoOpenParticipantPicker || autoOpenedForTransactionIDRef.current === activeTransactionID) {
             return;
         }
-        autoOpenedForTransactionIDRef.current = activeTransactionID;
-        openParticipantPicker();
+        // The confirmation is also a tab of `IOURequestStartPage`, so only the focused tab opens it. After a reload the
+        // picker can already be open on top of this page, and going back from it must not open it again.
+        if (!isFocused) {
+            autoOpenedForTransactionIDRef.current = activeTransactionID;
+            return;
+        }
+        let isCancelled = false;
+        // With a draft already in Onyx this effect runs before the parent navigator has saved its state. Navigating at
+        // that point would open the picker in a second modal, without this page under it.
+        Navigation.isNavigationReady().then(() => {
+            if (isCancelled) {
+                return;
+            }
+            autoOpenedForTransactionIDRef.current = activeTransactionID;
+            openParticipantPicker();
+        });
+        return () => {
+            isCancelled = true;
+        };
     }, [shouldAutoOpenParticipantPicker, isFocused, activeTransactionID, openParticipantPicker]);
 
     useEffect(() => {

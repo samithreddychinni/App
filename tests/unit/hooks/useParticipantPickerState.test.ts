@@ -1,5 +1,7 @@
 import {act, renderHook} from '@testing-library/react-native';
 
+import Navigation from '@libs/Navigation/Navigation';
+
 import type {IOURequestStepConfirmationProps} from '@pages/iou/request/step/IOURequestStepConfirmation/types';
 import useParticipantPickerState from '@pages/iou/request/step/IOURequestStepConfirmation/useParticipantPickerState';
 
@@ -15,6 +17,7 @@ import type {Participant} from '@src/types/onyx/IOU';
 
 import type * as ReactNavigation from '@react-navigation/native';
 
+import {useEffect} from 'react';
 import Onyx from 'react-native-onyx';
 
 import createRandomPolicy from '../../utils/collections/policies';
@@ -40,10 +43,11 @@ const selfDMParticipant: Participant = {accountID: 0, reportID: '200', isPolicyE
 
 let mockDefaultParticipants: Participant[] = [];
 let mockDefaultPolicy: Policy | undefined;
+let mockIsFocused = true;
 
 jest.mock('@react-navigation/native', () => ({
     ...jest.requireActual<typeof ReactNavigation>('@react-navigation/native'),
-    useIsFocused: () => true,
+    useIsFocused: () => mockIsFocused,
 }));
 
 jest.mock('@hooks/useDefaultParticipants', () => ({
@@ -136,6 +140,7 @@ describe('useParticipantPickerState', () => {
         jest.clearAllMocks();
         mockDefaultParticipants = [workspaceChatParticipant];
         mockDefaultPolicy = workspacePolicy;
+        mockIsFocused = true;
         await Onyx.clear();
         await waitForBatchedUpdates();
     });
@@ -230,5 +235,85 @@ describe('useParticipantPickerState', () => {
         expect(mockedSetTransactionReport).toHaveBeenCalledWith(TRANSACTION_ID, {reportID: CONST.REPORT.UNREPORTED_REPORT_ID}, true);
         expect(mockedSetParams).toHaveBeenCalledWith({iouType: CONST.IOU.TYPE.TRACK});
         expect(mockedSetMoneyRequestCurrency).not.toHaveBeenCalled();
+    });
+
+    describe('opening the picker on its own', () => {
+        const draft = createDraftWithoutParticipants();
+        const renderPicker = (wrapper?: ({children}: {children: React.ReactNode}) => React.ReactNode) =>
+            renderHook(
+                () =>
+                    useParticipantPickerState({
+                        transaction: draft,
+                        iouType: CONST.IOU.TYPE.PAY,
+                        action: CONST.IOU.ACTION.CREATE,
+                        reportID: REPORT_ID,
+                        reportDrafts: undefined,
+                        navigation,
+                        isManualRequest: true,
+                    }),
+                {wrapper},
+            );
+        let navigateSpy: jest.SpyInstance;
+
+        beforeEach(() => {
+            mockDefaultParticipants = [];
+            mockDefaultPolicy = undefined;
+            Navigation.setIsNavigationReady();
+            navigateSpy = jest.spyOn(Navigation, 'navigate').mockImplementation(() => {});
+        });
+
+        afterEach(() => {
+            navigateSpy.mockRestore();
+        });
+
+        it('waits until the parent navigator has mounted when the draft already exists', async () => {
+            // Given a draft left by an earlier flow, and a parent that saves its state in an effect as a navigator does
+            let isParentMounted = false;
+            let wasParentMountedOnNavigate: boolean | undefined;
+            navigateSpy.mockImplementation(() => {
+                wasParentMountedOnNavigate = isParentMounted;
+            });
+            function ParentNavigator({children}: {children: React.ReactNode}) {
+                useEffect(() => {
+                    isParentMounted = true;
+                }, []);
+                return children;
+            }
+
+            // When the confirmation mounts with that draft
+            renderPicker(ParentNavigator);
+            await act(waitForBatchedUpdates);
+
+            // Then the picker opens once and after the parent, because opening it earlier puts it in a second modal
+            expect(navigateSpy).toHaveBeenCalledTimes(1);
+            expect(wasParentMountedOnNavigate).toBe(true);
+        });
+
+        it('does not open the picker after the confirmation unmounts', async () => {
+            // Given a confirmation that has just mounted
+            const {unmount} = renderPicker();
+
+            // When the user leaves it before the picker opens
+            unmount();
+            await act(waitForBatchedUpdates);
+
+            // Then nothing opens, because the flow is gone
+            expect(navigateSpy).not.toHaveBeenCalled();
+        });
+
+        it('does not open the picker again when it was already open on top after a reload', async () => {
+            // Given a reload with the picker open, so the confirmation mounts under it without focus
+            mockIsFocused = false;
+            const {rerender} = renderPicker();
+            await act(waitForBatchedUpdates);
+
+            // When the user goes back to the confirmation
+            mockIsFocused = true;
+            rerender({});
+            await act(waitForBatchedUpdates);
+
+            // Then the picker stays closed, because the user has just left it
+            expect(navigateSpy).not.toHaveBeenCalled();
+        });
     });
 });
