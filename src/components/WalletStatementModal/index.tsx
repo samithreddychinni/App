@@ -12,6 +12,7 @@ import type {WebViewMessageEvent, WebViewNavigation} from 'react-native-webview'
 import type {ValueOf} from 'type-fest';
 
 import {guidedSetupAndTourStatusSelector} from '@selectors/Onboarding';
+import {validTransactionDraftIDsSelector} from '@selectors/TransactionDraft';
 import React, {useRef} from 'react';
 import {StyleSheet, View} from 'react-native';
 import {WebView} from 'react-native-webview';
@@ -34,6 +35,7 @@ function WalletStatementModal({statementPageURL}: WalletStatementProps) {
     const hasCompletedGuidedSetupFlow = guidedSetupAndTourStatus?.hasCompletedGuidedSetupFlow;
     const [conciergePersonalDetails] = usePersonalDetailsByIDs([CONST.ACCOUNT_ID.CONCIERGE]);
     const delegateAccountID = useDelegateAccountID();
+    const [draftTransactionIDs] = useOnyx(ONYXKEYS.COLLECTION.TRANSACTION_DRAFT, {selector: validTransactionDraftIDsSelector});
 
     const webViewRef = useRef<WebView>(null);
 
@@ -66,6 +68,7 @@ function WalletStatementModal({statementPageURL}: WalletStatementProps) {
             delegateAccountID,
             parsedData.type,
             parsedData.url,
+            draftTransactionIDs,
         );
     };
 

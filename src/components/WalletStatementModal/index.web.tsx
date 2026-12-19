@@ -9,6 +9,7 @@ import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
 
 import {guidedSetupAndTourStatusSelector} from '@selectors/Onboarding';
+import {validTransactionDraftIDsSelector} from '@selectors/TransactionDraft';
 import React, {useEffect, useRef} from 'react';
 import {StyleSheet, View} from 'react-native';
 
@@ -29,6 +30,7 @@ function WalletStatementModal({statementPageURL}: WalletStatementProps) {
     const hasCompletedGuidedSetupFlow = guidedSetupAndTourStatus?.hasCompletedGuidedSetupFlow;
     const [conciergePersonalDetails] = usePersonalDetailsByIDs([CONST.ACCOUNT_ID.CONCIERGE]);
     const delegateAccountID = useDelegateAccountID();
+    const [draftTransactionIDs] = useOnyx(ONYXKEYS.COLLECTION.TRANSACTION_DRAFT, {selector: validTransactionDraftIDsSelector});
     const iframeRef = useRef<HTMLIFrameElement>(null);
     const statementPageOrigin = new URL(statementPageURL).origin;
 
@@ -54,6 +56,7 @@ function WalletStatementModal({statementPageURL}: WalletStatementProps) {
             delegateAccountID,
             type,
             url,
+            draftTransactionIDs,
         );
     };
 

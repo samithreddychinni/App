@@ -1,12 +1,10 @@
-import Navigation from '@libs/Navigation/Navigation';
 import {generateReportID} from '@libs/ReportUtils';
 
+import {startMoneyRequest} from '@userActions/IOU/MoneyRequest';
 import type {IntroSelected} from '@userActions/Report';
 import {navigateToConciergeChat} from '@userActions/Report';
 
 import CONST from '@src/CONST';
-import ROUTES from '@src/ROUTES';
-import type {Route} from '@src/ROUTES';
 import type {PersonalDetailsList} from '@src/types/onyx';
 
 import type {OnyxEntry} from 'react-native-onyx';
@@ -24,6 +22,7 @@ function handleWalletStatementNavigation(
     delegateAccountID: number | undefined,
     type?: string,
     url?: string,
+    draftTransactionIDs?: string[],
 ): void {
     if (!type || (type !== CONST.WALLET.WEB_MESSAGE_TYPE.STATEMENT && type !== CONST.WALLET.WEB_MESSAGE_TYPE.CONCIERGE)) {
         return;
@@ -43,30 +42,12 @@ function handleWalletStatementNavigation(
     }
 
     if (type === CONST.WALLET.WEB_MESSAGE_TYPE.STATEMENT && url) {
-        const iouRoutes: Record<string, Route> = {
-            [CONST.WALLET.STATEMENT_ACTIONS.SUBMIT_EXPENSE]: ROUTES.MONEY_REQUEST_CREATE.getRoute(
-                CONST.IOU.ACTION.CREATE,
-                CONST.IOU.TYPE.SUBMIT,
-                CONST.IOU.OPTIMISTIC_TRANSACTION_ID,
-                generateReportID(),
-            ),
-            [CONST.WALLET.STATEMENT_ACTIONS.PAY_SOMEONE]: ROUTES.MONEY_REQUEST_CREATE.getRoute(
-                CONST.IOU.ACTION.CREATE,
-                CONST.IOU.TYPE.PAY,
-                CONST.IOU.OPTIMISTIC_TRANSACTION_ID,
-                String(CONST.DEFAULT_NUMBER_ID),
-            ),
-            [CONST.WALLET.STATEMENT_ACTIONS.SPLIT_EXPENSE]: ROUTES.MONEY_REQUEST_CREATE.getRoute(
-                CONST.IOU.ACTION.CREATE,
-                CONST.IOU.TYPE.SPLIT,
-                CONST.IOU.OPTIMISTIC_TRANSACTION_ID,
-                generateReportID(),
-            ),
-        };
-
-        const navigateToIOURoute = Object.keys(iouRoutes).find((iouRoute) => url.includes(iouRoute));
-        if (navigateToIOURoute && iouRoutes[navigateToIOURoute]) {
-            Navigation.navigate(iouRoutes[navigateToIOURoute]);
+        if (url.includes(CONST.WALLET.STATEMENT_ACTIONS.SUBMIT_EXPENSE)) {
+            startMoneyRequest(CONST.IOU.TYPE.SUBMIT, generateReportID(), draftTransactionIDs);
+        } else if (url.includes(CONST.WALLET.STATEMENT_ACTIONS.PAY_SOMEONE)) {
+            startMoneyRequest(CONST.IOU.TYPE.PAY, String(CONST.DEFAULT_NUMBER_ID), draftTransactionIDs);
+        } else if (url.includes(CONST.WALLET.STATEMENT_ACTIONS.SPLIT_EXPENSE)) {
+            startMoneyRequest(CONST.IOU.TYPE.SPLIT, generateReportID(), draftTransactionIDs);
         }
     }
 }

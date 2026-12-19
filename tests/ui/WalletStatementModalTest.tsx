@@ -112,7 +112,7 @@ describe('WalletStatementModal on web', () => {
 
         // Then the app handles that link
         expect(handleWalletStatementNavigation).toHaveBeenCalledTimes(1);
-        expect(jest.mocked(handleWalletStatementNavigation).mock.calls.at(0)?.slice(-2)).toEqual([PAY_SOMEONE_MESSAGE.type, PAY_SOMEONE_MESSAGE.url]);
+        expect(jest.mocked(handleWalletStatementNavigation).mock.calls.at(0)?.slice(-3, -1)).toEqual([PAY_SOMEONE_MESSAGE.type, PAY_SOMEONE_MESSAGE.url]);
     });
 
     it('ignores a message from a page on another site', () => {
