@@ -102,7 +102,9 @@ const config: KnipConfig = {
         // Imported directly by `.web` files but not listed in package.json `dependencies`, so knip would report them as
         // unlisted. `@dnd-kit/utilities` is installed by `@dnd-kit/core`, `/modifiers` and `/sortable`, `react-pdf` by
         // `react-fast-pdf`, and `pdfjs-dist` by `react-pdf`; `pdfjs-dist` is in package.json only under `overrides`.
+        // `@lottiefiles/dotlottie-web` is installed by `@lottiefiles/dotlottie-react`.
         '@dnd-kit/utilities',
+        '@lottiefiles/dotlottie-web',
         'pdfjs-dist',
         'react-pdf',
     ],
