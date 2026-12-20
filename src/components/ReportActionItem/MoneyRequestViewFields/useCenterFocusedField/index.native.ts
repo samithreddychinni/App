@@ -4,8 +4,8 @@
  * keyboard shrinks it, so a field near the top of the expense, like the amount, would otherwise slide under the header.
  */
 import useKeyboardShownRef from '@hooks/useKeyboardShownRef';
-import useScrollOnKeyboardReopen from '@hooks/useScrollOnKeyboardReopen';
 import useSafeAreaPaddings from '@hooks/useSafeAreaPaddings';
+import useScrollOnKeyboardReopen from '@hooks/useScrollOnKeyboardReopen';
 
 import getOffsetFollowingKeyboard, {getFieldTargetCenter} from '@libs/getOffsetFollowingKeyboard';
 import type {FocusSnapshot} from '@libs/getOffsetFollowingKeyboard';
