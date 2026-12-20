@@ -266,6 +266,15 @@ describe('getMoneyRequestInformation', () => {
             getAllReportsSpy.mockRestore();
             expect(result.iouReport.reportID).toBe(moneyRequestReportID);
         });
+
+        it('still builds a new report when moneyRequestReportID matches no report', async () => {
+            await Onyx.set(ONYXKEYS.SESSION, {accountID: PAYEE_ACCOUNT_ID, email: 'payee@example.com'});
+            await waitForBatchedUpdates();
+
+            const result = getMoneyRequestInformation({getCurrencyDecimals: getCurrencyDecimalsLocal, ...baseParams, moneyRequestReportID: 'iou-report-missing'});
+
+            expect(result.iouReport.reportID).not.toBe('iou-report-missing');
+        });
     });
 
     describe('pendingNewTransactionIDs metadata rail', () => {
