@@ -32,6 +32,7 @@ import {
     getFinalizedDeferredBatchReportState,
     getNewestOutstandingReportForUser,
     getReimbursableTotal,
+    getReportOrDraftReport,
     getUnheldReimbursableTotal,
     isExpenseReport,
     isMoneyRequestReport as isMoneyRequestReportReportUtils,
@@ -397,7 +398,7 @@ function getPerDiemExpensePolicyID({
     if (existingIOUReport) {
         iouReport = existingIOUReport;
     } else if (moneyRequestReportID) {
-        iouReport = allReports?.[`${ONYXKEYS.COLLECTION.REPORT}${moneyRequestReportID}`] ?? null;
+        iouReport = getReportOrDraftReport({reportID: moneyRequestReportID, reportDraft: {}}) ?? null;
     } else if (chatReport) {
         iouReport = allReports?.[`${ONYXKEYS.COLLECTION.REPORT}${chatReport.iouReportID}`] ?? null;
     }
@@ -493,7 +494,7 @@ function getPerDiemExpenseInformation(perDiemExpenseInformation: PerDiemExpenseI
     if (existingIOUReportParam) {
         iouReport = existingIOUReportParam;
     } else if (moneyRequestReportID) {
-        iouReport = allReports?.[`${ONYXKEYS.COLLECTION.REPORT}${moneyRequestReportID}`] ?? null;
+        iouReport = getReportOrDraftReport({reportID: moneyRequestReportID, reportDraft: {}}) ?? null;
     } else {
         iouReport = allReports?.[`${ONYXKEYS.COLLECTION.REPORT}${chatReport.iouReportID}`] ?? null;
 

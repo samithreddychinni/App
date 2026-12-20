@@ -1120,7 +1120,7 @@ function getTrackExpenseInformation(params: GetTrackExpenseInformationParams): T
         if (existingIOUReport) {
             iouReport = existingIOUReport;
         } else if (moneyRequestReportID) {
-            iouReport = getAllReports()?.[`${ONYXKEYS.COLLECTION.REPORT}${moneyRequestReportID}`] ?? null;
+            iouReport = getReportOrDraftReport({reportID: moneyRequestReportID, reportDraft: {}}) ?? null;
         } else {
             iouReport = getAllReports()?.[`${ONYXKEYS.COLLECTION.REPORT}${chatReport.iouReportID}`] ?? null;
         }

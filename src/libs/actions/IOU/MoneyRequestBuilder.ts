@@ -33,6 +33,7 @@ import {
     getNewestOutstandingReportForUser,
     getOutstandingChildRequest,
     getReimbursableTotal,
+    getReportOrDraftReport,
     getUnheldReimbursableTotal,
     hasViolations as hasViolationsReportUtils,
     isDeprecatedGroupDM,
@@ -1479,7 +1480,7 @@ function getMoneyRequestInformation(moneyRequestInformation: MoneyRequestInforma
     if (existingIOUReport) {
         iouReport = existingIOUReport;
     } else if (moneyRequestReportID) {
-        iouReport = allReports?.[`${ONYXKEYS.COLLECTION.REPORT}${moneyRequestReportID}`] ?? null;
+        iouReport = getReportOrDraftReport({reportID: moneyRequestReportID, reportDraft: {}}) ?? null;
     } else if (!allReports?.[`${ONYXKEYS.COLLECTION.REPORT}${chatReport.iouReportID}`]?.errorFields?.createChat) {
         iouReport = allReports?.[`${ONYXKEYS.COLLECTION.REPORT}${chatReport.iouReportID}`] ?? null;
 

@@ -1,3 +1,4 @@
+import * as IOU from '@libs/actions/IOU';
 import {getMoneyRequestInformation} from '@libs/actions/IOU/MoneyRequestBuilder';
 import {isRecord} from '@libs/ObjectUtils';
 
@@ -238,6 +239,32 @@ describe('getMoneyRequestInformation', () => {
 
             expect(tagEntry).toBeDefined();
             expect(tagEntry?.value).toEqual({[TAG_LIST]: [TAG_NAME]});
+        });
+    });
+
+    describe('report lookup before the IOU module has cached the reports', () => {
+        it('adds to the report moneyRequestReportID points at instead of building a new one', async () => {
+            // On native the IOU module loads on first use, so its own reports cache is still empty during the first submit
+            const moneyRequestReportID = 'iou-report-cold-cache';
+            await Onyx.set(ONYXKEYS.SESSION, {accountID: PAYEE_ACCOUNT_ID, email: 'payee@example.com'});
+            await Onyx.set(`${ONYXKEYS.COLLECTION.POLICY}${POLICY_ID}`, {id: POLICY_ID, type: CONST.POLICY.TYPE.CORPORATE, name: 'Test Policy', role: CONST.POLICY.ROLE.USER});
+            await Onyx.set(`${ONYXKEYS.COLLECTION.REPORT}${moneyRequestReportID}`, {
+                reportID: moneyRequestReportID,
+                policyID: POLICY_ID,
+                type: CONST.REPORT.TYPE.EXPENSE,
+                ownerAccountID: PAYEE_ACCOUNT_ID,
+                stateNum: CONST.REPORT.STATE_NUM.OPEN,
+                statusNum: CONST.REPORT.STATUS_NUM.OPEN,
+                currency: 'USD',
+                total: 0,
+            });
+            await waitForBatchedUpdates();
+            const getAllReportsSpy = jest.spyOn(IOU, 'getAllReports').mockReturnValue(undefined);
+
+            const result = getMoneyRequestInformation({getCurrencyDecimals: getCurrencyDecimalsLocal, ...baseParams, moneyRequestReportID});
+
+            getAllReportsSpy.mockRestore();
+            expect(result.iouReport.reportID).toBe(moneyRequestReportID);
         });
     });
 
