@@ -60,7 +60,8 @@ function WorkspaceTravelBillingMonthlyLimitPage({route}: WorkspaceTravelBillingM
         const parsed = parseFloat(limit);
         if (Number.isNaN(parsed) || parsed < 0) {
             errors[INPUT_IDS.LIMIT] = translate('iou.error.invalidAmount');
-        } else if (isTravelLimitAvailable && convertToBackendAmount(parsed) > travelLimit) {
+        } else if (isTravelLimitAvailable && convertToBackendAmount(parsed) > Math.max(travelLimit, currentLimit)) {
+            // Keeping or lowering the current limit never raises exposure, so only an increase past the travel limit is rejected.
             errors[INPUT_IDS.LIMIT] = translate('workspace.moreFeatures.travel.travelBilling.travelBillingSection.subsections.limitExceedsTravelLimit', {
                 travelLimit: convertToDisplayString(travelLimit, CONST.CURRENCY.USD),
             });

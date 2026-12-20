@@ -165,4 +165,52 @@ describe('WorkspaceTravelBillingMonthlyLimitPage', () => {
         expect(updateTravelBillingMonthlyLimit).toHaveBeenCalledWith(FUND_ID, REDUCED_LIMIT_CENTS, CURRENT_LIMIT_CENTS);
         expect(microtaskQueueSpy).toHaveBeenCalledWith(goBackSpy);
     });
+
+    describe('when the travel limit is lower than the current monthly limit', () => {
+        const getLimitExceedsError = (travelLimit: string) =>
+            TestHelper.translateLocal('workspace.moreFeatures.travel.travelBilling.travelBillingSection.subsections.limitExceedsTravelLimit', {travelLimit});
+
+        it.each([
+            ['the travel program', {[CONST.TRAVEL.PROGRAM_TRAVEL_US]: {limit: 0}}],
+            ['the root settings shared with the Expensify Card', {remainingLimit: 0}],
+        ])('lets the user lower the limit when %s reports a $0.00 travel limit', async (_source, travelLimitSettings) => {
+            // Given a $0.00 travel limit and a $100.00 monthly limit, as in the issue (lowering used to be rejected, so the limit could never go down)
+            await act(async () => {
+                await Onyx.merge(getTravelBillingCardSettingsKey(FUND_ID), travelLimitSettings);
+                await waitForBatchedUpdatesWithAct();
+            });
+            mockShowConfirmModal.mockResolvedValue({action: ModalActions.CONFIRM});
+
+            renderPage();
+            await waitForSaveButton();
+
+            // When the user lowers the limit to $50.00 and confirms the reduction
+            await reduceLimitAndSave();
+
+            // Then no travel limit error is shown and the lower limit is saved
+            expect(screen.queryByText(getLimitExceedsError('$0.00'))).not.toBeOnTheScreen();
+            expect(updateTravelBillingMonthlyLimit).toHaveBeenCalledWith(FUND_ID, REDUCED_LIMIT_CENTS, CURRENT_LIMIT_CENTS);
+        });
+
+        it('still rejects raising the limit above the travel limit', async () => {
+            // Given a $200.00 travel limit and a $100.00 monthly limit
+            await act(async () => {
+                await Onyx.merge(getTravelBillingCardSettingsKey(FUND_ID), {[CONST.TRAVEL.PROGRAM_TRAVEL_US]: {limit: 20000}});
+                await waitForBatchedUpdatesWithAct();
+            });
+
+            renderPage();
+            await waitForSaveButton();
+
+            // When the user types $300.00, which is above the travel limit, and presses Save
+            fireEvent.changeText(screen.getByLabelText(getAmountLabel()), '300');
+            await waitForBatchedUpdatesWithAct();
+            fireEvent.press(screen.getByRole(CONST.ROLE.BUTTON, {name: getSaveLabel()}));
+            await waitForBatchedUpdatesWithAct();
+
+            // Then the travel limit error is shown and nothing is saved
+            expect(screen.getByText(getLimitExceedsError('$200.00'))).toBeOnTheScreen();
+            expect(updateTravelBillingMonthlyLimit).not.toHaveBeenCalled();
+        });
+    });
 });
