@@ -4,6 +4,7 @@
  * keyboard shrinks it, so a field near the top of the expense, like the amount, would otherwise slide under the header.
  */
 import useKeyboardShownRef from '@hooks/useKeyboardShownRef';
+import useScrollOnKeyboardReopen from '@hooks/useScrollOnKeyboardReopen';
 import useSafeAreaPaddings from '@hooks/useSafeAreaPaddings';
 
 import getOffsetFollowingKeyboard, {getFieldTargetCenter} from '@libs/getOffsetFollowingKeyboard';
@@ -18,6 +19,7 @@ import type {View} from 'react-native';
 import type Reanimated from 'react-native-reanimated';
 
 import {useEffect, useRef} from 'react';
+import {TextInput} from 'react-native';
 import {useKeyboardHandler} from 'react-native-keyboard-controller';
 import {scrollTo, useAnimatedRef, useSharedValue} from 'react-native-reanimated';
 import {scheduleOnRN} from 'react-native-worklets';
@@ -195,6 +197,16 @@ const useCenterFocusedField: UseCenterFocusedField = () => {
         // keyboard, opened for another input like the composer, would move the list to this field.
         timeoutRef.current = setTimeout(stopFollowingKeyboard, CONST.MAX_TRANSITION_DURATION_MS);
     };
+
+    // Android brings the keyboard back for the still focused input when the app returns from the background, without a focus event.
+    // The list has meanwhile scrolled to its end, so the field is centered again.
+    const focusedFieldRef = useRef({
+        isFocused: () => {
+            const focusedInput = TextInput.State.currentlyFocusedInput();
+            return !!focusedInput && !!fieldRef.current?.contains(focusedInput);
+        },
+    });
+    useScrollOnKeyboardReopen(focusedFieldRef, centerField, true);
 
     return {fieldRef, centerField};
 };
