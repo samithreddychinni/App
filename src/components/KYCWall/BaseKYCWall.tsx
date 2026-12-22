@@ -42,7 +42,7 @@ import viewRef from '@src/types/utils/viewRef';
 import type {ComponentRef} from 'react';
 import type {EventSubscription, View} from 'react-native';
 
-import {hasSeenTourSelector} from '@selectors/Onboarding';
+import {hasSeenTourSelector, isTrackIntentUserSelector} from '@selectors/Onboarding';
 import {moneyRequestActionsSelector} from '@selectors/ReportAction';
 import React, {useCallback, useEffect, useImperativeHandle, useRef, useState} from 'react';
 import {Dimensions} from 'react-native';
@@ -191,6 +191,7 @@ function KYCWall({
                             getCurrencySymbol,
                             getCurrencyDecimals,
                             isVendorMatchingBetaEnabled,
+                            isTrackIntentUser: isTrackIntentUserSelector(introSelected),
                         };
                         const inviteResult = moveIOUReportToPolicyAndInviteSubmitter(
                             iouReport,

@@ -290,7 +290,7 @@ const emptyChangePolicyExpenseData = {
     isVendorMatchingBetaEnabled: false,
 };
 
-const emptyMoveIOUReportExpenseData = {...emptyChangePolicyExpenseData, getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal};
+const emptyMoveIOUReportExpenseData = {...emptyChangePolicyExpenseData, getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal, isTrackIntentUser: undefined};
 
 /**
  * Seeds a report with an older comment, a newer whisper aimed at `whisperTargetAccountID`, and the actionable whisper
@@ -8601,14 +8601,16 @@ describe('actions/Report', () => {
             transaction = createP2PDistanceTransaction(),
             transactionViolations = {},
             reportTotals = {},
+            policyOverrides = {},
         }: {
             rate?: number;
             workspaceCurrency?: string;
+            policyOverrides?: Partial<OnyxTypes.Policy>;
             transaction?: OnyxTypes.Transaction;
             transactionViolations?: OnyxCollection<OnyxTypes.TransactionViolations>;
             reportTotals?: Pick<OnyxTypes.Report, 'total' | 'unheldTotal' | 'reimbursableTotal' | 'nonReimbursableTotal' | 'transactionCount'>;
         } = {}) {
-            const policy = createDestinationPolicy(rate, workspaceCurrency);
+            const policy = {...createDestinationPolicy(rate, workspaceCurrency), ...policyOverrides};
             const iouReport: OnyxTypes.Report = {
                 ...createRandomReport(1, undefined),
                 reportID,
@@ -8645,6 +8647,7 @@ describe('actions/Report', () => {
                 getCurrencySymbol: TestHelper.getCurrencySymbolLocal,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
                 isVendorMatchingBetaEnabled: false,
+                isTrackIntentUser: false,
             };
             if (inviteSubmitter) {
                 Report.moveIOUReportToPolicyAndInviteSubmitter(iouReport, policy, {}, undefined, adminAccountID, ownerLogin, true, undefined, expenseData, [transaction]);
@@ -8679,8 +8682,67 @@ describe('actions/Report', () => {
         }
 
         afterEach(async () => {
+            jest.mocked(buildOptimisticNextStep).mockReset();
             mockFetch?.succeed();
             await mockFetch?.resume();
+        });
+
+        const manualSubmitPolicy: Partial<OnyxTypes.Policy> = {
+            requiresCategory: false,
+            requiresTag: false,
+            tax: {trackingEnabled: false},
+            autoReporting: true,
+            autoReportingFrequency: CONST.POLICY.AUTO_REPORTING_FREQUENCIES.IMMEDIATE,
+            harvesting: {enabled: false},
+        };
+
+        function createManualTransaction(): OnyxTypes.Transaction {
+            return {transactionID, reportID, created: '2026-03-15', amount: 500, currency: 'USD', merchant: 'Coffee', reimbursable: true, comment: {}};
+        }
+
+        it('shows that the report waits to be submitted when the moved expense has no violations', async () => {
+            jest.mocked(buildOptimisticNextStep).mockImplementation(
+                jest.requireActual<{buildOptimisticNextStep: typeof buildOptimisticNextStep}>('@libs/NextStepUtils').buildOptimisticNextStep,
+            );
+            // Given an IOU without a next step or a cached expense count, and a workspace where members submit manually
+            // When the IOU report moves to that workspace
+            await moveIOUReport({transaction: createManualTransaction(), policyOverrides: manualSubmitPolicy, reportTotals: {transactionCount: undefined}});
+
+            // Then the next step is set before the server responds
+            const expenseReport = await getOnyxValue(`${ONYXKEYS.COLLECTION.REPORT}${reportID}`);
+            expect(expenseReport?.nextStep).toMatchObject({messageKey: CONST.NEXT_STEP.MESSAGE_KEY.WAITING_TO_SUBMIT, actorAccountID: 1});
+            expect(expenseReport?.pendingFields?.nextStep).toBe(CONST.RED_BRICK_ROAD_PENDING_ACTION.UPDATE);
+
+            // And it stays after the move succeeds, because the server doesn't send one
+            await mockFetch.resume();
+            await waitForBatchedUpdates();
+            const movedReport = await getOnyxValue(`${ONYXKEYS.COLLECTION.REPORT}${reportID}`);
+            expect(movedReport?.nextStep?.messageKey).toBe(CONST.NEXT_STEP.MESSAGE_KEY.WAITING_TO_SUBMIT);
+            expect(movedReport?.pendingFields?.nextStep).toBeUndefined();
+        });
+
+        it('shows that the report waits for its issues to be fixed when the workspace adds a violation', async () => {
+            jest.mocked(buildOptimisticNextStep).mockImplementation(
+                jest.requireActual<{buildOptimisticNextStep: typeof buildOptimisticNextStep}>('@libs/NextStepUtils').buildOptimisticNextStep,
+            );
+            // Given a workspace that requires a category and an IOU expense that has none
+            // When the IOU report moves to that workspace
+            await moveIOUReport({transaction: createManualTransaction(), policyOverrides: {...manualSubmitPolicy, requiresCategory: true, areCategoriesEnabled: true}});
+
+            // Then the next step is the one the server returns when the report is opened again
+            expect((await getOnyxValue(`${ONYXKEYS.COLLECTION.REPORT}${reportID}`))?.nextStep).toMatchObject({
+                messageKey: CONST.NEXT_STEP.MESSAGE_KEY.WAITING_TO_FIX_ISSUES,
+                actorAccountID: 1,
+            });
+
+            // And it is removed when the server rejects the move, since the IOU had none
+            mockFetch.fail();
+            await mockFetch.resume();
+            await waitForBatchedUpdates();
+            const iouReport = await getOnyxValue(`${ONYXKEYS.COLLECTION.REPORT}${reportID}`);
+            expect(iouReport?.type).toBe(CONST.REPORT.TYPE.IOU);
+            expect(iouReport?.nextStep).toBeUndefined();
+            expect(iouReport?.pendingFields?.nextStep).toBeUndefined();
         });
 
         it('reprices a P2P distance expense onto the default rate and sends the optimistic action IDs', async () => {

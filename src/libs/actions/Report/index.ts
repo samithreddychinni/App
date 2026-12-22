@@ -8908,6 +8908,7 @@ function convertIOUReportToExpenseReport(
         failureData: distanceRateFailureData,
         updatedTransactions,
         hasRepricedTransaction,
+        hasViolationsToFix,
         distanceRateUpdatedReportActionID,
         transactionIDToReportActionAndThreadData,
     } = buildDistanceRatePolicyChangeData({
@@ -8979,6 +8980,32 @@ function convertIOUReportToExpenseReport(
         onyxMethod: Onyx.METHOD.MERGE,
         key: `${ONYXKEYS.COLLECTION.REPORT}${reportID}`,
         value: {...iouReport, ...getReportTotalsRollbackValue(iouReport)},
+    });
+
+    // The server doesn't send the next step when it moves an IOU, so this one stays until the report is opened again.
+    const optimisticNextStep = buildOptimisticNextStep({
+        report: {...expenseReport, transactionCount: iouReport.transactionCount ?? negatedTransactions.length},
+        predictedNextStatus: CONST.REPORT.STATUS_NUM.OPEN,
+        policy,
+        shouldFixViolations: hasViolationsToFix,
+        isTrackIntentUser: expenseData.isTrackIntentUser,
+        rules,
+        personalDetailsByLogins: undefined,
+    });
+    optimisticData.push({
+        onyxMethod: Onyx.METHOD.MERGE,
+        key: `${ONYXKEYS.COLLECTION.REPORT}${reportID}`,
+        value: {nextStep: optimisticNextStep, pendingFields: {nextStep: CONST.RED_BRICK_ROAD_PENDING_ACTION.UPDATE}},
+    });
+    successData.push({
+        onyxMethod: Onyx.METHOD.MERGE,
+        key: `${ONYXKEYS.COLLECTION.REPORT}${reportID}`,
+        value: {pendingFields: {nextStep: null}},
+    });
+    failureData.push({
+        onyxMethod: Onyx.METHOD.MERGE,
+        key: `${ONYXKEYS.COLLECTION.REPORT}${reportID}`,
+        value: {nextStep: iouReport.nextStep ?? null, pendingFields: {nextStep: null}},
     });
 
     // For performance reasons, we are going to compose a merge collection data for transactions
@@ -9216,6 +9243,7 @@ type ChangePolicyExpenseData = {
 /** Data for repricing and violations when an IOU report moves to a workspace. `reportActions` holds the IOU report's actions. */
 type MoveIOUReportExpenseData = Omit<ChangePolicyExpenseData, 'sourcePolicy' | 'policies'> & {
     getCurrencyDecimals: CurrencyListActionsContextType['getCurrencyDecimals'];
+    isTrackIntentUser: boolean | undefined;
 };
 
 type DistanceRateThreadData = Pick<TransactionThreadInfo, 'modifiedExpenseReportActionID' | 'transactionThreadReportID' | 'transactionThreadCreatedReportActionID'>;
@@ -9392,6 +9420,7 @@ function buildDistanceRatePolicyChangeData({
     const policyHasDependentTags = hasDependentTags(policy, policyTagList);
     let hasFallbackDistanceRate = false;
     let hasRepricedTransaction = false;
+    let hasViolationsToFix = false;
     const updatedTransactions = transactions.map((transaction) => {
         const {updatedTransaction, repricedTransaction, isFallback, isRepriced, commuterExclusionUpdate} = shouldMigrateDistanceRates
             ? getDistanceTransactionForPolicyChange({transaction, policy, sourcePolicy, policies, rules, isExpenseReport: true, getCurrencySymbol, getCurrencyDecimals})
@@ -9447,21 +9476,21 @@ function buildDistanceRatePolicyChangeData({
             });
         }
         if (isDestinationGroupPolicy) {
-            optimisticData.push(
-                ViolationsUtils.getViolationsOnyxData({
-                    updatedTransaction,
-                    transactionViolations: transactionViolations?.[`${ONYXKEYS.COLLECTION.TRANSACTION_VIOLATIONS}${transaction.transactionID}`] ?? [],
-                    policy,
-                    policyTagList: policyTagList ?? {},
-                    policyCategories: policyCategories ?? {},
-                    hasDependentTags: policyHasDependentTags,
-                    isInvoiceTransaction: false,
-                    shouldRemoveRejectedExpenseViolation: true,
-                    ownerLogin,
-                    isVendorMatchingBetaEnabled,
-                    iouReport: {...report, policyID: policy.id},
-                }),
-            );
+            const violationsUpdate = ViolationsUtils.getViolationsOnyxData({
+                updatedTransaction,
+                transactionViolations: transactionViolations?.[`${ONYXKEYS.COLLECTION.TRANSACTION_VIOLATIONS}${transaction.transactionID}`] ?? [],
+                policy,
+                policyTagList: policyTagList ?? {},
+                policyCategories: policyCategories ?? {},
+                hasDependentTags: policyHasDependentTags,
+                isInvoiceTransaction: false,
+                shouldRemoveRejectedExpenseViolation: true,
+                ownerLogin,
+                isVendorMatchingBetaEnabled,
+                iouReport: {...report, policyID: policy.id},
+            });
+            optimisticData.push(violationsUpdate);
+            hasViolationsToFix ||= Array.isArray(violationsUpdate.value) && violationsUpdate.value.some((violation) => violation.type !== CONST.VIOLATION_TYPES.NOTICE);
             failureData.push({
                 onyxMethod: Onyx.METHOD.MERGE,
                 key: `${ONYXKEYS.COLLECTION.TRANSACTION_VIOLATIONS}${transaction.transactionID}`,
@@ -9562,6 +9591,7 @@ function buildDistanceRatePolicyChangeData({
         failureData,
         updatedTransactions,
         hasRepricedTransaction,
+        hasViolationsToFix,
         distanceRateUpdatedReportActionID,
         transactionIDToReportActionAndThreadData,
     };
