@@ -16,15 +16,44 @@ describe('getLocationPermission on web', () => {
         Object.defineProperty(navigator, 'permissions', {value: originalPermissions, configurable: true});
     });
 
-    it('settles as unavailable when the Permissions API rejects the geolocation query', async () => {
-        // Given a browser that has geolocation but rejects a geolocation query in the Permissions API
+    it.each([
+        ['the Permissions API is missing', undefined],
+        ['the query method is missing', {}],
+        [
+            'the query throws',
+            {
+                query: () => {
+                    throw new TypeError('Illegal invocation');
+                },
+            },
+        ],
+        ['the query rejects', {query: () => Promise.reject(new TypeError('unsupported'))}],
+    ])('lets the location read run when geolocation exists but %s', async (_, permissions) => {
+        // Given a browser that has geolocation but can't report its permission status
         Object.defineProperty(navigator, 'geolocation', {value: {}, configurable: true});
-        Object.defineProperty(navigator, 'permissions', {value: {query: () => Promise.reject(new TypeError('unsupported'))}, configurable: true});
+        Object.defineProperty(navigator, 'permissions', {value: permissions, configurable: true});
 
         // When the permission is checked
         const status = await getLocationPermission();
 
-        // Then it settles instead of hanging, because the scan submit waits on this before it goes out
-        expect(status).toBe('unavailable');
+        // Then it settles as granted, because the browser asks for consent on the read itself and the scan submit waits on this
+        expect(status).toBe('granted');
+    });
+
+    it.each([
+        ['granted', 'granted'],
+        ['prompt', 'denied'],
+        ['denied', 'blocked'],
+    ])('maps the browser state %s to %s', async (state, expected) => {
+        Object.defineProperty(navigator, 'geolocation', {value: {}, configurable: true});
+        Object.defineProperty(navigator, 'permissions', {value: {query: () => Promise.resolve({state})}, configurable: true});
+
+        await expect(getLocationPermission()).resolves.toBe(expected);
+    });
+
+    it('is unavailable without geolocation', async () => {
+        Object.defineProperty(navigator, 'geolocation', {value: undefined, configurable: true});
+
+        await expect(getLocationPermission()).resolves.toBe('unavailable');
     });
 });
