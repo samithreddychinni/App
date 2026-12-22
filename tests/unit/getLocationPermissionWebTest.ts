@@ -54,7 +54,7 @@ describe('getLocationPermission on web', () => {
         Object.defineProperty(navigator, 'geolocation', {
             value: {
                 getCurrentPosition: (_success: PositionCallback, error: PositionErrorCallback) => {
-                    error({code: 1} as GeolocationPositionError);
+                    error({code: 1, PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3} as GeolocationPositionError);
                 },
             },
             configurable: true,
@@ -63,7 +63,7 @@ describe('getLocationPermission on web', () => {
 
         const {getLocationPermission, requestLocationPermission} = loadWebLocationPermission();
 
-        await expect(requestLocationPermission()).resolves.toBe('denied');
+        await expect(requestLocationPermission()).resolves.toBe('blocked');
         await expect(getLocationPermission()).resolves.toBe('denied');
     });
 
