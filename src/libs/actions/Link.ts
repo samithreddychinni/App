@@ -821,12 +821,12 @@ function openReportFromDeepLink(
                                 if (CONST.REGEX.NUMBER.test(reportID) && !isAnonymousUser(currentSession) && !getReportOrDraftReport({reportID})?.reportID) {
                                     openReport({
                                         reportID,
-                                        introSelected,
+                                        // The values captured with the link predate this sign-in. The report screen sends the current ones when it opens.
+                                        introSelected: undefined,
                                         conciergeChat: undefined,
                                         hasReportActions: false,
                                         currentUserAccountID,
-                                        isSelfTourViewed,
-                                        hasCompletedGuidedSetupFlow,
+                                        hasCompletedGuidedSetupFlow: undefined,
                                     });
                                 }
                                 return;

@@ -384,7 +384,7 @@ describe('openReportFromDeepLink before onboarding', () => {
 
         // Then the report is requested once as the signed-in user, because the link waits for it
         expect(openReport).toHaveBeenCalledTimes(1);
-        expect(openReport).toHaveBeenCalledWith(expect.objectContaining({reportID: '123'}));
+        expect(openReport).toHaveBeenCalledWith(expect.objectContaining({reportID: '123', introSelected: undefined}));
         expect(openReport).not.toHaveBeenCalledWith(expect.objectContaining({isFromDeepLink: true}));
 
         // And it opens once it arrives
