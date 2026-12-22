@@ -530,6 +530,39 @@ describe('SearchMoneyRequestReportPage not-found telemetry', () => {
         logSpy.mockRestore();
     });
 
+    it('keeps showing a report whose only remaining expense is pending deletion', async () => {
+        // Given an existing report, offline, whose other expenses were moved out after one was deleted
+        const logSpy = jest.spyOn(Log, 'info');
+        mockUseNetwork.mockReturnValue({isOffline: true});
+        const transaction = buildTransaction('txn1', REPORT_ID, {pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE});
+
+        // When the page renders
+        renderPage({allReportTransactions: {[transaction.transactionID]: transaction}});
+        await waitForBatchedUpdatesWithAct();
+
+        // Then the not-found page isn't shown, since the report itself isn't being deleted
+        expect(getReceiptNotFoundLogCalls(logSpy)).toHaveLength(0);
+        logSpy.mockRestore();
+    });
+
+    it.each([
+        ['is already gone', undefined],
+        ['is pending deletion', {...mockReport, pendingFields: {preview: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE}}],
+    ])('shows the not-found page when every expense is pending deletion and the report %s', async (_, report) => {
+        // Given a report deleted together with its last expense
+        const logSpy = jest.spyOn(Log, 'info');
+        mockUseNetwork.mockReturnValue({isOffline: true});
+        const transaction = buildTransaction('txn1', REPORT_ID, {pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE});
+
+        // When the page renders
+        renderPage({allReportTransactions: {[transaction.transactionID]: transaction}, report});
+        await waitForBatchedUpdatesWithAct();
+
+        // Then the not-found page is still shown
+        expect(getReceiptNotFoundLogCalls(logSpy)).toHaveLength(1);
+        logSpy.mockRestore();
+    });
+
     it('does not log a not-found line for a report that loads', async () => {
         // Given a Search report with one expense
         const logSpy = jest.spyOn(Log, 'info');

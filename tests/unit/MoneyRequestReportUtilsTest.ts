@@ -191,6 +191,15 @@ describe('MoneyRequestReportUtils', () => {
             expect(shouldDisplayReportTableView(movedReport, transactions, true, [sentMoneyAction])).toBe(true);
         });
 
+        it('keeps the table view when the only expense left is pending deletion', () => {
+            // Given a report whose other expenses were moved out while the last one is pending deletion
+            const transactions = [createMock<Transaction>({reportID: reportBaseMock.reportID, pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE})];
+
+            // When the layout is calculated without the table preference
+            // Then the table stays, since the report isn't becoming a single-expense report
+            expect(shouldDisplayReportTableView(reportBaseMock, transactions)).toBe(true);
+        });
+
         it('preserves table view for multiple expenses without offering the toggle', () => {
             // Given two expenses on a report
             const transactions = [createMock<Transaction>({reportID: reportBaseMock.reportID}), createMock<Transaction>({reportID: reportBaseMock.reportID})];
