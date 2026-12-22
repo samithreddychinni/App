@@ -958,7 +958,8 @@ function startSplitBill({
         tag,
         currency,
         amount,
-        merchant,
+        // The merchant is optional outside of a workspace chat, but the server rejects an entered amount without one.
+        merchant: hasEnteredDetails ? splitTransaction.merchant : undefined,
         created,
         isFromGroupDM: !existingSplitChatReport,
         billable,
