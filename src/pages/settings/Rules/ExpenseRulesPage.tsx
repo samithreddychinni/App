@@ -1,6 +1,7 @@
 import Button from '@components/Button';
 import ButtonWithDropdownMenu from '@components/ButtonWithDropdownMenu';
 import type {DropdownOption} from '@components/ButtonWithDropdownMenu/types';
+import FullScreenLoadingIndicator from '@components/FullscreenLoadingIndicator';
 import HeaderCentralPane from '@components/Header/composed/HeaderCentralPane';
 import {ModalActions} from '@components/Modal/Global/ModalContext';
 import ScreenWrapper from '@components/ScreenWrapper';
@@ -10,6 +11,7 @@ import Text from '@components/Text';
 
 import useConfirmModal from '@hooks/useConfirmModal';
 import useDocumentTitle from '@hooks/useDocumentTitle';
+import useHasLoadedExpenseRules from '@hooks/useHasLoadedExpenseRules';
 import useLayoutSpacing from '@hooks/useLayoutSpacing';
 import {useMemoizedLazyExpensifyIcons} from '@hooks/useLazyAsset';
 import useLocalize from '@hooks/useLocalize';
@@ -49,6 +51,8 @@ function ExpenseRulesPage() {
     const isMobileSelectionModeEnabled = useMobileSelectionMode();
     const icons = useMemoizedLazyExpensifyIcons(['Pencil', 'Plus', 'Trashcan']);
     const [expenseRules = getEmptyArray<ExpenseRule>()] = useOnyx(ONYXKEYS.NVP_EXPENSE_RULES);
+
+    const hasLoadedExpenseRules = useHasLoadedExpenseRules();
 
     const [selectedRules, setSelectedRules] = useState<string[]>([]);
     const {showConfirmModal} = useConfirmModal();
@@ -234,13 +238,19 @@ function ExpenseRulesPage() {
 
             {!hasRules && expenseRulesSubtitle}
 
-            <PersonalExpenseRulesTable
-                selectedKeys={selectedRules}
-                personalExpenseRules={personalExpenseRules}
-                onRowSelectionChange={setSelectedRules}
-                headerComponent={hasRules ? expenseRulesSubtitle : undefined}
-                bulkActionOptions={headerDropdownOptions}
-            />
+            {hasLoadedExpenseRules ? (
+                <PersonalExpenseRulesTable
+                    selectedKeys={selectedRules}
+                    personalExpenseRules={personalExpenseRules}
+                    onRowSelectionChange={setSelectedRules}
+                    headerComponent={hasRules ? expenseRulesSubtitle : undefined}
+                    bulkActionOptions={headerDropdownOptions}
+                />
+            ) : (
+                <View style={styles.flex1}>
+                    <FullScreenLoadingIndicator shouldUseGoBackButton={false} />
+                </View>
+            )}
         </ScreenWrapper>
     );
 }

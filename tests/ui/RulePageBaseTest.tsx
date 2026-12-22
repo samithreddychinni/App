@@ -62,6 +62,7 @@ describe('RulePageBase', () => {
         await act(async () => {
             await Onyx.clear();
             await Onyx.set(ONYXKEYS.NVP_PREFERRED_LOCALE, CONST.LOCALES.EN);
+            await Onyx.set(ONYXKEYS.LAST_OPEN_APP_SUCCESS_ID, 'openApp');
         });
     });
 
@@ -89,6 +90,35 @@ describe('RulePageBase', () => {
         await waitFor(async () => {
             const rules = await getOnyxValue(ONYXKEYS.NVP_EXPENSE_RULES);
             expect(rules).toEqual([EXISTING_RULE, expect.objectContaining({merchantToMatch: NEW_RULE_MERCHANT, category: 'Groceries'})]);
+        });
+
+        unmount();
+        await waitForBatchedUpdatesWithAct();
+    });
+
+    it('does not offer to save a rule until the account rules have loaded', async () => {
+        // Given a copilot who just switched accounts, so the stored rules were cleared and OpenApp hasn't responded yet
+        await act(async () => {
+            await Onyx.set(ONYXKEYS.LAST_OPEN_APP_SUCCESS_ID, null);
+            await Onyx.set(ONYXKEYS.FORMS.EXPENSE_RULE_FORM, {merchantToMatch: NEW_RULE_MERCHANT, category: 'Groceries'});
+        });
+        const {unmount} = renderAddRulePage();
+        await waitForBatchedUpdatesWithAct();
+
+        // Then the rule can't be saved, because the save would replace the rules that are still loading
+        const saveRule = TestHelper.translateLocal('expenseRulesPage.addRule.saveRule');
+        expect(screen.queryByText(saveRule)).not.toBeOnTheScreen();
+
+        // When the account's rules arrive and the user saves
+        await act(async () => {
+            await Onyx.multiSet({[ONYXKEYS.NVP_EXPENSE_RULES]: [EXISTING_RULE], [ONYXKEYS.LAST_OPEN_APP_SUCCESS_ID]: 'openApp'});
+        });
+        fireEvent.press(screen.getByText(saveRule));
+
+        // Then the loaded rule is kept next to the new one
+        await waitFor(async () => {
+            const rules = await getOnyxValue(ONYXKEYS.NVP_EXPENSE_RULES);
+            expect(rules).toEqual([EXISTING_RULE, expect.objectContaining({merchantToMatch: NEW_RULE_MERCHANT})]);
         });
 
         unmount();

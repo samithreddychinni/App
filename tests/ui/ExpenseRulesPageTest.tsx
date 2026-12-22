@@ -27,7 +27,7 @@ const Stack = createPlatformStackNavigator<SettingsSplitNavigatorParamList>();
 const pendingDeletionRule: ExpenseRule = {merchantToMatch: 'Corner Cafe', category: 'Meals', pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE};
 const activeRule: ExpenseRule = {merchantToMatch: 'Metro Transit', category: 'Travel'};
 
-async function renderExpenseRulesPage(rules: ExpenseRule[], isOffline: boolean) {
+async function renderExpenseRulesPage(rules: ExpenseRule[] | null, isOffline: boolean) {
     await act(async () => {
         await Onyx.multiSet({
             [ONYXKEYS.NVP_PREFERRED_LOCALE]: CONST.LOCALES.EN,
@@ -57,6 +57,25 @@ async function renderExpenseRulesPage(rules: ExpenseRule[], isOffline: boolean) 
 describe('ExpenseRulesPage', () => {
     beforeEach(async () => {
         await Onyx.clear();
+    });
+
+    it('does not show the empty state until the account rules have loaded', async () => {
+        // Given an account whose data hasn't arrived yet, e.g. right after a copilot switched to it
+        await renderExpenseRulesPage(null, false);
+
+        // Then the page doesn't claim there are no rules or offer to add one, because the save would replace the whole list
+        expect(screen.queryByText('No rules yet')).not.toBeOnTheScreen();
+        expect(screen.queryByText('New rule')).not.toBeOnTheScreen();
+
+        // When the data arrives without any rules
+        await act(async () => {
+            await Onyx.set(ONYXKEYS.LAST_OPEN_APP_SUCCESS_ID, 'openApp');
+        });
+        await waitForBatchedUpdatesWithAct();
+
+        // Then the account is known to have no rules, so the first one can be added
+        expect(screen.getByText('No rules yet')).toBeOnTheScreen();
+        expect(screen.getByText('New rule')).toBeOnTheScreen();
     });
 
     it('shows the empty state when the only rule is pending deletion online', async () => {

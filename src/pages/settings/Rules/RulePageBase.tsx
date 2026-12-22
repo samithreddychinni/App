@@ -1,4 +1,5 @@
 import FormAlertWithSubmitButton from '@components/FormAlertWithSubmitButton';
+import FullScreenLoadingIndicator from '@components/FullscreenLoadingIndicator';
 import HeaderWithBackButtonAndTitle from '@components/Header/composed/HeaderWithBackButtonAndTitle';
 import type {LocalizedTranslate} from '@components/LocaleContextProvider';
 import MenuItem from '@components/MenuItem';
@@ -9,6 +10,7 @@ import ScreenWrapper from '@components/ScreenWrapper';
 import ScrollView from '@components/ScrollView';
 import Text from '@components/Text';
 
+import useHasLoadedExpenseRules from '@hooks/useHasLoadedExpenseRules';
 import useLocalize from '@hooks/useLocalize';
 import useOnyx from '@hooks/useOnyx';
 import usePressLoading from '@hooks/usePressLoading';
@@ -95,6 +97,7 @@ function RulePageBase({titleKey, testID, hash}: RulePageBaseProps) {
     const [shouldUpdateMatchingTransactions, setShouldUpdateMatchingTransactions] = useState(false);
     const {isLoading, startWithLoading} = usePressLoading({isLoading: isSaving});
     const styles = useThemeStyles();
+    const hasLoadedExpenseRules = useHasLoadedExpenseRules();
 
     useEffect(() => () => clearDraftRule(), []);
 
@@ -152,6 +155,10 @@ function RulePageBase({titleKey, testID, hash}: RulePageBaseProps) {
 
     const hasMerchantToMatchError = shouldShowError && !form?.merchantToMatch;
     const tagsToShow = policyTags.filter(({orderWeight, tags}) => !!formTags.at(orderWeight) || getEnabledTags(tags, form?.tag ?? '', orderWeight).length > 0);
+
+    if (!hasLoadedExpenseRules) {
+        return <FullScreenLoadingIndicator />;
+    }
 
     return (
         <RuleNotFoundPageWrapper
