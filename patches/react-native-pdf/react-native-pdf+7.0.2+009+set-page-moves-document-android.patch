@@ -1,0 +1,14 @@
+diff --git a/node_modules/react-native-pdf/android/src/main/java/org/wonday/pdf/PdfManager.java b/node_modules/react-native-pdf/android/src/main/java/org/wonday/pdf/PdfManager.java
+index 03e6de2..b8e0e3e 100644
+--- a/node_modules/react-native-pdf/android/src/main/java/org/wonday/pdf/PdfManager.java
++++ b/node_modules/react-native-pdf/android/src/main/java/org/wonday/pdf/PdfManager.java
+@@ -158,7 +158,8 @@ public class PdfManager extends SimpleViewManager<PdfView> implements RNPDFPdfVi
+     // use `receiveCommand` method and call this one there
+     @Override
+     public void setNativePage(PdfView view, int page) {
+-        pdfView.setPage(page);
++        view.setPage(page);
++        view.jumpTo(page - 1);
+     }
+ 
+     @Override

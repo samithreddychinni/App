@@ -18,6 +18,9 @@ type AttachmentViewPdfProps = Pick<AttachmentViewProps, 'file' | 'onPress' | 'is
 
     /** Controlled rotation angle for the PDF */
     rotation?: RotationDegrees;
+
+    /** Whether to show the page count with previous/next buttons on a PDF that has several pages */
+    shouldShowPageNavigator?: boolean;
 };
 
 export default AttachmentViewPdfProps;

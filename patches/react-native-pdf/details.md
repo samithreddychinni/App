@@ -139,3 +139,18 @@
 - Upstream PR/issue: https://github.com/wonday/react-native-pdf/pull/1054
 - E/App issue: https://github.com/Expensify/App/issues/96908
 - PR introducing patch: https://github.com/Expensify/App/pull/109446
+
+
+### [react-native-pdf+7.0.2+009+set-page-moves-document-android.patch](react-native-pdf+7.0.2+009+set-page-moves-document-android.patch)
+
+- Reason:
+
+    ```
+    This patch makes setPage() move the document on Android under the New Architecture.
+
+    There setPage() runs the setNativePage command, which only stored the page number. Nothing redraws after a command, so the document stayed on the same page. The patch also calls jumpTo(), which the library already uses for links inside a PDF. iOS already moves the document.
+    ```
+
+- Upstream PR/issue: TODO, to be opened together with the App PR
+- E/App issue: https://github.com/Expensify/App/issues/110798
+- PR introducing patch: TODO

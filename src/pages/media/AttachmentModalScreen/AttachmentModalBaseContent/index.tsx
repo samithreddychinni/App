@@ -87,6 +87,7 @@ function AttachmentModalBaseContent({
     attachmentViewContainerStyles,
     attachmentOverlay,
     pdfRotation,
+    shouldShowPDFPageNavigator,
 }: AttachmentModalBaseContentProps) {
     const styles = useThemeStyles();
     const {shouldUseNarrowLayout} = useResponsiveLayout();
@@ -266,6 +267,7 @@ function AttachmentModalBaseContent({
                                 isUploaded={!isEmptyObject(report)}
                                 reportID={reportID ?? (!isEmptyObject(report) ? report.reportID : undefined)}
                                 rotation={pdfRotation}
+                                shouldShowPDFPageNavigator={shouldShowPDFPageNavigator}
                             />
                         </AttachmentCarouselPagerActionsContext.Provider>
                     </AttachmentCarouselPagerStateContext.Provider>

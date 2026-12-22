@@ -17,6 +17,7 @@ function AttachmentViewPdf({
     isUsedAsChatAttachment,
     onLoadError,
     rotation,
+    shouldShowPageNavigator,
 }: AttachmentViewPdfProps) {
     return (
         <PDFView
@@ -32,6 +33,7 @@ function AttachmentViewPdf({
             isUsedAsChatAttachment={isUsedAsChatAttachment}
             onLoadError={onLoadError}
             rotation={rotation}
+            shouldShowPageNavigator={shouldShowPageNavigator}
         />
     );
 }

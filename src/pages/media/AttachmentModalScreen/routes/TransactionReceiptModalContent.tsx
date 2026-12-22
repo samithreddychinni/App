@@ -901,6 +901,7 @@ function TransactionReceiptModalContent({navigation, route}: AttachmentModalScre
         shouldShowCarousel: false,
         shouldShowRotateButton: false,
         pdfRotation,
+        shouldShowPDFPageNavigator: true,
         onDownloadAttachment: allowDownload ? undefined : onDownloadAttachment,
         downloadingSources,
         transaction,

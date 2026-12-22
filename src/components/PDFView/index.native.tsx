@@ -1,6 +1,7 @@
 import KeyboardAvoidingView from '@components/KeyboardAvoidingView';
 import LoadingIndicator from '@components/LoadingIndicator';
 import PressableWithoutFeedback from '@components/Pressable/PressableWithoutFeedback';
+import ReceiptPageNavigator from '@components/ReportActionItem/ReceiptPageNavigator';
 
 import useKeyboardState from '@hooks/useKeyboardState';
 import useLocalize from '@hooks/useLocalize';
@@ -19,11 +20,12 @@ import {getRelativeUrl, isTravelLink} from '@libs/TravelUtils';
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
 
+import type {Component} from 'react';
 import type {StyleProp, ViewStyle} from 'react-native';
 import type {PdfProps} from 'react-native-pdf';
 
 import {authTokenSelector} from '@selectors/Session';
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {Keyboard, Linking, View} from 'react-native';
 import PDF from 'react-native-pdf';
 
@@ -61,7 +63,11 @@ function PDFView({
     onLoadError,
     isUsedAsChatAttachment,
     isUsedInAttachmentModal,
+    shouldShowPageNavigator,
 }: PDFViewNativeProps) {
+    const pdfRef = useRef<Component<PdfProps> & {setPage: (page: number) => void}>(null);
+    const [page, setPage] = useState<number>(CONST.RECEIPT.FIRST_PDF_PAGE);
+    const [pageCount, setPageCount] = useState(0);
     const [shouldRequestPassword, setShouldRequestPassword] = useState(false);
     const [shouldAttemptPDFLoad, setShouldAttemptPDFLoad] = useState(true);
     const [shouldShowLoadingIndicator, setShouldShowLoadingIndicator] = useState(true);
@@ -149,6 +155,7 @@ function PDFView({
         setShouldRequestPassword(false);
         setShouldShowLoadingIndicator(false);
         setSuccessToLoadPDF(true);
+        setPageCount(numberOfPages);
         onLoadComplete(path);
     };
 
@@ -195,6 +202,7 @@ function PDFView({
             <View style={containerStyles}>
                 {shouldAttemptPDFLoad && (
                     <PDF
+                        ref={pdfRef}
                         fitPolicy={0}
                         enableDoubleTapZoom
                         trustAllCerts={false}
@@ -204,6 +212,7 @@ function PDFView({
                         onError={handleFailureToLoadPDF}
                         password={password}
                         onLoadComplete={finishPDFLoad}
+                        onPageChanged={shouldShowPageNavigator ? setPage : undefined}
                         onPageSingleTap={onPress}
                         onScaleChanged={onScaleChanged}
                         onPressLink={handlePressLink}
@@ -228,7 +237,7 @@ function PDFView({
         );
     }
 
-    return onPress ? (
+    const pdfView = onPress ? (
         <PressableWithoutFeedback
             onPress={onPress}
             fullDisabled={successToLoadPDF}
@@ -241,6 +250,29 @@ function PDFView({
         </PressableWithoutFeedback>
     ) : (
         renderPDFView()
+    );
+
+    if (!shouldShowPageNavigator) {
+        return pdfView;
+    }
+
+    // The navigator sits outside the pressable above, which screen readers treat as a single element
+    return (
+        <View style={[themeStyles.flex1, themeStyles.alignSelfStretch]}>
+            {pdfView}
+            {pageCount > 1 && (
+                <ReceiptPageNavigator
+                    page={page}
+                    pageCount={pageCount}
+                    isLoading={false}
+                    onChangePage={(newPage) => {
+                        setPage(newPage);
+                        pdfRef.current?.setPage(newPage);
+                    }}
+                    getLabel={(labelPage) => translate('receipt.pageCount', {page: labelPage, pageCount})}
+                />
+            )}
+        </View>
     );
 }
 

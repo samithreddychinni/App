@@ -19,6 +19,7 @@ function BaseAttachmentViewPdf({
     isUsedInAttachmentModal,
     isUsedAsChatAttachment,
     onLoadError,
+    shouldShowPageNavigator,
 }: AttachmentViewPdfProps) {
     const state = useAttachmentCarouselPagerState();
     const actions = useAttachmentCarouselPagerActions();
@@ -77,6 +78,7 @@ function BaseAttachmentViewPdf({
             isUsedInAttachmentModal={isUsedInAttachmentModal}
             isUsedAsChatAttachment={isUsedAsChatAttachment}
             onLoadError={onLoadError}
+            shouldShowPageNavigator={shouldShowPageNavigator}
         />
     );
 }

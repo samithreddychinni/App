@@ -3,6 +3,7 @@ import LoadingIndicator from '@components/LoadingIndicator';
 import MultiGestureCanvas from '@components/MultiGestureCanvas';
 import PDF_DOCUMENT_OPTIONS from '@components/PDFThumbnail/pdfDocumentOptions';
 import PressableWithoutFeedback from '@components/Pressable/PressableWithoutFeedback';
+import ReceiptPageNavigator from '@components/ReportActionItem/ReceiptPageNavigator';
 
 import useIsFSLabelMasked from '@hooks/useIsFSLabelMasked';
 import useLocalize from '@hooks/useLocalize';
@@ -27,6 +28,7 @@ import type {Dimensions} from '@src/types/utils/Layout';
 
 // eslint-disable-next-line no-restricted-imports
 import type {ComponentRef, CSSProperties, ReactNode} from 'react';
+import type {PDFPreviewerHandle} from 'react-fast-pdf';
 import type {LayoutChangeEvent} from 'react-native';
 
 import {authTokenSelector} from '@selectors/Session';
@@ -156,7 +158,20 @@ function MobilePDFGestureCanvas({children, onScaleChanged}: MobilePDFGestureCanv
     );
 }
 
-function PDFView({onToggleKeyboard, fileName, onPress, isFocused, onScaleChanged, sourceURL, style, isUsedInAttachmentModal, isUsedAsChatAttachment, onLoadError, rotation}: PDFViewProps) {
+function PDFView({
+    onToggleKeyboard,
+    fileName,
+    onPress,
+    isFocused,
+    onScaleChanged,
+    sourceURL,
+    style,
+    isUsedInAttachmentModal,
+    isUsedAsChatAttachment,
+    onLoadError,
+    rotation,
+    shouldShowPageNavigator,
+}: PDFViewProps) {
     const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
     const styles = useThemeStyles();
     const StyleUtils = useStyleUtils();
@@ -173,6 +188,9 @@ function PDFView({onToggleKeyboard, fileName, onPress, isFocused, onScaleChanged
     const [authToken] = useOnyx(ONYXKEYS.SESSION, {selector: authTokenSelector});
     const shouldUsePDFGestureZoom = isMobile() && !!isUsedInAttachmentModal && !isUsedAsChatAttachment;
     const containerRef = useRef<ComponentRef<typeof View>>(null);
+    const pdfPreviewerRef = useRef<PDFPreviewerHandle>(null);
+    const [page, setPage] = useState<number>(CONST.RECEIPT.FIRST_PDF_PAGE);
+    const [pageCount, setPageCount] = useState(0);
     const httpHeaders = getAPIAuthorizationHeader(sourceURL, authToken);
     const documentOptions = httpHeaders ? {...PDF_DOCUMENT_OPTIONS, httpHeaders} : PDF_DOCUMENT_OPTIONS;
 
@@ -258,6 +276,7 @@ function PDFView({onToggleKeyboard, fileName, onPress, isFocused, onScaleChanged
 
             return (
                 <PDFPreviewer
+                    ref={pdfPreviewerRef}
                     contentContainerStyle={contentContainerStyle}
                     file={sourceURL}
                     options={documentOptions}
@@ -279,6 +298,8 @@ function PDFView({onToggleKeyboard, fileName, onPress, isFocused, onScaleChanged
                     }
                     shouldShowErrorComponent={false}
                     onLoadError={onLoadError}
+                    onLoadSuccess={setPageCount}
+                    onPageChange={shouldShowPageNavigator ? setPage : undefined}
                     rotation={rotation}
                     renderPasswordForm={({isPasswordInvalid, onSubmit, onPasswordChange}) => (
                         <PDFPasswordForm
@@ -305,6 +326,18 @@ function PDFView({onToggleKeyboard, fileName, onPress, isFocused, onScaleChanged
                 tabIndex={0}
             >
                 {shouldUsePDFGestureZoom ? mobilePDFGestureCanvas : pdfPreviewer}
+                {!!shouldShowPageNavigator && pageCount > 1 && (
+                    <ReceiptPageNavigator
+                        page={page}
+                        pageCount={pageCount}
+                        isLoading={false}
+                        onChangePage={(newPage) => {
+                            setPage(newPage);
+                            pdfPreviewerRef.current?.setPage(newPage);
+                        }}
+                        getLabel={(labelPage) => translate('receipt.pageCount', {page: labelPage, pageCount})}
+                    />
+                )}
             </View>
         );
     };

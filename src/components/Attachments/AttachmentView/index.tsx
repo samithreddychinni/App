@@ -97,6 +97,9 @@ type AttachmentViewProps = Attachment & {
 
     /** Controlled rotation angle for the PDF */
     rotation?: RotationDegrees;
+
+    /** Whether to show the page count with previous/next buttons on a PDF that has several pages */
+    shouldShowPDFPageNavigator?: boolean;
 };
 
 function checkIsFileImage(source: string | number | ImageURISource, fileName: string | undefined, fileType?: string) {
@@ -136,6 +139,7 @@ function AttachmentView({
     reportID,
     transaction: transactionProp,
     rotation,
+    shouldShowPDFPageNavigator,
 }: AttachmentViewProps) {
     const icons = useMemoizedLazyExpensifyIcons(['ArrowCircleClockwise', 'Gallery']);
     const [transactionFromOnyx] = useOnyx(`${ONYXKEYS.COLLECTION.TRANSACTION}${getNonEmptyStringOnyxID(transactionID)}`);
@@ -309,6 +313,7 @@ function AttachmentView({
                     isUsedAsChatAttachment={isUsedAsChatAttachment}
                     onLoadError={onPDFLoadError}
                     rotation={rotation}
+                    shouldShowPageNavigator={shouldShowPDFPageNavigator}
                 />
             </View>
         );

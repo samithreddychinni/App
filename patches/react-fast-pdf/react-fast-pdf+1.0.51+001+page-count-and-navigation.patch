@@ -1,0 +1,177 @@
+diff --git a/node_modules/react-fast-pdf/dist/PDFPreviewer.d.ts b/node_modules/react-fast-pdf/dist/PDFPreviewer.d.ts
+index ca7449d..72965bc 100644
+--- a/node_modules/react-fast-pdf/dist/PDFPreviewer.d.ts
++++ b/node_modules/react-fast-pdf/dist/PDFPreviewer.d.ts
+@@ -5,6 +5,10 @@ import 'react-pdf/dist/Page/AnnotationLayer.css';
+ import 'react-pdf/dist/Page/TextLayer.css';
+ import type { RotationDegrees } from './types.js';
+ import { type PDFPasswordFormProps } from './PDFPasswordForm.js';
++type PDFPreviewerHandle = {
++    /** Scrolls to a page. The first page is 1. */
++    setPage: (pageNumber: number) => void;
++};
+ type Props = {
+     file: string;
+     pageMaxWidth: number;
+@@ -16,16 +20,17 @@ type Props = {
+     LoadingComponent?: ReactNode;
+     ErrorComponent?: ReactNode;
+     shouldShowErrorComponent?: boolean;
++    /** Called with the number of pages once the document is loaded and unlocked */
++    onLoadSuccess?: (numPages: number) => void;
+     onLoadError?: () => void;
++    /** Called with the page on screen when the user scrolls, or when a resize or rotation moves the pages */
++    onPageChange?: (pageNumber: number) => void;
+     containerStyle?: CSSProperties;
+     contentContainerStyle?: CSSProperties;
+     rotation?: RotationDegrees;
+     options?: DocumentProps['options'];
+ };
+-declare function PDFPreviewer({ file, pageMaxWidth, isSmallScreen, maxCanvasWidth, maxCanvasHeight, maxCanvasArea, LoadingComponent, ErrorComponent, renderPasswordForm, containerStyle, contentContainerStyle, shouldShowErrorComponent, onLoadError, rotation, options, }: Props): JSX.Element;
+-declare namespace PDFPreviewer {
+-    var displayName: string;
+-}
+-declare const _default: React.MemoExoticComponent<typeof PDFPreviewer>;
++declare const _default: React.MemoExoticComponent<React.ForwardRefExoticComponent<Props & React.RefAttributes<PDFPreviewerHandle>>>;
++export type { PDFPreviewerHandle };
+ export default _default;
+ //# sourceMappingURL=PDFPreviewer.d.ts.map
+\ No newline at end of file
+diff --git a/node_modules/react-fast-pdf/dist/PDFPreviewer.js b/node_modules/react-fast-pdf/dist/PDFPreviewer.js
+index d927d7a..12a8061 100644
+--- a/node_modules/react-fast-pdf/dist/PDFPreviewer.js
++++ b/node_modules/react-fast-pdf/dist/PDFPreviewer.js
+@@ -1,4 +1,4 @@
+-import React, { memo, useCallback, useLayoutEffect, useRef, useState } from 'react';
++import React, { forwardRef, memo, useCallback, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+ import times from 'lodash/times.js';
+ import { VariableSizeList as List } from 'react-window';
+ import { Document } from 'react-pdf';
+@@ -11,7 +11,7 @@ import { PAGE_BORDER, LARGE_SCREEN_SIDE_SPACING, DEFAULT_DOCUMENT_OPTIONS, DEFAU
+ import { setListAttributes } from './helpers.js';
+ const DefaultLoadingComponent = React.createElement("p", null, "Loading...");
+ const DefaultErrorComponent = React.createElement("p", null, "Failed to load the PDF file :(");
+-function PDFPreviewer({ file, pageMaxWidth, isSmallScreen, maxCanvasWidth, maxCanvasHeight, maxCanvasArea, LoadingComponent = DefaultLoadingComponent, ErrorComponent = DefaultErrorComponent, renderPasswordForm, containerStyle, contentContainerStyle, shouldShowErrorComponent = true, onLoadError, rotation = 0, options = DEFAULT_DOCUMENT_OPTIONS, }) {
++const PDFPreviewer = forwardRef(function PDFPreviewer({ file, pageMaxWidth, isSmallScreen, maxCanvasWidth, maxCanvasHeight, maxCanvasArea, LoadingComponent = DefaultLoadingComponent, ErrorComponent = DefaultErrorComponent, renderPasswordForm, containerStyle, contentContainerStyle, shouldShowErrorComponent = true, onLoadSuccess, onLoadError, onPageChange, rotation = 0, options = DEFAULT_DOCUMENT_OPTIONS, }, ref) {
+     const [pageViewports, setPageViewports] = useState([]);
+     const [numPages, setNumPages] = useState(0);
+     const [containerWidth, setContainerWidth] = useState(0);
+@@ -21,6 +21,8 @@ function PDFPreviewer({ file, pageMaxWidth, isSmallScreen, maxCanvasWidth, maxCa
+     const containerRef = useRef(null);
+     const onPasswordCallbackRef = useRef(null);
+     const listRef = useRef(null);
++    const scrollOffsetRef = useRef(0);
++    const requestedScrollOffsetRef = useRef(null);
+     /**
+      * Calculate the devicePixelRatio the page should be rendered with
+      * Each platform has a different default devicePixelRatio and different canvas limits, we need to verify that
+@@ -73,6 +75,51 @@ function PDFPreviewer({ file, pageMaxWidth, isSmallScreen, maxCanvasWidth, maxCa
+     }, [pageViewports, calculatePageWidth, rotation]);
+     const estimatedPageHeight = calculatePageHeight(0);
+     const pageWidth = calculatePageWidth();
++    const getPageTop = (pageIndex) => times(pageIndex, calculatePageHeight).reduce((top, height) => top + height, 0);
++    const getMaxScrollOffset = () => Math.max(getPageTop(numPages) - containerHeight, 0);
++    /**
++     * Report the page in the middle of the viewport. A short first or last page never reaches the middle,
++     * so the ends of the document always report the first and the last page.
++     */
++    const reportPageAtOffset = (scrollOffset) => {
++        if (!onPageChange || numPages === 0 || containerHeight === 0) {
++            return;
++        }
++        if (scrollOffset <= 0) {
++            onPageChange(1);
++            return;
++        }
++        if (scrollOffset >= getMaxScrollOffset() - 1) {
++            onPageChange(numPages);
++            return;
++        }
++        const middle = scrollOffset + containerHeight / 2;
++        let pageNumber = 1;
++        let pageBottom = calculatePageHeight(0);
++        while (pageNumber < numPages && pageBottom <= middle) {
++            pageBottom += calculatePageHeight(pageNumber);
++            pageNumber += 1;
++        }
++        onPageChange(pageNumber);
++    };
++    const onScroll = ({ scrollOffset, scrollUpdateWasRequested }) => {
++        scrollOffsetRef.current = scrollOffset;
++        // Browsers round the offset set by setPage, which comes back as a scroll of less than a pixel
++        const isRequestedOffset = requestedScrollOffsetRef.current !== null && Math.abs(scrollOffset - requestedScrollOffsetRef.current) <= 1;
++        if (scrollUpdateWasRequested || isRequestedOffset) {
++            return;
++        }
++        requestedScrollOffsetRef.current = null;
++        reportPageAtOffset(scrollOffset);
++    };
++    useImperativeHandle(ref, () => ({
++        setPage: (pageNumber) => {
++            var _a;
++            const scrollOffset = Math.min(getPageTop(pageNumber - 1), getMaxScrollOffset());
++            requestedScrollOffsetRef.current = scrollOffset;
++            (_a = listRef.current) === null || _a === void 0 ? void 0 : _a.scrollTo(scrollOffset);
++        },
++    }));
+     /**
+      * Upon successful document load, combine an array of page viewports,
+      * set the number of pages on PDF,
+@@ -88,6 +135,7 @@ function PDFPreviewer({ file, pageMaxWidth, isSmallScreen, maxCanvasWidth, maxCa
+             setNumPages(pdf.numPages);
+             setShouldRequestPassword(false);
+             setIsPasswordInvalid(false);
++            onLoadSuccess === null || onLoadSuccess === void 0 ? void 0 : onLoadSuccess(pdf.numPages);
+         }, () => { });
+     };
+     /**
+@@ -140,6 +188,9 @@ function PDFPreviewer({ file, pageMaxWidth, isSmallScreen, maxCanvasWidth, maxCa
+         var _a;
+         if (containerWidth > 0 && containerHeight > 0) {
+             (_a = listRef.current) === null || _a === void 0 ? void 0 : _a.resetAfterIndex(0);
++            // Pages changed size around the same offset, so another page may be on screen now
++            requestedScrollOffsetRef.current = null;
++            reportPageAtOffset(scrollOffsetRef.current);
+         }
+     }, [containerWidth, containerHeight, rotation]);
+     /**
+@@ -149,6 +200,7 @@ function PDFPreviewer({ file, pageMaxWidth, isSmallScreen, maxCanvasWidth, maxCa
+     useLayoutEffect(() => {
+         var _a;
+         (_a = listRef.current) === null || _a === void 0 ? void 0 : _a.scrollTo(0);
++        reportPageAtOffset(0);
+     }, [rotation]);
+     useLayoutEffect(() => {
+         if (!containerRef.current) {
+@@ -166,7 +218,7 @@ function PDFPreviewer({ file, pageMaxWidth, isSmallScreen, maxCanvasWidth, maxCa
+     }, []);
+     return (React.createElement("div", { ref: containerRef, style: Object.assign(Object.assign({}, styles.container), containerStyle) },
+         React.createElement("div", { style: Object.assign(Object.assign({}, styles.innerContainer), (shouldRequestPassword ? styles.invisibleContainer : {})) },
+-            React.createElement(Document, { file: file, options: options, externalLinkTarget: DEFAULT_EXTERNAL_LINK_TARGET, error: shouldShowErrorComponent ? ErrorComponent : null, onLoadError: onLoadError, loading: LoadingComponent, rotate: rotation, onLoadSuccess: onDocumentLoadSuccess, onPassword: initiatePasswordChallenge }, pageViewports.length > 0 && (React.createElement(List, { ref: listRef, style: Object.assign(Object.assign({}, styles.list), contentContainerStyle), outerRef: setListAttributes, width: isSmallScreen ? pageWidth : containerWidth, height: numPages === 1 && estimatedPageHeight < containerHeight ? estimatedPageHeight : containerHeight, itemCount: numPages, itemSize: calculatePageHeight, estimatedItemSize: calculatePageHeight(0), itemData: {
++            React.createElement(Document, { file: file, options: options, externalLinkTarget: DEFAULT_EXTERNAL_LINK_TARGET, error: shouldShowErrorComponent ? ErrorComponent : null, onLoadError: onLoadError, loading: LoadingComponent, rotate: rotation, onLoadSuccess: onDocumentLoadSuccess, onPassword: initiatePasswordChallenge }, pageViewports.length > 0 && (React.createElement(List, { ref: listRef, onScroll: onScroll, style: Object.assign(Object.assign({}, styles.list), contentContainerStyle), outerRef: setListAttributes, width: isSmallScreen ? pageWidth : containerWidth, height: numPages === 1 && estimatedPageHeight < containerHeight ? estimatedPageHeight : containerHeight, itemCount: numPages, itemSize: calculatePageHeight, estimatedItemSize: calculatePageHeight(0), itemData: {
+                     pageWidth,
+                     estimatedPageHeight,
+                     calculatePageHeight,
+@@ -174,6 +226,6 @@ function PDFPreviewer({ file, pageMaxWidth, isSmallScreen, maxCanvasWidth, maxCa
+                     numPages,
+                 } }, PageRenderer)))),
+         shouldRequestPassword && internalRenderPasswordForm()));
+-}
++});
+ PDFPreviewer.displayName = 'PDFPreviewer';
+ export default memo(PDFPreviewer);
+diff --git a/node_modules/react-fast-pdf/dist/index.d.ts b/node_modules/react-fast-pdf/dist/index.d.ts
+index 6a8876a..3c02893 100644
+--- a/node_modules/react-fast-pdf/dist/index.d.ts
++++ b/node_modules/react-fast-pdf/dist/index.d.ts
+@@ -1,8 +1,9 @@
+ import { pdfjs } from 'react-pdf';
+ import PDFPreviewer from './PDFPreviewer.js';
++import type { PDFPreviewerHandle } from './PDFPreviewer.js';
+ import type { RotationDegrees } from './types.js';
+ export { PDFPreviewer, pdfjs };
+-export type { RotationDegrees };
++export type { PDFPreviewerHandle, RotationDegrees };
+ declare const _default: {
+     PackageName: string;
+ };
