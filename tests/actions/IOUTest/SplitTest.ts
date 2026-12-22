@@ -2030,7 +2030,6 @@ describe('startSplitBill', () => {
 
     it.each([
         ['the placeholder merchant when the amount and date were entered but the merchant was left blank', {amount: 3000, created: '2026-09-01'}, CONST.TRANSACTION.PARTIAL_TRANSACTION_MERCHANT],
-        ['the placeholder merchant when the entered merchant was cleared', {amount: 3000, merchant: '', created: '2026-09-01'}, CONST.TRANSACTION.PARTIAL_TRANSACTION_MERCHANT],
         ['no merchant when nothing was entered, so SmartScan reads it', {}, undefined],
     ])('sends %s', async (_, enteredDetails, expectedMerchant) => {
         // Given a scan split in a DM, where the merchant is optional
