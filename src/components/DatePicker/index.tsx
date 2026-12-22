@@ -78,6 +78,7 @@ function DatePicker({
     useAccessibilityAnnouncement(announcementMessage, isModalVisible, {shouldAnnounceOnNative: true, shouldAnnounceOnWeb: true});
     const [selectedDate, setSelectedDate] = useState(() => value ?? defaultValue ?? '');
     const [popoverPosition, setPopoverPosition] = useState({horizontal: 0, vertical: 0});
+    const [calendarMaxHeight, setCalendarMaxHeight] = useState<number>();
     const textInputRef = useRef<BaseTextInputRef | null>(null);
     const anchorRef = useRef<ComponentRef<typeof View>>(null);
     const [isInverted, setIsInverted] = useState(false);
@@ -111,6 +112,7 @@ function DatePicker({
                 const spaceAbove = y - 2 * PADDING_MODAL_DATE_PICKER;
                 const shouldOpenAbove = spaceBelow < CONST.POPOVER_DATE_MAX_HEIGHT && spaceAbove > spaceBelow;
                 setIsInverted(shouldOpenAbove);
+                setCalendarMaxHeight(Math.max(shouldOpenAbove ? spaceAbove : spaceBelow, CONST.POPOVER_DROPDOWN_MIN_USABLE_HEIGHT));
 
                 setPopoverPosition({
                     horizontal: x + width,
@@ -292,8 +294,9 @@ function DatePicker({
                     vertical: isInverted ? CONST.MODAL.ANCHOR_ORIGIN_VERTICAL.BOTTOM : CONST.MODAL.ANCHOR_ORIGIN_VERTICAL.TOP,
                 }}
                 shouldPositionFromTop={!isInverted}
-                // Measuring from the first render would mount a hidden calendar for every closed date field
-                shouldMeasureContentHeight={popoverPosition.horizontal > 0}
+                // The popover starts with a static height, because measuring from the first render mounts a hidden calendar for every closed date field
+                shouldMeasureContentHeight={calendarMaxHeight !== undefined}
+                calendarMaxHeight={calendarMaxHeight}
                 shouldSwitchPositionIfOverflow={false}
                 forwardedFSClass={calendarFSClass}
                 shouldCloseWhenBrowserNavigationChanged

@@ -1,4 +1,5 @@
 import PopoverWithMeasuredContent from '@components/PopoverWithMeasuredContent';
+import ScrollView from '@components/ScrollView';
 
 import useBottomSafeSafeAreaPaddingStyle from '@hooks/useBottomSafeSafeAreaPaddingStyle';
 import useResponsiveLayout from '@hooks/useResponsiveLayout';
@@ -57,6 +58,7 @@ function DatePickerModal({
     forwardedFSClass,
     shouldEnableMonthYearBackdropInNarrowPane = false,
     shouldMeasureContentHeight = false,
+    calendarMaxHeight,
     windowMargin,
     shouldSwitchPositionIfOverflow = true,
 }: DatePickerProps) {
@@ -91,6 +93,19 @@ function DatePickerModal({
     // otherwise it reserves extra bottom space whenever the user is offline.
     const bottomSafeAreaPaddingStyle = useBottomSafeSafeAreaPaddingStyle({addBottomSafeAreaPadding: true, addOfflineIndicatorBottomSafeAreaPadding: false, style: styles.pb4});
 
+    const calendar = (
+        <CalendarPicker
+            minDate={minDate}
+            maxDate={maxDate}
+            isDateSelectable={isDateSelectable}
+            value={DateUtils.parseCalendarDate(selectedDate)}
+            defaultMonth={DateUtils.parseCalendarDate(defaultValue)}
+            onSelected={handleDateSelection}
+            containerStyle={bottomSafeAreaPaddingStyle}
+            shouldEnableMonthYearBackdropInNarrowPane={shouldEnableMonthYearBackdropInNarrowPane}
+        />
+    );
+
     return (
         <PopoverWithMeasuredContent
             anchorRef={anchorRef}
@@ -111,16 +126,7 @@ function DatePickerModal({
             shouldDisplayBelowModals
             enableEdgeToEdgeBottomSafeAreaPadding
         >
-            <CalendarPicker
-                minDate={minDate}
-                maxDate={maxDate}
-                isDateSelectable={isDateSelectable}
-                value={DateUtils.parseCalendarDate(selectedDate)}
-                defaultMonth={DateUtils.parseCalendarDate(defaultValue)}
-                onSelected={handleDateSelection}
-                containerStyle={bottomSafeAreaPaddingStyle}
-                shouldEnableMonthYearBackdropInNarrowPane={shouldEnableMonthYearBackdropInNarrowPane}
-            />
+            {calendarMaxHeight !== undefined && !isSmallScreenWidth ? <ScrollView style={{maxHeight: calendarMaxHeight}}>{calendar}</ScrollView> : calendar}
         </PopoverWithMeasuredContent>
     );
 }

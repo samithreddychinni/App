@@ -141,6 +141,9 @@ type DatePickerProps = {
      * month that needs a sixth week row.
      */
     shouldMeasureContentHeight?: boolean;
+
+    /** The free space next to the field. A taller calendar scrolls, so it never covers the field. */
+    calendarMaxHeight?: number;
 } & Omit<BaseTextInputProps & PopoverWithMeasuredContentProps, 'anchorRef' | 'children'>;
 
 export type {DateInputWithPickerProps, DatePickerProps};

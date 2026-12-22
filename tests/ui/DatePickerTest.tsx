@@ -3,6 +3,7 @@ import {fireEvent, render, screen} from '@testing-library/react-native';
 
 import DatePicker from '@components/DatePicker';
 import PopoverWithMeasuredContent from '@components/PopoverWithMeasuredContent';
+import ScrollView from '@components/ScrollView';
 
 import useLocalize from '@hooks/useLocalize';
 
@@ -27,6 +28,7 @@ jest.mock('@components/DatePicker/CalendarPicker/YearPickerModal', () => jest.fn
 jest.mock('@hooks/useLocalize', () => jest.fn(() => ({translate: (key: string, ...params: string[]) => [key, ...params].join('|')})));
 
 jest.mock('@hooks/useWindowDimensions', () => jest.fn(() => ({windowWidth: 1600, windowHeight: 700})));
+jest.mock('@hooks/useResponsiveLayout', () => jest.fn(() => ({isSmallScreenWidth: false})));
 
 const LABEL = 'Date';
 
@@ -120,6 +122,24 @@ describe('DatePicker', () => {
             anchorAlignment: {vertical: CONST.MODAL.ANCHOR_ORIGIN_VERTICAL.BOTTOM},
             shouldSwitchPositionIfOverflow: false,
         });
+    });
+
+    it('limits the calendar to the free space when neither side fits it', () => {
+        // Given a date field in the middle of a 700px window, with more room below it than above it
+        mockFieldPosition(320);
+        render(
+            <DatePicker
+                inputID="date"
+                label={LABEL}
+                value="2026-12-22"
+            />,
+        );
+
+        // When the user opens the calendar
+        openCalendar();
+
+        // Then it gets the 312px between the field and the window edge and scrolls, instead of moving over the field
+        expect(screen.UNSAFE_getByType(ScrollView).props).toMatchObject({style: {maxHeight: 312}});
     });
 
     it.each([
