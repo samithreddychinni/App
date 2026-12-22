@@ -101,7 +101,13 @@ function resolveOpenAppDuplicationConflictAction(persistedRequests: AnyRequest[]
 }
 
 function resolveOpenReportDuplicationConflictAction<TKey extends OnyxKey>(persistedRequests: Array<OnyxRequest<TKey>>, parameters: OpenReportParams): ConflictActionData {
-    for (let index = 0; index < persistedRequests.length; index++) {
+    // An OpenReport queued before the report is moved to a workspace returns the report from before the move, so it can't stand in for one made after it.
+    const lastMoveIndex = persistedRequests.findLastIndex(
+        ({command, data}) =>
+            (command === WRITE_COMMANDS.MOVE_IOU_REPORT_TO_EXISTING_POLICY || command === WRITE_COMMANDS.MOVE_IOU_REPORT_TO_POLICY_AND_INVITE_SUBMITTER) &&
+            data?.iouReportID === parameters.reportID,
+    );
+    for (let index = lastMoveIndex + 1; index < persistedRequests.length; index++) {
         const request = persistedRequests.at(index);
         // A request for a linked message loads the page around that message, and a request without one loads the newest page.
         // They are not duplicates, so replacing one with the other would mean one of the pages is never loaded.

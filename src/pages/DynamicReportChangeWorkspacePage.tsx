@@ -201,7 +201,7 @@ function DynamicReportChangeWorkspacePage({report}: DynamicReportChangeWorkspace
                 moveIOUReportToPolicy(report, policy, reportPreviewAction, currentUserAccountID, submitterLogin, rules, expenseData, false, reportTransactions);
             }
             // The report stays on screen and the move doesn't return its next step. The one set by the move can be wrong when the workspace's settings aren't loaded.
-            openReport({reportID, hasReportActions: true, shouldMarkAsRead: false});
+            openReport({reportID, hasReportActions: true, shouldMarkAsRead: false, shouldKeepManualUnreadMarker: true});
             refreshSearch();
             return;
             // This will be fixed as part of https://github.com/Expensify/Expensify/issues/507850

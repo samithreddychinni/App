@@ -454,6 +454,26 @@ describe('RequestConflictUtils', () => {
             expect(result).toEqual({conflictAction: {type: 'replace', index: 0}});
         });
 
+        it.each([WRITE_COMMANDS.MOVE_IOU_REPORT_TO_EXISTING_POLICY, WRITE_COMMANDS.MOVE_IOU_REPORT_TO_POLICY_AND_INVITE_SUBMITTER])(
+            'keeps a request made after %s behind the move',
+            (moveCommand) => {
+                // Given an OpenReport queued offline, followed by a move of the same report to a workspace
+                const queuedOpenReport = {command: WRITE_COMMANDS.OPEN_REPORT, data: {reportID: '1'}};
+                const persistedRequests = [queuedOpenReport, {command: moveCommand, data: {iouReportID: '1'}}];
+
+                // When the report is requested again after the move
+                const result = resolveOpenReportDuplicationConflictAction<OnyxKey>(persistedRequests, {reportID: '1'});
+
+                // Then the request is added after the move, because taking the earlier place would fetch the report before it is moved
+                expect(result).toEqual({conflictAction: {type: 'push'}});
+
+                // And another request then replaces the one behind the move, so they don't pile up
+                expect(resolveOpenReportDuplicationConflictAction<OnyxKey>([...persistedRequests, queuedOpenReport], {reportID: '1'})).toEqual({
+                    conflictAction: {type: 'replace', index: 2},
+                });
+            },
+        );
+
         it('returns noAction when the queued OpenReport carries guidedSetupData', () => {
             const persistedRequests = [{command: WRITE_COMMANDS.OPEN_REPORT, data: {reportID: '1', guidedSetupData: '[{}]'}}];
             const result = resolveOpenReportDuplicationConflictAction<OnyxKey>(persistedRequests, {reportID: '1'});
