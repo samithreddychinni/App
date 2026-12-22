@@ -28,9 +28,9 @@ let mockPDF: MockPDFProps;
 jest.mock('react-fast-pdf', () => {
     const {useImperativeHandle} = jest.requireActual<typeof React>('react');
     return {
-        PDFPreviewer: ({ref, onLoadSuccess, onPageChange}: {ref?: Ref<unknown>; onLoadSuccess: (pageCount: number) => void; onPageChange?: (page: number) => void}) => {
+        PDFPreviewer: ({ref, onLoadSuccess, onPageChange}: {ref?: Ref<unknown>; onLoadSuccess?: (pageCount: number) => void; onPageChange?: (page: number) => void}) => {
             useImperativeHandle(ref, () => ({setPage: mockSetPage}));
-            mockPDF = {onLoad: onLoadSuccess, onPageOnScreen: onPageChange};
+            mockPDF = {onLoad: (pageCount) => onLoadSuccess?.(pageCount), onPageOnScreen: onPageChange};
             return null;
         },
     };
