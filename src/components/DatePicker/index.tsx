@@ -294,8 +294,6 @@ function DatePicker({
                     vertical: isInverted ? CONST.MODAL.ANCHOR_ORIGIN_VERTICAL.BOTTOM : CONST.MODAL.ANCHOR_ORIGIN_VERTICAL.TOP,
                 }}
                 shouldPositionFromTop={!isInverted}
-                // Measuring while closed would mount a hidden calendar for every date field
-                shouldMeasureContentHeight={isModalVisible}
                 calendarMaxHeight={calendarMaxHeight}
                 shouldSwitchPositionIfOverflow={false}
                 forwardedFSClass={calendarFSClass}
