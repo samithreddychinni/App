@@ -26,7 +26,7 @@ const DEFAULT_ANCHOR_ORIGIN = {
 };
 
 const popoverDimensions = {
-    height: CONST.POPOVER_DATE_MIN_HEIGHT,
+    height: CONST.POPOVER_DATE_MAX_HEIGHT,
     width: CONST.POPOVER_DATE_WIDTH,
 };
 

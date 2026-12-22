@@ -106,12 +106,15 @@ function DatePicker({
     const calculatePopoverPosition = useCallback(
         (onMeasured?: () => void) => {
             anchorRef.current?.measureInWindow((x, y, width, height) => {
-                const wouldExceedBottom = y + CONST.POPOVER_DATE_MAX_HEIGHT + PADDING_MODAL_DATE_PICKER > windowHeight;
-                setIsInverted(wouldExceedBottom);
+                // Leave the padding next to the field and next to the window edge
+                const spaceBelow = windowHeight - (y + height + 2 * PADDING_MODAL_DATE_PICKER);
+                const spaceAbove = y - 2 * PADDING_MODAL_DATE_PICKER;
+                const shouldOpenAbove = spaceBelow < CONST.POPOVER_DATE_MAX_HEIGHT && spaceAbove > spaceBelow;
+                setIsInverted(shouldOpenAbove);
 
                 setPopoverPosition({
                     horizontal: x + width,
-                    vertical: y + (wouldExceedBottom ? 0 : height + PADDING_MODAL_DATE_PICKER),
+                    vertical: shouldOpenAbove ? y - PADDING_MODAL_DATE_PICKER : y + height + PADDING_MODAL_DATE_PICKER,
                 });
 
                 onMeasured?.();
@@ -283,7 +286,15 @@ function DatePicker({
                 isVisible={isModalVisible}
                 onClose={closeDatePicker}
                 anchorPosition={popoverPosition}
+                anchorAlignment={{
+                    horizontal: CONST.MODAL.ANCHOR_ORIGIN_HORIZONTAL.RIGHT,
+                    // Above the field, the bottom edge stays in place, so a month with a sixth week grows away from the field
+                    vertical: isInverted ? CONST.MODAL.ANCHOR_ORIGIN_VERTICAL.BOTTOM : CONST.MODAL.ANCHOR_ORIGIN_VERTICAL.TOP,
+                }}
                 shouldPositionFromTop={!isInverted}
+                // Measuring from the first render would mount a hidden calendar for every closed date field
+                shouldMeasureContentHeight={popoverPosition.horizontal > 0}
+                shouldSwitchPositionIfOverflow={false}
                 forwardedFSClass={calendarFSClass}
                 shouldCloseWhenBrowserNavigationChanged
                 shouldEnableMonthYearBackdropInNarrowPane={shouldEnableMonthYearBackdropInNarrowPane}

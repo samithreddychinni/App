@@ -2,16 +2,20 @@
 import {fireEvent, render, screen} from '@testing-library/react-native';
 
 import DatePicker from '@components/DatePicker';
+import PopoverWithMeasuredContent from '@components/PopoverWithMeasuredContent';
 
 import useLocalize from '@hooks/useLocalize';
 
 import DateUtils from '@libs/DateUtils';
+
+import CONST from '@src/CONST';
 
 import type {PropsWithChildren} from 'react';
 
 import {de} from 'date-fns/locale/de';
 import {ja} from 'date-fns/locale/ja';
 import React from 'react';
+import {View} from 'react-native';
 
 import createMock from '../utils/createMock';
 
@@ -22,14 +26,25 @@ jest.mock('@components/DatePicker/CalendarPicker/MonthPickerModal', () => jest.f
 jest.mock('@components/DatePicker/CalendarPicker/YearPickerModal', () => jest.fn(() => null));
 jest.mock('@hooks/useLocalize', () => jest.fn(() => ({translate: (key: string, ...params: string[]) => [key, ...params].join('|')})));
 
+jest.mock('@hooks/useWindowDimensions', () => jest.fn(() => ({windowWidth: 1600, windowHeight: 700})));
+
 const LABEL = 'Date';
 
 function openCalendar() {
     fireEvent.press(screen.getByLabelText(LABEL));
 }
 
+function mockFieldPosition(y: number) {
+    jest.spyOn(View.prototype, 'measureInWindow').mockImplementation((callback) => callback(100, y, 400, 52));
+}
+
+function getCalendarPopoverProps() {
+    return jest.mocked(PopoverWithMeasuredContent).mock.lastCall?.[0];
+}
+
 describe('DatePicker', () => {
     afterEach(() => {
+        jest.restoreAllMocks();
         jest.mocked(useLocalize).mockClear();
     });
 
@@ -83,6 +98,52 @@ describe('DatePicker', () => {
 
         // Then March 10 is selected, so the user sees the date the field holds
         expect(screen.getByLabelText('Tuesday, March 10, 2020')).toBeSelected();
+    });
+
+    it('keeps the bottom edge of the calendar above the field when there is no room below it', () => {
+        // Given a date field near the bottom of a 700px window
+        mockFieldPosition(382);
+        render(
+            <DatePicker
+                inputID="date"
+                label={LABEL}
+                value="2026-12-22"
+            />,
+        );
+
+        // When the user opens the calendar
+        openCalendar();
+
+        // Then its bottom edge is fixed 8px above the field, so a month with a sixth week row grows upward instead of over the field
+        expect(getCalendarPopoverProps()).toMatchObject({
+            anchorPosition: {vertical: 374},
+            anchorAlignment: {vertical: CONST.MODAL.ANCHOR_ORIGIN_VERTICAL.BOTTOM},
+            shouldSwitchPositionIfOverflow: false,
+        });
+    });
+
+    it.each([
+        ['with room for a sixth week row', 245, 305],
+        ['with more room below than above, even if a sixth week row does not fit', 260, 320],
+    ])('opens the calendar below the field %s', (description, fieldTop, calendarTop) => {
+        // Given a date field with more room below it than above it
+        mockFieldPosition(fieldTop);
+        render(
+            <DatePicker
+                inputID="date"
+                label={LABEL}
+                value="2026-12-22"
+            />,
+        );
+
+        // When the user opens the calendar
+        openCalendar();
+
+        // Then its top edge is 8px below the field
+        expect(getCalendarPopoverProps()).toMatchObject({
+            anchorPosition: {vertical: calendarTop},
+            anchorAlignment: {vertical: CONST.MODAL.ANCHOR_ORIGIN_VERTICAL.TOP},
+        });
     });
 
     it.each([
