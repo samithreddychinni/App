@@ -62,7 +62,7 @@ describe('RulePageBase', () => {
         await act(async () => {
             await Onyx.clear();
             await Onyx.set(ONYXKEYS.NVP_PREFERRED_LOCALE, CONST.LOCALES.EN);
-            await Onyx.set(ONYXKEYS.LAST_OPEN_APP_SUCCESS_ID, 'openApp');
+            await Onyx.set(ONYXKEYS.BETAS, []);
         });
     });
 
@@ -99,7 +99,9 @@ describe('RulePageBase', () => {
     it('does not offer to save a rule until the account rules have loaded', async () => {
         // Given a copilot who just switched accounts, so the stored rules were cleared and OpenApp hasn't responded yet
         await act(async () => {
-            await Onyx.set(ONYXKEYS.LAST_OPEN_APP_SUCCESS_ID, null);
+            await Onyx.set(ONYXKEYS.BETAS, null);
+            // An incremental ReconnectApp sets this without returning the rules
+            await Onyx.set(ONYXKEYS.RAM_ONLY_HAS_FRESH_APP_DATA, true);
             await Onyx.set(ONYXKEYS.FORMS.EXPENSE_RULE_FORM, {merchantToMatch: NEW_RULE_MERCHANT, category: 'Groceries'});
         });
         const {unmount} = renderAddRulePage();
@@ -111,7 +113,7 @@ describe('RulePageBase', () => {
 
         // When the account's rules arrive and the user saves
         await act(async () => {
-            await Onyx.multiSet({[ONYXKEYS.NVP_EXPENSE_RULES]: [EXISTING_RULE], [ONYXKEYS.LAST_OPEN_APP_SUCCESS_ID]: 'openApp'});
+            await Onyx.multiSet({[ONYXKEYS.NVP_EXPENSE_RULES]: [EXISTING_RULE], [ONYXKEYS.BETAS]: []});
         });
         fireEvent.press(screen.getByText(saveRule));
 

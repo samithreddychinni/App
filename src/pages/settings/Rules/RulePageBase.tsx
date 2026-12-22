@@ -157,7 +157,18 @@ function RulePageBase({titleKey, testID, hash}: RulePageBaseProps) {
     const tagsToShow = policyTags.filter(({orderWeight, tags}) => !!formTags.at(orderWeight) || getEnabledTags(tags, form?.tag ?? '', orderWeight).length > 0);
 
     if (!hasLoadedExpenseRules) {
-        return <FullScreenLoadingIndicator />;
+        return (
+            <ScreenWrapper
+                testID={testID}
+                offlineIndicatorStyle={styles.mtAuto}
+                includeSafeAreaPaddingBottom
+            >
+                <HeaderWithBackButtonAndTitle title={translate(titleKey)} />
+                <View style={styles.flex1}>
+                    <FullScreenLoadingIndicator shouldUseGoBackButton={false} />
+                </View>
+            </ScreenWrapper>
+        );
     }
 
     return (

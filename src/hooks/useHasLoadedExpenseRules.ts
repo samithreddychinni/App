@@ -9,12 +9,11 @@ import useOnyx from './useOnyx';
  */
 function useHasLoadedExpenseRules(): boolean {
     const [expenseRules] = useOnyx(ONYXKEYS.NVP_EXPENSE_RULES);
-    // Persisted and cleared on an account switch, so an account without rules can still add one offline after a reload
-    const [lastOpenAppSuccessID] = useOnyx(ONYXKEYS.LAST_OPEN_APP_SUCCESS_ID);
-    // Covers sessions that only ran ReconnectApp
-    const [hasFreshAppData] = useOnyx(ONYXKEYS.RAM_ONLY_HAS_FRESH_APP_DATA);
+    // Betas come with every full load and are cleared on an account switch. An incremental ReconnectApp doesn't return them, and
+    // it may not return the rules either, so RAM_ONLY_HAS_FRESH_APP_DATA can't be used here.
+    const [betas] = useOnyx(ONYXKEYS.BETAS);
 
-    return !!expenseRules || !!lastOpenAppSuccessID || !!hasFreshAppData;
+    return !!expenseRules || !!betas;
 }
 
 export default useHasLoadedExpenseRules;

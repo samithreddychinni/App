@@ -69,7 +69,7 @@ describe('ExpenseRulesPage', () => {
 
         // When the data arrives without any rules
         await act(async () => {
-            await Onyx.set(ONYXKEYS.LAST_OPEN_APP_SUCCESS_ID, 'openApp');
+            await Onyx.set(ONYXKEYS.BETAS, []);
         });
         await waitForBatchedUpdatesWithAct();
 
