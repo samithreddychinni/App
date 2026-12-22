@@ -1,5 +1,5 @@
 import {navigateToConciergeChat, openReport} from '@libs/actions/Report';
-import {waitForUserSignIn} from '@libs/actions/Session';
+import {isAnonymousUser, waitForUserSignIn} from '@libs/actions/Session';
 import {setOnboardingErrorMessage} from '@libs/actions/Welcome';
 import {setDeepLinkToOpenAfterOnboarding} from '@libs/navigateAfterOnboarding';
 import Navigation from '@libs/Navigation/Navigation';
@@ -361,6 +361,67 @@ describe('openReportFromDeepLink before onboarding', () => {
         // Then loading completes once, without leaving a subscription that reopens the report.
         expect(mockedNavigation.navigate).toHaveBeenCalledTimes(1);
         expect(mockedNavigation.navigate).toHaveBeenCalledWith('r/123/456', expect.objectContaining({waitForTransition: true}));
+    });
+
+    it('requests the report after sign-in when it is not loaded yet', async () => {
+        // Given a signed-out user opened a link to a report while the app was running
+        focusOn(NAVIGATORS.TAB_NAVIGATOR);
+        let finishSignIn: (() => void) | undefined;
+        jest.mocked(waitForUserSignIn).mockImplementationOnce(
+            () =>
+                new Promise<boolean>((resolve) => {
+                    finishSignIn = () => resolve(true);
+                }),
+        );
+        await Onyx.set(ONYXKEYS.NVP_ONBOARDING, {hasCompletedGuidedSetupFlow: true});
+        openReportFromDeepLink(`${APP_URL}/r/123`, {}, false, undefined, undefined, undefined, undefined, 0, {}, undefined);
+        await waitForBatchedUpdates();
+        jest.mocked(openReport).mockClear();
+
+        // When the user signs in and OpenApp doesn't return that report
+        finishSignIn?.();
+        await waitForBatchedUpdates();
+
+        // Then the report is requested once as the signed-in user, because the link waits for it
+        expect(openReport).toHaveBeenCalledTimes(1);
+        expect(openReport).toHaveBeenCalledWith(expect.objectContaining({reportID: '123'}));
+        expect(openReport).not.toHaveBeenCalledWith(expect.objectContaining({isFromDeepLink: true}));
+
+        // And it opens once it arrives
+        await Onyx.set(`${ONYXKEYS.COLLECTION.REPORT}123`, {reportID: '123'});
+        await waitForBatchedUpdates();
+        expect(mockedNavigation.navigate).toHaveBeenCalledWith('r/123', expect.objectContaining({waitForTransition: true}));
+    });
+
+    it.each([
+        ['the report is already loaded', '123', false],
+        ['the report ID is malformed', 'abc', false],
+        ['the session is anonymous', '123', true],
+    ])('does not request the report after sign-in when %s', async (_, reportID, isAnonymous) => {
+        // Given a signed-out user opened a report link while the app was running
+        focusOn(NAVIGATORS.TAB_NAVIGATOR);
+        jest.mocked(isAnonymousUser).mockReturnValue(isAnonymous);
+        let finishSignIn: (() => void) | undefined;
+        jest.mocked(waitForUserSignIn).mockImplementationOnce(
+            () =>
+                new Promise<boolean>((resolve) => {
+                    finishSignIn = () => resolve(true);
+                }),
+        );
+        openReportFromDeepLink(`${APP_URL}/r/${reportID}`, {}, false, undefined, undefined, undefined, undefined, 0, {}, undefined);
+        jest.mocked(openReport).mockClear();
+
+        // When sign-in finishes
+        if (!isAnonymous && reportID === '123') {
+            await Onyx.set(`${ONYXKEYS.COLLECTION.REPORT}123`, {reportID: '123'});
+        }
+        await Onyx.set(ONYXKEYS.NVP_ONBOARDING, {hasCompletedGuidedSetupFlow: true});
+        finishSignIn?.();
+        await waitForBatchedUpdates();
+        jest.mocked(isAnonymousUser).mockReturnValue(false);
+
+        // Then nothing is requested again
+        expect(openReport).not.toHaveBeenCalled();
     });
 
     it.each([ROUTES.SETTINGS_PROFILE.route, ROUTES.CONCIERGE])('cancels the post-onboarding loading waiter for %s on sign-out', async (route) => {

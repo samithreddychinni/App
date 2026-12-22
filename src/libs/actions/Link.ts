@@ -816,6 +816,19 @@ function openReportFromDeepLink(
                                         },
                                     }),
                                 );
+                                // AuthScreens requests the report only for a link that started the app. For a link opened while the app
+                                // was running, nothing else does, and OpenApp doesn't return every report the user can access.
+                                if (CONST.REGEX.NUMBER.test(reportID) && !isAnonymousUser(currentSession) && !getReportOrDraftReport({reportID})?.reportID) {
+                                    openReport({
+                                        reportID,
+                                        introSelected,
+                                        conciergeChat: undefined,
+                                        hasReportActions: false,
+                                        currentUserAccountID,
+                                        isSelfTourViewed,
+                                        hasCompletedGuidedSetupFlow,
+                                    });
+                                }
                                 return;
                             }
 
