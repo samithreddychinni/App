@@ -14,8 +14,9 @@ import {useEffect, useReducer, useRef, useState} from 'react';
 let cachedPermissionState: PermissionState | undefined;
 
 if (typeof navigator !== 'undefined' && navigator.permissions) {
-    navigator.permissions
-        .query({name: 'camera'})
+    // Call query inside the chain, so a missing query or a synchronous throw reaches the catch instead of crashing the module load
+    Promise.resolve()
+        .then(() => navigator.permissions.query({name: 'camera'}))
         .then((status) => {
             cachedPermissionState = status.state;
             if ('addEventListener' in status) {
@@ -38,8 +39,8 @@ function queryCameraPermission(): Promise<PermissionState> {
         return Promise.resolve('denied');
     }
 
-    return navigator.permissions
-        .query({name: 'camera'})
+    return Promise.resolve()
+        .then(() => navigator.permissions.query({name: 'camera'}))
         .then((status) => status.state)
         .catch(() => 'denied' as const);
 }
