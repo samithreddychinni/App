@@ -19,6 +19,7 @@ import useInitialSelection from '@hooks/useInitialSelection';
 import useLocalize from '@hooks/useLocalize';
 import useNetwork from '@hooks/useNetwork';
 import useOnyx from '@hooks/useOnyx';
+import useOpenReport from '@hooks/useOpenReport';
 import useParentReportAction from '@hooks/useParentReportAction';
 import usePermissions from '@hooks/usePermissions';
 import {useGetPersonalDetailsByLogin} from '@hooks/usePersonalDetailByLogin';
@@ -117,6 +118,7 @@ function DynamicReportChangeWorkspacePage({report}: DynamicReportChangeWorkspace
         isManualDistanceRequest: hasManualDistanceRequest,
         isOdometerDistanceRequest: hasOdometerDistanceRequest,
     });
+    const openReport = useOpenReport();
     const {currentSearchQueryJSON, currentSearchKey} = useSearchQueryContext();
     const {currentSearchResults} = useSearchResultsContext();
     const shouldCalculateTotals = useSearchShouldCalculateTotals(currentSearchKey, true);
@@ -198,6 +200,8 @@ function DynamicReportChangeWorkspacePage({report}: DynamicReportChangeWorkspace
             if (!invite?.policyExpenseChatReportID) {
                 moveIOUReportToPolicy(report, policy, reportPreviewAction, currentUserAccountID, submitterLogin, rules, expenseData, false, reportTransactions);
             }
+            // The report stays on screen and the move doesn't return its next step. The one set by the move can be wrong when the workspace's settings aren't loaded.
+            openReport({reportID, hasReportActions: true, shouldMarkAsRead: false});
             refreshSearch();
             return;
             // This will be fixed as part of https://github.com/Expensify/Expensify/issues/507850

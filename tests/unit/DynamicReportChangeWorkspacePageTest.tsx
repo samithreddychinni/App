@@ -3,7 +3,7 @@ import {act, render} from '@testing-library/react-native';
 import {CurrentUserPersonalDetailsProvider} from '@components/CurrentUserPersonalDetailsProvider';
 import OnyxListItemProvider from '@components/OnyxListItemProvider';
 
-import {changeReportPolicy} from '@libs/actions/Report';
+import {changeReportPolicy, moveIOUReportToPolicy, openReport} from '@libs/actions/Report';
 import type * as ReportActions from '@libs/actions/Report';
 import Navigation from '@libs/Navigation/Navigation';
 
@@ -86,6 +86,8 @@ jest.mock('@libs/actions/Report', () => ({
     ...jest.requireActual<typeof ReportActions>('@libs/actions/Report'),
     changeReportPolicy: jest.fn(),
     changeReportPolicyAndInviteSubmitter: jest.fn(),
+    moveIOUReportToPolicy: jest.fn(),
+    openReport: jest.fn(),
 }));
 
 const mockNotFoundPage = jest.mocked(NotFoundPage);
@@ -151,8 +153,8 @@ function renderPage(pageReport: Report) {
     );
 }
 
-async function moveReportToDestinationWorkspace() {
-    renderPage(report);
+async function moveReportToDestinationWorkspace(pageReport = report) {
+    renderPage(pageReport);
     await waitForBatchedUpdatesWithAct();
     act(() => getSelectionListProps().onSelectRow({policyID: DESTINATION_POLICY_ID}));
     await waitForBatchedUpdatesWithAct();
@@ -207,6 +209,21 @@ describe('DynamicReportChangeWorkspacePage', () => {
         const changeParams = jest.mocked(changeReportPolicy).mock.calls.at(0)?.at(0);
         expect(changeParams?.policy?.id).toBe(DESTINATION_POLICY_ID);
         expect(changeParams?.reportTransactions).toEqual(mockReportTransactions);
+    });
+
+    it('fetches a moved IOU report again, because the move does not return its next step', async () => {
+        // Given an IOU report
+        const iouReport = {...report, type: CONST.REPORT.TYPE.IOU};
+        await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${iouReport.reportID}`, iouReport);
+
+        // When the user moves it to the destination workspace
+        await moveReportToDestinationWorkspace(iouReport);
+
+        // Then the report is opened once, after the move is queued, so the server's next step replaces the optimistic one
+        expect(moveIOUReportToPolicy).toHaveBeenCalledTimes(1);
+        expect(openReport).toHaveBeenCalledTimes(1);
+        expect(openReport).toHaveBeenCalledWith(expect.objectContaining({reportID: iouReport.reportID, shouldMarkAsRead: false}));
+        expect(jest.mocked(moveIOUReportToPolicy).mock.invocationCallOrder.at(0)).toBeLessThan(jest.mocked(openReport).mock.invocationCallOrder.at(0) ?? 0);
     });
 
     it('moves the report with the stored rules, destination categories and tags, track intent and dismissed training modal', async () => {

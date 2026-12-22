@@ -8982,7 +8982,7 @@ function convertIOUReportToExpenseReport(
         value: {...iouReport, ...getReportTotalsRollbackValue(iouReport)},
     });
 
-    // The server doesn't send the next step when it moves an IOU, so this one stays until the report is opened again.
+    // The server doesn't send the next step when it moves an IOU, so this one stays until the report is opened.
     const optimisticNextStep = buildOptimisticNextStep({
         report: {...expenseReport, transactionCount: iouReport.transactionCount ?? negatedTransactions.length},
         predictedNextStatus: CONST.REPORT.STATUS_NUM.OPEN,
