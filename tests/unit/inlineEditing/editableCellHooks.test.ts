@@ -579,8 +579,8 @@ describe('usePopoverEditState', () => {
         });
 
         it('uses the caller-provided preferred height to pick the side to open on', () => {
-            // Given a cell with 380px free below it, which is too little for the 416px dropdown but enough for the 366px calendar
-            mockWindowHeight = 928;
+            // Given a cell with 400px free below it, which is too little for the 416px dropdown but enough for the 387px calendar
+            mockWindowHeight = 948;
             const anchor = {...CELL, y: 500};
 
             // When the calendar opens and passes its own height
