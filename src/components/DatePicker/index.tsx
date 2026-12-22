@@ -294,8 +294,8 @@ function DatePicker({
                     vertical: isInverted ? CONST.MODAL.ANCHOR_ORIGIN_VERTICAL.BOTTOM : CONST.MODAL.ANCHOR_ORIGIN_VERTICAL.TOP,
                 }}
                 shouldPositionFromTop={!isInverted}
-                // The popover starts with a static height, because measuring from the first render mounts a hidden calendar for every closed date field
-                shouldMeasureContentHeight={calendarMaxHeight !== undefined}
+                // Measuring while closed would mount a hidden calendar for every date field
+                shouldMeasureContentHeight={isModalVisible}
                 calendarMaxHeight={calendarMaxHeight}
                 shouldSwitchPositionIfOverflow={false}
                 forwardedFSClass={calendarFSClass}

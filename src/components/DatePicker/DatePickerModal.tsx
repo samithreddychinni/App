@@ -26,11 +26,6 @@ const DEFAULT_ANCHOR_ORIGIN = {
     vertical: CONST.MODAL.ANCHOR_ORIGIN_VERTICAL.TOP,
 };
 
-const popoverDimensions = {
-    height: CONST.POPOVER_DATE_MAX_HEIGHT,
-    width: CONST.POPOVER_DATE_WIDTH,
-};
-
 // A zero height makes the popover measure the calendar's rendered height.
 const measuredPopoverDimensions = {
     height: 0,
@@ -92,6 +87,11 @@ function DatePickerModal({
     // The modal doesn't render an offline indicator inside it, so disable the offline-indicator padding —
     // otherwise it reserves extra bottom space whenever the user is offline.
     const bottomSafeAreaPaddingStyle = useBottomSafeSafeAreaPaddingStyle({addBottomSafeAreaPadding: true, addOfflineIndicatorBottomSafeAreaPadding: false, style: styles.pb4});
+
+    const popoverDimensions = {
+        height: Math.min(CONST.POPOVER_DATE_MAX_HEIGHT, calendarMaxHeight ?? CONST.POPOVER_DATE_MAX_HEIGHT),
+        width: CONST.POPOVER_DATE_WIDTH,
+    };
 
     const calendar = (
         <CalendarPicker
