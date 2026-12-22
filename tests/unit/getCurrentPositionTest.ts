@@ -43,4 +43,16 @@ describe('getCurrentPosition', () => {
         expect(success).toHaveBeenCalledWith(position);
         expect(error).not.toHaveBeenCalled();
     });
+
+    it('reports an error when requestForegroundPermissionsAsync rejects and navigator.geolocation is missing', async () => {
+        Object.defineProperty(navigator, 'geolocation', {value: undefined, configurable: true});
+        mockRequestForegroundPermissionsAsync.mockRejectedValue(new Error('navigator.permissions API is not available'));
+
+        const error = jest.fn();
+
+        await getCurrentPosition(jest.fn(), error);
+
+        expect(error).toHaveBeenCalled();
+        expect(mockGetCurrentPositionAsync).not.toHaveBeenCalled();
+    });
 });
