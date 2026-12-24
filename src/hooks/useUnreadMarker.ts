@@ -1,4 +1,4 @@
-import {canReportActionTriggerUnreadMarker, isReportActionFromCurrentUser, wasMessageReceivedWhileOffline} from '@libs/ReportActionsUtils';
+import {canReportActionTriggerUnreadMarker, isManualMarkUnreadTime, isReportActionFromCurrentUser, wasMessageReceivedWhileOffline} from '@libs/ReportActionsUtils';
 import Visibility from '@libs/Visibility';
 
 import {getUnreadMarkerReportAction} from '@pages/inbox/report/shouldDisplayNewMarkerOnReportAction';
@@ -162,6 +162,7 @@ function useUnreadMarker({
         isAnonymousUser,
         prevUnreadMarkerReportActionID,
         manuallyMarkedUnreadReportActionID,
+        isManualMarkUnread: !!unreadMarkerTime && isManualMarkUnreadTime(unreadMarkerTime, sortedReportActions),
         hasWindowFocus: Visibility.hasFocus(),
     });
     // Pagination is anchored to the oldest unread on first open; that anchor does not change when the user

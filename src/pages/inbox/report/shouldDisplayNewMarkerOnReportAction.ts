@@ -1,3 +1,4 @@
+import DateUtils from '@libs/DateUtils';
 import {canReportActionTriggerUnreadMarker, isReportActionFromCurrentUser, isReportActionUnread, shouldHideNewMarker} from '@libs/ReportActionsUtils';
 
 import CONST from '@src/CONST';
@@ -31,6 +32,10 @@ type ShouldDisplayNewMarkerOnReportActionParams = {
 
     /** The reportActionID the user explicitly marked as unread, if any */
     manuallyMarkedUnreadReportActionID?: string | null;
+
+    /** Whether `unreadMarkerTime` comes from marking the chat as unread */
+    isManualMarkUnread?: boolean;
+
     /** Whether the app window is focused */
     hasWindowFocus?: boolean;
 };
@@ -51,6 +56,7 @@ const shouldDisplayNewMarkerOnReportAction = ({
     prevUnreadMarkerReportActionID,
     isPrevUnreadMarkerReportActionPresent = false,
     manuallyMarkedUnreadReportActionID,
+    isManualMarkUnread = false,
     hasWindowFocus = true,
 }: ShouldDisplayNewMarkerOnReportActionParams): boolean => {
     // While a manual mark is active, the marked action is the sole anchor: every other action is suppressed.
@@ -103,6 +109,11 @@ const shouldDisplayNewMarkerOnReportAction = ({
     const shouldIgnoreUnreadForCurrentUserMessage = isNewMessage || isPreviouslyOptimistic || isDifferentUnread;
 
     if (isFromCurrentUser) {
+        // Marking the whole chat as unread stores no message ID, but it sets the read time to 1ms before the marked message.
+        // This comes before the `isNewMessage` check because the marked message can load after the chat is opened.
+        if (isManualMarkUnread && !isPreviouslyOptimistic && message.created === DateUtils.addMillisecondsFromDateTime(unreadMarkerTime ?? '', 1)) {
+            return true;
+        }
         // Only move/keep the marker on a self-authored action when one already exists in this session.
         // An explicit mark-as-unread bypasses this guard via the early return at the top of the function.
         if (prevUnreadMarkerReportActionID) {
@@ -148,6 +159,10 @@ type GetUnreadMarkerReportActionParams = {
 
     /** The reportActionID the user explicitly marked as unread, if any */
     manuallyMarkedUnreadReportActionID?: string | null;
+
+    /** Whether `unreadMarkerTime` comes from marking the chat as unread */
+    isManualMarkUnread?: boolean;
+
     /** Whether the app window is focused */
     hasWindowFocus?: boolean;
 };
@@ -168,6 +183,7 @@ const getUnreadMarkerReportAction = ({
     isAnonymousUser = false,
     prevUnreadMarkerReportActionID,
     manuallyMarkedUnreadReportActionID,
+    isManualMarkUnread = false,
     hasWindowFocus = true,
 }: GetUnreadMarkerReportActionParams): [string | null, number] => {
     if (isAnonymousUser) {
@@ -226,6 +242,7 @@ const getUnreadMarkerReportAction = ({
                 prevUnreadMarkerReportActionID,
                 isPrevUnreadMarkerReportActionPresent,
                 manuallyMarkedUnreadReportActionID: activeManuallyMarkedUnreadReportActionID,
+                isManualMarkUnread,
                 hasWindowFocus,
             });
 

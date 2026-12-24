@@ -342,6 +342,105 @@ describe('useUnreadMarker', () => {
         expect(resultB.current.unreadMarkerReportActionIndex).toBe(-1);
     });
 
+    describe('whole-chat mark as unread on the current user message', () => {
+        // Mark as unread sets lastReadTime to 1ms before the message it points at
+        const markedMessage = makeAction('own', {actorAccountID: CURRENT_USER_ACCOUNT_ID, created: '2023-01-01 10:00:00.001'});
+
+        it('shows the marker when the chat is opened', () => {
+            const {result} = renderUnreadMarker({sortedVisibleReportActions: [markedMessage]});
+
+            expect(result.current.unreadMarkerReportActionID).toBe('own');
+        });
+
+        it('shows the marker when the message loads after the chat is opened', () => {
+            // Given a chat marked unread on another device, opened here before its messages are loaded
+            const {result, rerender} = renderHook(
+                (actions: OnyxTypes.ReportAction[]) =>
+                    useUnreadMarker({
+                        reportID: REPORT_ID,
+                        sortedVisibleReportActions: actions,
+                        sortedReportActions: actions,
+                        oldestUnreadReportActionID: undefined,
+                        isScrolledOverThreshold: false,
+                        hasOnceLoadedReportActions: true,
+                    }),
+                {initialProps: [] as OnyxTypes.ReportAction[]},
+            );
+
+            // When the message arrives
+            rerender([markedMessage]);
+
+            // Then it gets the marker and keeps it
+            expect(result.current.unreadMarkerReportActionID).toBe('own');
+            rerender([markedMessage]);
+            expect(result.current.unreadMarkerReportActionID).toBe('own');
+        });
+
+        it('keeps the marker in place when the current user sends another message', () => {
+            const {result, rerender} = renderHook(
+                (actions: OnyxTypes.ReportAction[]) =>
+                    useUnreadMarker({
+                        reportID: REPORT_ID,
+                        sortedVisibleReportActions: actions,
+                        sortedReportActions: actions,
+                        oldestUnreadReportActionID: undefined,
+                        isScrolledOverThreshold: false,
+                        hasOnceLoadedReportActions: true,
+                    }),
+                {initialProps: [markedMessage]},
+            );
+
+            rerender([makeAction('sent', {actorAccountID: CURRENT_USER_ACCOUNT_ID, created: '2023-01-01 10:05:00.000'}), markedMessage]);
+
+            expect(result.current.unreadMarkerReportActionID).toBe('own');
+        });
+
+        it('does not show the marker on a message sent after marking a chat whose newest item is an expense preview', () => {
+            // Given a chat marked unread at an own expense preview, which never shows the marker
+            const preview = makeAction('preview', {
+                actionName: CONST.REPORT.ACTIONS.TYPE.REPORT_PREVIEW,
+                childLastActorAccountID: CURRENT_USER_ACCOUNT_ID,
+                created: markedMessage.created,
+            });
+            const {result, rerender} = renderHook(
+                (actions: OnyxTypes.ReportAction[]) =>
+                    useUnreadMarker({
+                        reportID: REPORT_ID,
+                        sortedVisibleReportActions: actions,
+                        sortedReportActions: actions,
+                        oldestUnreadReportActionID: undefined,
+                        isScrolledOverThreshold: false,
+                        hasOnceLoadedReportActions: true,
+                    }),
+                {initialProps: [preview]},
+            );
+
+            // When the current user sends a message
+            const sent = makeAction('sent', {actorAccountID: CURRENT_USER_ACCOUNT_ID, created: '2023-01-01 10:05:00.000'});
+            rerender([sent, preview]);
+            rerender([sent, preview]);
+
+            // Then it does not get the marker
+            expect(result.current.unreadMarkerReportActionID).toBeNull();
+        });
+
+        it('does not show the marker on an own action that is only newer than the read time', () => {
+            // Given an own system action (e.g. a reimbursable toggle) that nobody marked unread
+            const ownAction = makeAction('own', {actorAccountID: CURRENT_USER_ACCOUNT_ID, created: '2023-01-01 10:00:05.000'});
+            const {result} = renderUnreadMarker({sortedVisibleReportActions: [ownAction]});
+
+            expect(result.current.unreadMarkerReportActionID).toBeNull();
+        });
+
+        it('does not show the marker on the second of two own actions written 1ms apart', () => {
+            // Given a rejected expense: the reject action is at lastReadTime and its comment 1ms later. The reject action can be hidden from the list.
+            const rejectAction = makeAction('reject', {actorAccountID: CURRENT_USER_ACCOUNT_ID, created: LAST_READ_TIME});
+            const {result} = renderUnreadMarker({sortedVisibleReportActions: [markedMessage], sortedReportActions: [markedMessage, rejectAction]});
+
+            expect(result.current.unreadMarkerReportActionID).toBeNull();
+        });
+    });
+
     it('should scan an oldest-first list from the end when isReversed is set', () => {
         const readAction = makeAction('read', {created: '2023-01-01 09:00:00.000'});
         const unreadAction = makeAction('unread', {created: '2023-01-01 11:00:00.000'});

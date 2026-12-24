@@ -1885,6 +1885,20 @@ function isActionVisibleForUnreadMark(action: OnyxInputOrEntry<ReportAction>): a
 }
 
 /**
+ * Mark as unread stores lastReadTime exactly 1ms before the chosen action, so that gap is a deliberate mark
+ * even when this device still has the current user as the last actor.
+ * A gap that lands on a loaded action is not a mark: reject writes its action at T and the comment at T+1ms, with lastReadTime at T.
+ */
+function isManualMarkUnreadTime(lastReadTime: string, reportActions: Array<OnyxInputOrEntry<ReportAction>>, lastVisibleActionCreated?: string): boolean {
+    const markedActionCreated = DateUtils.addMillisecondsFromDateTime(lastReadTime, 1);
+    const visibleActions = reportActions.filter(isActionVisibleForUnreadMark);
+    if (visibleActions.some((action) => action.created === lastReadTime)) {
+        return false;
+    }
+    return lastVisibleActionCreated === markedActionCreated || visibleActions.some((action) => action.created === markedActionCreated);
+}
+
+/**
  * Checks if the new marker should be hidden for the report action.
  */
 function shouldHideNewMarker(reportAction: OnyxEntry<ReportAction>, isOffline: boolean): boolean {
@@ -6885,6 +6899,7 @@ export {
     shouldHideNewMarker,
     canReportActionTriggerUnreadMarker,
     isActionVisibleForUnreadMark,
+    isManualMarkUnreadTime,
     shouldReportActionBeVisible,
     isReportActionVisible,
     isReportActionVisibleAsLastAction,
