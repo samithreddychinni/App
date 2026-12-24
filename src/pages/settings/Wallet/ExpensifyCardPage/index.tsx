@@ -250,7 +250,7 @@ function ExpensifyCardPage({route}: ExpensifyCardPageProps) {
             if (result.action !== ModalActions.CONFIRM || !currentCard) {
                 return;
             }
-            freezeCard(Number(currentCard?.fundID ?? CONST.DEFAULT_NUMBER_ID), currentCard, session?.accountID ?? CONST.DEFAULT_NUMBER_ID);
+            freezeCard(Number(currentCard?.fundID ?? CONST.DEFAULT_NUMBER_ID), currentCard, session?.accountID ?? CONST.DEFAULT_NUMBER_ID, true);
         });
     };
 
@@ -265,7 +265,7 @@ function ExpensifyCardPage({route}: ExpensifyCardPageProps) {
             if (result.action !== ModalActions.CONFIRM || !currentCard) {
                 return;
             }
-            unfreezeCard(Number(currentCard?.fundID ?? CONST.DEFAULT_NUMBER_ID), currentCard, session?.accountID ?? CONST.DEFAULT_NUMBER_ID);
+            unfreezeCard(Number(currentCard?.fundID ?? CONST.DEFAULT_NUMBER_ID), currentCard, true);
         });
     };
 

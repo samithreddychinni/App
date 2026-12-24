@@ -1175,6 +1175,17 @@ describe('hasDisplayableAssignedCardsSelector', () => {
         expect(result).toBe(false);
     });
 
+    it('returns false when the only entry has no bank or cardID', () => {
+        // Given a card list where a partial update left an active entry without the rest of the card
+        const cardList: CardList = {'1': createMock<Card>({state: CONST.EXPENSIFY_CARD.STATE.OPEN})};
+
+        // When the card list is reduced to a boolean
+        const result = hasDisplayableAssignedCardsSelector(cardList);
+
+        // Then it stays false, because the Wallet skips that entry
+        expect(result).toBe(false);
+    });
+
     it('returns false when there is no card list at all', () => {
         // Given Onyx has not delivered the card list yet
         // When the missing value is reduced

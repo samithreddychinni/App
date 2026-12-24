@@ -914,10 +914,12 @@ function buildCardListUpdates(workspaceAccountID: number, cardID: number, cardUp
     return updates;
 }
 
-function freezeCard(workspaceAccountID: number, card: Card, currentUserAccountID: number) {
+/**
+ * @param isInCardList - Whether the user's own card list has this card. Merging into a missing entry would create a card without a bank or cardID.
+ */
+function freezeCard(workspaceAccountID: number, card: Card, currentUserAccountID: number, isInCardList: boolean) {
     const cardID = card.cardID;
     const previousFrozen = card?.nameValuePairs?.frozen ?? null;
-    const shouldUpdateCardList = card.accountID === currentUserAccountID;
 
     const frozenData: CardListUpdateData = {
         state: CONST.EXPENSIFY_CARD.STATE.STATE_SUSPENDED,
@@ -933,7 +935,7 @@ function freezeCard(workspaceAccountID: number, card: Card, currentUserAccountID
         errors: null,
     };
 
-    const optimisticData = buildCardListUpdates(workspaceAccountID, cardID, frozenData, shouldUpdateCardList);
+    const optimisticData = buildCardListUpdates(workspaceAccountID, cardID, frozenData, isInCardList);
     const successData = buildCardListUpdates(
         workspaceAccountID,
         cardID,
@@ -944,7 +946,7 @@ function freezeCard(workspaceAccountID: number, card: Card, currentUserAccountID
             pendingAction: null,
             isLoading: false,
         },
-        shouldUpdateCardList,
+        isInCardList,
     );
     const failureData = buildCardListUpdates(
         workspaceAccountID,
@@ -959,7 +961,7 @@ function freezeCard(workspaceAccountID: number, card: Card, currentUserAccountID
             isLoading: false,
             errors: ErrorUtils.getMicroSecondOnyxErrorWithTranslationKey('common.genericErrorMessage'),
         },
-        shouldUpdateCardList,
+        isInCardList,
     );
 
     const parameters: FreezeCardParams = {
@@ -1017,10 +1019,12 @@ function getFraudReportTerminateOnyxData(card: Card): {optimisticData: CardOnyxU
     return {optimisticData, failureData};
 }
 
-function unfreezeCard(workspaceAccountID: number, card: Card, currentUserAccountID: number) {
+/**
+ * @param isInCardList - Whether the user's own card list has this card. See freezeCard.
+ */
+function unfreezeCard(workspaceAccountID: number, card: Card, isInCardList: boolean) {
     const cardID = card.cardID;
     const previousFrozen = card?.nameValuePairs?.frozen ?? null;
-    const shouldUpdateCardList = card.accountID === currentUserAccountID;
 
     const unfrozenData: CardListUpdateData = {
         state: CONST.EXPENSIFY_CARD.STATE.OPEN,
@@ -1033,7 +1037,7 @@ function unfreezeCard(workspaceAccountID: number, card: Card, currentUserAccount
         errors: null,
     };
 
-    const optimisticData = buildCardListUpdates(workspaceAccountID, cardID, unfrozenData, shouldUpdateCardList);
+    const optimisticData = buildCardListUpdates(workspaceAccountID, cardID, unfrozenData, isInCardList);
     const successData = buildCardListUpdates(
         workspaceAccountID,
         cardID,
@@ -1044,7 +1048,7 @@ function unfreezeCard(workspaceAccountID: number, card: Card, currentUserAccount
             pendingAction: null,
             isLoading: false,
         },
-        shouldUpdateCardList,
+        isInCardList,
     );
     const failureData = buildCardListUpdates(
         workspaceAccountID,
@@ -1059,7 +1063,7 @@ function unfreezeCard(workspaceAccountID: number, card: Card, currentUserAccount
             isLoading: false,
             errors: ErrorUtils.getMicroSecondOnyxErrorWithTranslationKey('common.genericErrorMessage'),
         },
-        shouldUpdateCardList,
+        isInCardList,
     );
 
     const parameters: FreezeCardParams = {

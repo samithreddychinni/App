@@ -38,6 +38,7 @@ import {
     hasCardConnectionIssue,
     isActionableVirtualExpensifyCard,
     doesCardConnectionNeedReauthentication,
+    isCard,
     isCardFrozen,
     isCardInactive,
     isCardPendingActivate,
@@ -295,9 +296,10 @@ function PaymentMethodList({
     const computeFilteredPaymentMethods = (): Array<PaymentMethodItem | string> => {
         if (shouldShowAssignedCards) {
             const assignedCards = Object.values(cardList)
-                // Include active Expensify cards, company cards (domain), and personal cards
+                // Include active Expensify cards, company cards (domain), and personal cards. A partial update can leave an entry without a bank or cardID, so skip those
                 .filter(
                     (card) =>
+                        isCard(card) &&
                         CONST.EXPENSIFY_CARD.ACTIVE_STATES.includes(card.state ?? 0) &&
                         (isExpensifyCard(card) || !!card.domainName || isPersonalCard(card)) &&
                         card.cardName !== CONST.COMPANY_CARDS.CARD_NAME.CASH &&

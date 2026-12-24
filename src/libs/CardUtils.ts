@@ -2531,6 +2531,7 @@ function hasDisplayableAssignedCards(cardList: CardList | undefined): boolean {
 
     return Object.values(cardList).some(
         (card) =>
+            isCard(card) &&
             CONST.EXPENSIFY_CARD.ACTIVE_STATES.includes(card.state ?? 0) &&
             (isExpensifyCard(card) || !!card.domainName || isPersonalCard(card)) &&
             card.cardName !== CONST.COMPANY_CARDS.CARD_NAME.CASH &&

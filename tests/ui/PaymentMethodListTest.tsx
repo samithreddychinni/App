@@ -160,6 +160,21 @@ describe('PaymentMethodList', () => {
         jest.clearAllMocks();
     });
 
+    it('lists the other cards when one entry has no bank or cardID', async () => {
+        // Given a card list with a full card, and an entry a rejected freeze left behind after the server removed the card
+        await act(async () => {
+            await Onyx.set(ONYXKEYS.CARD_LIST, createCardList(createExpensifyCard(1234, DOMAIN_NAME)));
+            await Onyx.merge(ONYXKEYS.CARD_LIST, {5678: {state: CONST.EXPENSIFY_CARD.STATE.OPEN, pendingAction: null, isLoading: false}});
+        });
+
+        // When the Wallet's assigned cards are rendered
+        renderAssignedCardsList();
+        await waitForBatchedUpdatesWithAct();
+
+        // Then the full card is listed, and the incomplete entry doesn't crash the page
+        expect(screen.getByText(DOMAIN_NAME)).toBeOnTheScreen();
+    });
+
     it.each([
         {isValidated: true, shouldSkipValidation: false},
         {isValidated: false, shouldSkipValidation: false},
