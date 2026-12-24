@@ -1138,6 +1138,39 @@ describe('useGettingStartedItems', () => {
             expect(rulesItem?.isComplete).toBe(false);
         });
 
+        // eReceipts and prohibitedExpenses as the server returns them for a workspace nobody has changed
+        const nothingProhibited = {alcohol: false, hotelIncidentals: false, gambling: false, tobacco: false, adultEntertainment: false, giftCard: false, handwrittenReceipt: false};
+        it.each([
+            {name: 'Collect', type: CONST.POLICY.TYPE.TEAM, outputCurrency: 'INR', eReceipts: false, prohibitedExpenses: nothingProhibited},
+            {name: 'USD Collect', type: CONST.POLICY.TYPE.TEAM, outputCurrency: CONST.CURRENCY.USD, eReceipts: true, prohibitedExpenses: nothingProhibited},
+            {name: 'Control', type: CONST.POLICY.TYPE.CORPORATE, outputCurrency: 'INR', eReceipts: false, prohibitedExpenses: CONST.POLICY.DEFAULT_PROHIBITED_EXPENSES},
+            {name: 'USD Control', type: CONST.POLICY.TYPE.CORPORATE, outputCurrency: CONST.CURRENCY.USD, eReceipts: true, prohibitedExpenses: CONST.POLICY.DEFAULT_PROHIBITED_EXPENSES},
+            {name: 'USD Control upgraded from Collect', type: CONST.POLICY.TYPE.CORPORATE, outputCurrency: CONST.CURRENCY.USD, eReceipts: true, prohibitedExpenses: nothingProhibited},
+        ])('should not be completed for a new $name workspace', async ({type, outputCurrency, eReceipts, prohibitedExpenses}) => {
+            await setupManageTeamScenario({
+                accounting: CONST.POLICY.CONNECTIONS.NAME.QBO,
+                policy: {
+                    areRulesEnabled: true,
+                    type,
+                    outputCurrency,
+                    eReceipts,
+                    prohibitedExpenses,
+                    maxExpenseAge: CONST.DISABLED_MAX_EXPENSE_VALUE,
+                    maxExpenseAmount: CONST.DISABLED_MAX_EXPENSE_VALUE,
+                    maxExpenseAmountNoReceipt: CONST.DISABLED_MAX_EXPENSE_VALUE,
+                    maxExpenseAmountNoItemizedReceipt: CONST.DISABLED_MAX_EXPENSE_VALUE,
+                    defaultBillable: false,
+                    defaultReimbursable: true,
+                },
+            });
+
+            const {result} = renderHook(() => useGettingStartedItems());
+            await waitForBatchedUpdates();
+
+            const rulesItem = result.current.items.find((item) => item.key === 'setupRules');
+            expect(rulesItem?.isComplete).toBe(false);
+        });
+
         it('should be completed when workspace has non-default rules', async () => {
             await setupManageTeamScenario({
                 accounting: CONST.POLICY.CONNECTIONS.NAME.QBO,

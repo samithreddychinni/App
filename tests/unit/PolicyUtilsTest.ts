@@ -7758,8 +7758,8 @@ describe('PolicyUtils', () => {
             });
 
             describe('eReceipts', () => {
-                it('returns true when eReceipts is true', () => {
-                    expect(hasConfiguredRules(createMock<Policy>({eReceipts: true}), undefined, false)).toBe(true);
+                it('returns false when eReceipts is true, because USD workspaces are created with it on', () => {
+                    expect(hasConfiguredRules(createMock<Policy>({eReceipts: true}), undefined, false)).toBe(false);
                 });
 
                 it('returns false when eReceipts is false', () => {
@@ -7784,7 +7784,21 @@ describe('PolicyUtils', () => {
                 });
 
                 it('returns true when gambling is disabled (differs from default true)', () => {
-                    expect(hasConfiguredRules(createMock<Policy>({prohibitedExpenses: {gambling: false}}), undefined, false)).toBe(true);
+                    const prohibitedExpenses = {...CONST.POLICY.DEFAULT_PROHIBITED_EXPENSES, gambling: false};
+                    expect(hasConfiguredRules(createMock<Policy>({prohibitedExpenses}), undefined, false)).toBe(true);
+                });
+
+                it('returns false when nothing is prohibited, because Collect workspaces are created that way', () => {
+                    const prohibitedExpenses = {
+                        alcohol: false,
+                        hotelIncidentals: false,
+                        gambling: false,
+                        tobacco: false,
+                        adultEntertainment: false,
+                        giftCard: false,
+                        handwrittenReceipt: false,
+                    };
+                    expect(hasConfiguredRules(createMock<Policy>({prohibitedExpenses}), undefined, false)).toBe(false);
                 });
 
                 it('returns false when prohibitedExpenses matches all defaults', () => {

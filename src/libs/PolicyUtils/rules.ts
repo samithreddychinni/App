@@ -90,17 +90,17 @@ function hasConfiguredRules(policy: OnyxEntry<Policy>, policyCategories: PolicyC
     if (policy.defaultReimbursable === false) {
         return true;
     }
-    if (policy.eReceipts) {
-        return true;
-    }
     if (policy.requireCompanyCardsEnabled) {
         return true;
     }
 
+    // Workspaces start with either DEFAULT_PROHIBITED_EXPENSES (Control) or nothing prohibited (Collect, also after upgrading), so neither counts as a rule.
     const {prohibitedExpenses} = policy;
+    const prohibitedExpenseKeys = getObjectKeys(CONST.POLICY.DEFAULT_PROHIBITED_EXPENSES);
     if (
         !!prohibitedExpenses &&
-        getObjectKeys(CONST.POLICY.DEFAULT_PROHIBITED_EXPENSES).some((key) => {
+        prohibitedExpenseKeys.some((key) => prohibitedExpenses[key]) &&
+        prohibitedExpenseKeys.some((key) => {
             const value = prohibitedExpenses[key];
             return value !== undefined && value !== CONST.POLICY.DEFAULT_PROHIBITED_EXPENSES[key];
         })
