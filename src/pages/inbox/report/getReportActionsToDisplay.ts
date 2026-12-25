@@ -44,11 +44,11 @@ function getReportActionsToDisplay({reportViewActions, placeholderCreatedAction,
     return actions;
 }
 
-/** A CREATED action placed just before the oldest loaded action. */
+/** A CREATED action placed just before the oldest loaded action. The gap is 2ms because marking that action as unread sets the read time 1ms before it. */
 function buildPlaceholderCreatedAction(reportID: string | undefined, ownerAccountID: number | undefined, oldestActionCreated: string | undefined): OnyxTypes.ReportAction {
     const placeholderCreatedAction: OnyxTypes.ReportAction = buildOptimisticCreatedReportAction({
         emailCreatingAction: String(ownerAccountID),
-        created: oldestActionCreated && DateUtils.subtractMillisecondsFromDateTime(oldestActionCreated, 1),
+        created: oldestActionCreated && DateUtils.subtractMillisecondsFromDateTime(oldestActionCreated, 2),
     });
     placeholderCreatedAction.reportID = reportID;
     placeholderCreatedAction.pendingAction = null;

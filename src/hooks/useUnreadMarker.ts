@@ -160,7 +160,7 @@ function useUnreadMarker({
     }
 
     // Marking a whole chat as unread stores no message ID, only the read time, so the marker goes above the first message after it.
-    // The created action never shows the marker. A message that was already read before the server moved its `created` was not marked.
+    // A chat does not draw the marker on its created action. A message that was already read before the server moved its `created` was not marked.
     // Once found, it is kept while the read time stays the same, because the server moves `created` when a message marked before it was sent goes through.
     let markedChatReportActionID = markedChat?.readTime === unreadMarkerTime ? markedChat.reportActionID : undefined;
     if (!markedChatReportActionID && unreadMarkerTime && isManualMarkUnreadTime(unreadMarkerTime, sortedReportActions)) {

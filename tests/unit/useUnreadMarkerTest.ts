@@ -4,6 +4,8 @@ import useUnreadMarker from '@hooks/useUnreadMarker';
 
 import * as ReportActionsUtils from '@libs/ReportActionsUtils';
 
+import {buildPlaceholderCreatedAction} from '@pages/inbox/report/getReportActionsToDisplay';
+
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
 import type * as OnyxTypes from '@src/types/onyx';
@@ -419,6 +421,14 @@ describe('useUnreadMarker', () => {
             const {result} = renderUnreadMarker({sortedVisibleReportActions: isReversed ? actions.reverse() : actions, isReversed});
 
             expect(result.current.unreadMarkerReportActionID).toBe('first');
+        });
+
+        it('shows the marker when the created action is a placeholder, because the real one is not loaded', () => {
+            // Given an expense report opened offline, where the list adds a created action before the oldest loaded one
+            const placeholder = buildPlaceholderCreatedAction(REPORT_ID, CURRENT_USER_ACCOUNT_ID, markedMessage.created);
+            const {result} = renderUnreadMarker({sortedVisibleReportActions: [markedMessage, placeholder]});
+
+            expect(result.current.unreadMarkerReportActionID).toBe('own');
         });
 
         it('shows no marker when the marked chat has no messages', () => {
