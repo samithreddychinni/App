@@ -1,4 +1,11 @@
-import {canReportActionTriggerUnreadMarker, isReportActionFromCurrentUser, wasMessageReceivedWhileOffline} from '@libs/ReportActionsUtils';
+import {
+    canReportActionTriggerUnreadMarker,
+    isCreatedAction,
+    isManualMarkUnreadTime,
+    isReportActionFromCurrentUser,
+    isReportActionUnread,
+    wasMessageReceivedWhileOffline,
+} from '@libs/ReportActionsUtils';
 import Visibility from '@libs/Visibility';
 
 import {getUnreadMarkerReportAction} from '@pages/inbox/report/shouldDisplayNewMarkerOnReportAction';
@@ -114,6 +121,8 @@ function useUnreadMarker({
     const prevSortedVisibleReportActionsObjects = usePrevious(sortedVisibleReportActionsObjects);
     const [prevUnreadMarkerReportActionID, setPrevUnreadMarkerReportActionID] = useState<string | null>(null);
 
+    const [markedChat, setMarkedChat] = useState<{readTime: string; reportActionID: string}>();
+
     let earliestReceivedOfflineMessageIndex: number | undefined;
     // The money-report list is oldest-first and excludes hidden rows. Its offline boundary must use that same visible index domain.
     const offlineBoundaryActions = isReversed ? sortedVisibleReportActions : sortedReportActions;
@@ -150,6 +159,20 @@ function useUnreadMarker({
         }
     }
 
+    // Marking a whole chat as unread stores no message ID, only the read time, so the marker goes above the first message after it.
+    // The created action never shows the marker. A message that was already read before the server moved its `created` was not marked.
+    // Once found, it is kept while the read time stays the same, because the server moves `created` when a message marked before it was sent goes through.
+    let markedChatReportActionID = markedChat?.readTime === unreadMarkerTime ? markedChat.reportActionID : undefined;
+    if (!markedChatReportActionID && unreadMarkerTime && isManualMarkUnreadTime(unreadMarkerTime, sortedReportActions)) {
+        const isFirstUnreadCandidate = (action: OnyxTypes.ReportAction) => !isCreatedAction(action) && isReportActionUnread(action, unreadMarkerTime);
+        const firstUnreadAction = isReversed ? sortedVisibleReportActions.find(isFirstUnreadCandidate) : sortedVisibleReportActions.findLast(isFirstUnreadCandidate);
+        const prevAction = firstUnreadAction && prevSortedVisibleReportActionsObjects[firstUnreadAction.reportActionID];
+        if (firstUnreadAction && (!prevAction || isReportActionUnread(prevAction, unreadMarkerTime))) {
+            markedChatReportActionID = firstUnreadAction.reportActionID;
+            setMarkedChat({readTime: unreadMarkerTime, reportActionID: markedChatReportActionID});
+        }
+    }
+
     const scanned = getUnreadMarkerReportAction({
         visibleReportActions: sortedVisibleReportActions,
         earliestReceivedOfflineMessageIndex,
@@ -161,7 +184,7 @@ function useUnreadMarker({
         isReversed,
         isAnonymousUser,
         prevUnreadMarkerReportActionID,
-        manuallyMarkedUnreadReportActionID,
+        manuallyMarkedUnreadReportActionID: manuallyMarkedUnreadReportActionID ?? markedChatReportActionID,
         hasWindowFocus: Visibility.hasFocus(),
     });
     // Pagination is anchored to the oldest unread on first open; that anchor does not change when the user

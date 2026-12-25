@@ -1661,6 +1661,46 @@ describe('actions/Report', () => {
         expect(apiWriteSpy.mock.calls.filter((call) => call[0] === WRITE_COMMANDS.MARK_AS_UNREAD)).toHaveLength(1);
     });
 
+    it('should mark the current user message, not the created action, when nobody else has written in the chat', async () => {
+        const reportID = 'only-own-message';
+        const currentUserAccountID = 1;
+        // The server sends the created action without an actor
+        const createdAction = createMock<OnyxTypes.ReportAction>({
+            reportActionID: 'created',
+            actionName: CONST.REPORT.ACTIONS.TYPE.CREATED,
+            created: '2023-01-01 10:00:00.000',
+            message: [{type: 'TEXT', text: ' created this report'}],
+        });
+        const ownComment = createMock<OnyxTypes.ReportAction>({
+            reportActionID: 'own-comment',
+            actionName: CONST.REPORT.ACTIONS.TYPE.ADD_COMMENT,
+            actorAccountID: currentUserAccountID,
+            created: '2023-01-01 11:00:00.000',
+            message: [{type: 'COMMENT', text: 'Only message', html: 'Only message'}],
+        });
+        apiWriteSpy.mockResolvedValue(undefined);
+
+        // Given a read chat whose only message is from the current user
+        await Onyx.set(`${ONYXKEYS.COLLECTION.REPORT}${reportID}`, {
+            reportID,
+            type: CONST.REPORT.TYPE.CHAT,
+            lastVisibleActionCreated: ownComment.created,
+            lastReadTime: ownComment.created,
+            lastActorAccountID: currentUserAccountID,
+        });
+        await waitForBatchedUpdates();
+
+        // When the whole chat is marked unread
+        await markCommentAsUnreadWithStoredReports(reportID, {createdAction, ownComment}, createMock<OnyxTypes.ReportAction>({}), currentUserAccountID);
+
+        // Then the read time is set just before the message
+        expect(apiWriteSpy).toHaveBeenCalledWith(
+            WRITE_COMMANDS.MARK_AS_UNREAD,
+            expect.objectContaining({reportActionID: ownComment.reportActionID, lastReadTime: DateUtils.subtractMillisecondsFromDateTime(ownComment.created, 1)}),
+            expect.anything(),
+        );
+    });
+
     describe('markCommentAsUnread read state', () => {
         const currentUserAccountID = 1;
         const otherUserComment = createMock<OnyxTypes.ReportAction>({

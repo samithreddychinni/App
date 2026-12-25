@@ -342,6 +342,177 @@ describe('useUnreadMarker', () => {
         expect(resultB.current.unreadMarkerReportActionIndex).toBe(-1);
     });
 
+    describe('whole-chat mark as unread on the current user message', () => {
+        // Mark as unread sets lastReadTime to 1ms before the message it points at
+        const markedMessage = makeAction('own', {actorAccountID: CURRENT_USER_ACCOUNT_ID, created: '2023-01-01 10:00:00.001'});
+
+        it('shows the marker when the chat is opened', () => {
+            const {result} = renderUnreadMarker({sortedVisibleReportActions: [markedMessage]});
+
+            expect(result.current.unreadMarkerReportActionID).toBe('own');
+        });
+
+        it('shows the marker when the message loads after the chat is opened', () => {
+            // Given a chat marked unread on another device, opened here before its messages are loaded
+            const {result, rerender} = renderHook(
+                (actions: OnyxTypes.ReportAction[]) =>
+                    useUnreadMarker({
+                        reportID: REPORT_ID,
+                        sortedVisibleReportActions: actions,
+                        sortedReportActions: actions,
+                        oldestUnreadReportActionID: undefined,
+                        isScrolledOverThreshold: false,
+                        hasOnceLoadedReportActions: true,
+                    }),
+                {initialProps: [] as OnyxTypes.ReportAction[]},
+            );
+
+            // When the message arrives
+            rerender([markedMessage]);
+
+            // Then it gets the marker and keeps it
+            expect(result.current.unreadMarkerReportActionID).toBe('own');
+            rerender([markedMessage]);
+            expect(result.current.unreadMarkerReportActionID).toBe('own');
+        });
+
+        it('keeps the marker in place when the current user sends another message', () => {
+            const {result, rerender} = renderHook(
+                (actions: OnyxTypes.ReportAction[]) =>
+                    useUnreadMarker({
+                        reportID: REPORT_ID,
+                        sortedVisibleReportActions: actions,
+                        sortedReportActions: actions,
+                        oldestUnreadReportActionID: undefined,
+                        isScrolledOverThreshold: false,
+                        hasOnceLoadedReportActions: true,
+                    }),
+                {initialProps: [markedMessage]},
+            );
+
+            rerender([makeAction('sent', {actorAccountID: CURRENT_USER_ACCOUNT_ID, created: '2023-01-01 10:05:00.000'}), markedMessage]);
+
+            expect(result.current.unreadMarkerReportActionID).toBe('own');
+        });
+
+        it.each([
+            ['expense preview', {actionName: CONST.REPORT.ACTIONS.TYPE.REPORT_PREVIEW, childLastActorAccountID: CURRENT_USER_ACCOUNT_ID}],
+            ['NetSuite export', {actionName: CONST.REPORT.ACTIONS.TYPE.EXPORTED_TO_INTEGRATION, originalMessage: {label: CONST.EXPORT_LABELS.NETSUITE}}],
+        ])('shows the marker on an own %s, which never starts it without a mark', (_name, overrides) => {
+            const action = makeAction('own', {...overrides, actorAccountID: CURRENT_USER_ACCOUNT_ID, created: markedMessage.created} as Partial<OnyxTypes.ReportAction>);
+            const {result} = renderUnreadMarker({sortedVisibleReportActions: [action]});
+
+            expect(result.current.unreadMarkerReportActionID).toBe('own');
+        });
+
+        it.each([false, true])('shows the marker on an own expense when the mark points at the created action (isReversed: %s)', (isReversed) => {
+            // Given a workspace chat where only the current user added expenses. Previews do not move lastVisibleActionCreated, so the mark points at the created action.
+            const created = makeAction('created', {actionName: CONST.REPORT.ACTIONS.TYPE.CREATED, actorAccountID: CURRENT_USER_ACCOUNT_ID, created: markedMessage.created});
+            const makePreview = (id: string, time: string) =>
+                makeAction(id, {
+                    actionName: CONST.REPORT.ACTIONS.TYPE.REPORT_PREVIEW,
+                    actorAccountID: CURRENT_USER_ACCOUNT_ID,
+                    childLastActorAccountID: CURRENT_USER_ACCOUNT_ID,
+                    created: time,
+                });
+            const actions = [makePreview('second', '2023-01-01 10:02:00.000'), makePreview('first', '2023-01-01 10:01:00.000'), created];
+            const {result} = renderUnreadMarker({sortedVisibleReportActions: isReversed ? actions.reverse() : actions, isReversed});
+
+            expect(result.current.unreadMarkerReportActionID).toBe('first');
+        });
+
+        it('shows no marker when the marked chat has no messages', () => {
+            const created = makeAction('created', {actionName: CONST.REPORT.ACTIONS.TYPE.CREATED, actorAccountID: CURRENT_USER_ACCOUNT_ID, created: markedMessage.created});
+            const {result} = renderUnreadMarker({sortedVisibleReportActions: [created]});
+
+            expect(result.current.unreadMarkerReportActionID).toBeNull();
+        });
+
+        it('shows the marker on the marked message, not on a reply that arrived before the chat was opened', () => {
+            const {result} = renderUnreadMarker({sortedVisibleReportActions: [makeAction('reply'), markedMessage]});
+
+            expect(result.current.unreadMarkerReportActionID).toBe('own');
+        });
+
+        it('shows the marker in an oldest-first list', () => {
+            const read = makeAction('read', {created: '2023-01-01 09:00:00.000'});
+            const {result} = renderUnreadMarker({sortedVisibleReportActions: [read, markedMessage], isReversed: true});
+
+            expect(result.current.unreadMarkerReportActionID).toBe('own');
+        });
+
+        it('keeps the marker when a message marked before it was sent gets its server time', () => {
+            // Given a chat marked unread offline at a message that is still waiting to be sent
+            const pending = {...markedMessage, pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.ADD};
+            const {result, rerender} = renderHook(
+                (actions: OnyxTypes.ReportAction[]) =>
+                    useUnreadMarker({
+                        reportID: REPORT_ID,
+                        sortedVisibleReportActions: actions,
+                        sortedReportActions: actions,
+                        oldestUnreadReportActionID: undefined,
+                        isScrolledOverThreshold: false,
+                        hasOnceLoadedReportActions: true,
+                    }),
+                {initialProps: [pending]},
+            );
+            expect(result.current.unreadMarkerReportActionID).toBe('own');
+
+            // When it is sent and the server gives it a later time
+            const confirmed = {...pending, created: '2023-01-01 10:00:07.000', pendingAction: null};
+            rerender([confirmed]);
+            rerender([confirmed]);
+            expect(result.current.unreadMarkerReportActionID).toBe('own');
+
+            // Then only marking the chat as read removes the marker
+            act(() => {
+                DeviceEventEmitter.emit(`readNewestAction_${REPORT_ID}`, '2023-01-01 10:01:00.000');
+            });
+            expect(result.current.unreadMarkerReportActionID).toBeNull();
+        });
+
+        it('does not show the marker when a sent message is confirmed 1ms after its local time', () => {
+            // Given a message sent while the chat is open, which moved the read time up to it
+            const render = (actions: OnyxTypes.ReportAction[]) =>
+                useUnreadMarker({
+                    reportID: REPORT_ID,
+                    sortedVisibleReportActions: actions,
+                    sortedReportActions: actions,
+                    oldestUnreadReportActionID: undefined,
+                    isScrolledOverThreshold: false,
+                    hasOnceLoadedReportActions: true,
+                });
+            const {result, rerender} = renderHook(render, {initialProps: [] as OnyxTypes.ReportAction[]});
+            const sent = makeAction('sent', {actorAccountID: CURRENT_USER_ACCOUNT_ID, created: '2023-01-01 10:05:00.000', pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.ADD});
+            rerender([sent]);
+
+            // When the server confirms it with a time 1ms later
+            const confirmed = {...sent, created: '2023-01-01 10:05:00.001', pendingAction: null};
+            rerender([confirmed]);
+            expect(result.current.unreadMarkerReportActionID).toBeNull();
+            rerender([confirmed]);
+
+            // Then it is not taken for a mark
+            expect(result.current.unreadMarkerReportActionID).toBeNull();
+        });
+
+        it('does not show the marker on an own action that is only newer than the read time', () => {
+            // Given an own system action (e.g. a reimbursable toggle) that nobody marked unread
+            const ownAction = makeAction('own', {actorAccountID: CURRENT_USER_ACCOUNT_ID, created: '2023-01-01 10:00:05.000'});
+            const {result} = renderUnreadMarker({sortedVisibleReportActions: [ownAction]});
+
+            expect(result.current.unreadMarkerReportActionID).toBeNull();
+        });
+
+        it('does not show the marker on the second of two own actions written 1ms apart', () => {
+            // Given a rejected expense: the reject action is at lastReadTime and its comment 1ms later. The reject action can be hidden from the list.
+            const rejectAction = makeAction('reject', {actorAccountID: CURRENT_USER_ACCOUNT_ID, created: LAST_READ_TIME});
+            const {result} = renderUnreadMarker({sortedVisibleReportActions: [markedMessage], sortedReportActions: [markedMessage, rejectAction]});
+
+            expect(result.current.unreadMarkerReportActionID).toBeNull();
+        });
+    });
+
     it('should scan an oldest-first list from the end when isReversed is set', () => {
         const readAction = makeAction('read', {created: '2023-01-01 09:00:00.000'});
         const unreadAction = makeAction('unread', {created: '2023-01-01 11:00:00.000'});
