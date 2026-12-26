@@ -84,7 +84,7 @@ const shouldDisplayNewMarkerOnReportAction = ({
         return action?.pendingAction === CONST.RED_BRICK_ROAD_PENDING_ACTION.ADD;
     };
 
-    // If no unread marker exists, don't set an unread marker for newly added messages from the current user.
+    // Don't set an unread marker for newly added messages from the current user.
     const isFromCurrentUser = isReportActionFromCurrentUser(message, currentUserAccountID);
     const isNewMessage = !prevSortedVisibleReportActionsObjects[message.reportActionID];
 
@@ -103,12 +103,7 @@ const shouldDisplayNewMarkerOnReportAction = ({
     const shouldIgnoreUnreadForCurrentUserMessage = isNewMessage || isPreviouslyOptimistic || isDifferentUnread;
 
     if (isFromCurrentUser) {
-        // Only move/keep the marker on a self-authored action when one already exists in this session.
-        // An explicit mark-as-unread bypasses this guard via the early return at the top of the function.
-        if (prevUnreadMarkerReportActionID) {
-            return !shouldIgnoreUnreadForCurrentUserMessage;
-        }
-        return false;
+        return !shouldIgnoreUnreadForCurrentUserMessage;
     }
 
     const result = !isNewMessage || isScrolledOverThreshold || !hasWindowFocus;

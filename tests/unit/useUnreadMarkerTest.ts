@@ -188,18 +188,29 @@ describe('useUnreadMarker', () => {
         expect(result.current.unreadMarkerReportActionIndex).toBe(-1);
     });
 
-    it('does not use the oldestUnread anchor on first open when the current user authored the anchored action', () => {
-        // Given an action from the current user that is newer than the session's lastReadTime
-        const selfAction = makeAction('a', {actorAccountID: CURRENT_USER_ACCOUNT_ID});
+    it('shows the marker on the current user message after the whole chat was marked as unread', () => {
+        // Given a chat marked as unread from the chat list, which sets lastReadTime to 1ms before the latest message
+        const markedMessage = makeAction('own', {actorAccountID: CURRENT_USER_ACCOUNT_ID, created: '2023-01-01 10:00:00.001'});
+
+        // When the chat opens
+        const {result} = renderUnreadMarker({sortedVisibleReportActions: [markedMessage]});
+
+        // Then the marker is above that message
+        expect(result.current.unreadMarkerReportActionID).toBe('own');
+        expect(result.current.unreadMarkerReportActionIndex).toBe(0);
+    });
+
+    it('does not show the marker on first open when lastReadTime covers the message the current user sent from another device', () => {
+        // Given a message sent from another device, whose time the server also saved as lastReadTime
+        const selfAction = makeAction('a', {actorAccountID: CURRENT_USER_ACCOUNT_ID, created: LAST_READ_TIME});
 
         // When the chat opens before the report actions have loaded
         const {result} = renderUnreadMarker({
             sortedVisibleReportActions: [selfAction],
-            oldestUnreadReportActionID: 'a',
             hasOnceLoadedReportActions: false,
         });
 
-        // Then no marker is shown because the current user authored the anchor action
+        // Then no marker is shown
         expect(result.current.unreadMarkerReportActionID).toBeNull();
         expect(result.current.unreadMarkerReportActionIndex).toBe(-1);
     });

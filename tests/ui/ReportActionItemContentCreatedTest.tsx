@@ -24,6 +24,10 @@ jest.mock('@components/ReportActionItem/MoneyRequestView', () => {
     const RN = jest.requireActual<Record<string, React.ComponentType<{testID?: string}>>>('react-native');
     return () => <RN.View testID="money-request-view" />;
 });
+jest.mock('@pages/inbox/report/ReportActionItemCreated', () => {
+    const RN = jest.requireActual<Record<string, React.ComponentType<{testID?: string}>>>('react-native');
+    return () => <RN.View testID="chat-header" />;
+});
 jest.mock('@components/UnreadActionIndicator', () => {
     const RN = jest.requireActual<Record<string, React.ComponentType<{testID?: string}>>>('react-native');
     return () => <RN.View testID="unread-indicator" />;
@@ -117,5 +121,48 @@ describe('ReportActionItemContentCreated below an expense', () => {
         // Then there is nothing to head, so neither the heading nor the rule shows
         expect(screen.queryByText('Comments')).not.toBeOnTheScreen();
         expect(screen.queryByTestId('expense-comments-rule')).not.toBeOnTheScreen();
+    });
+});
+
+describe('ReportActionItemContentCreated at the top of a chat', () => {
+    const renderChatTop = (shouldDisplayNewMarker: boolean, hasActionsAfterCreated: boolean) =>
+        render(
+            <OnyxListItemProvider>
+                <LocaleContextProvider>
+                    <ShowContextMenuStateContext.Provider value={{...contextMenuState, report: LHNTestUtils.getFakeReport()}}>
+                        <ShowContextMenuActionsContext.Provider value={contextMenuActions}>
+                            <ReportActionItemContentCreated
+                                parentReportAction={undefined}
+                                transactionID={undefined}
+                                draftMessage={undefined}
+                                shouldHideThreadDividerLine={false}
+                                shouldDisplayNewMarker={shouldDisplayNewMarker}
+                                hasActionsAfterCreated={hasActionsAfterCreated}
+                            />
+                        </ShowContextMenuActionsContext.Provider>
+                    </ShowContextMenuStateContext.Provider>
+                </LocaleContextProvider>
+            </OnyxListItemProvider>,
+        );
+
+    it('shows the "New" line under the chat header when the marker is on the created action', async () => {
+        // Given a chat with only the current user's expenses, marked as unread from the chat list
+        renderChatTop(true, true);
+        await waitForBatchedUpdatesWithAct();
+
+        // Then the "New" line sits between the chat header and the first expense
+        const tree = JSON.stringify(screen.toJSON());
+        expect(screen.getByTestId('unread-indicator')).toBeOnTheScreen();
+        expect(tree.indexOf('chat-header')).toBeLessThan(tree.indexOf('unread-indicator'));
+    });
+
+    it.each([
+        ['the marker is somewhere else', false, true],
+        ['the chat is empty', true, false],
+    ])('shows no "New" line under the chat header when %s', async (_name, shouldDisplayNewMarker, hasActionsAfterCreated) => {
+        renderChatTop(shouldDisplayNewMarker, hasActionsAfterCreated);
+        await waitForBatchedUpdatesWithAct();
+
+        expect(screen.queryByTestId('unread-indicator')).not.toBeOnTheScreen();
     });
 });

@@ -38,11 +38,21 @@ type ReportActionItemContentCreatedProps = {
     draftMessage: string | undefined;
     shouldHideThreadDividerLine: boolean;
 
+    /** Whether the unread marker is on the created action */
+    shouldDisplayNewMarker?: boolean;
+
     /** Whether the report shows anything below this action, such as a comment or a system message */
     hasActionsAfterCreated: boolean;
 };
 
-function ReportActionItemContentCreated({parentReportAction, transactionID, draftMessage, shouldHideThreadDividerLine, hasActionsAfterCreated}: ReportActionItemContentCreatedProps) {
+function ReportActionItemContentCreated({
+    parentReportAction,
+    transactionID,
+    draftMessage,
+    shouldHideThreadDividerLine,
+    shouldDisplayNewMarker = false,
+    hasActionsAfterCreated,
+}: ReportActionItemContentCreatedProps) {
     const styles = useThemeStyles();
     const {translate} = useLocalize();
     const contextMenuStateValue = useShowContextMenuState();
@@ -200,10 +210,19 @@ function ReportActionItemContentCreated({parentReportAction, transactionID, draf
     }
 
     return (
-        <ReportActionItemCreated
-            reportID={report?.reportID}
-            policyID={report?.policyID}
-        />
+        <>
+            <ReportActionItemCreated
+                reportID={report?.reportID}
+                policyID={report?.policyID}
+            />
+            {/* A chat that only has the current user's expenses gets its marker here, because expenses don't move lastVisibleActionCreated */}
+            {shouldDisplayNewMarker && hasActionsAfterCreated && (
+                <UnreadActionIndicator
+                    reportActionID={action?.reportActionID}
+                    shouldHideThreadDividerLine
+                />
+            )}
+        </>
     );
 }
 

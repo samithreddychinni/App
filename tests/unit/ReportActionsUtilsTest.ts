@@ -9365,9 +9365,8 @@ describe('ReportActionsUtils', () => {
             ).toBe(false);
         });
 
-        it('returns false for a self-authored already-present action on a cold open when no marker exists and it was not explicitly marked unread (Expensify/App#91940 guard)', () => {
-            // A persisted self-authored action (e.g. a reimbursable toggle) that reads as unread must not anchor
-            // the marker on a cold open. An explicit mark-as-unread is handled separately, by the tests below.
+        it('returns true for an unread self-authored action that is already present when no marker exists', () => {
+            // Marking a whole chat as unread only saves the read time, so the current user's own message has to be able to start the marker.
             const message = makeAction({actorAccountID: currentUserAccountID, reportActionID: 'existing-action-id'});
             const prevSortedVisibleReportActionsObjects = {
                 [message.reportActionID]: makeAction({actorAccountID: currentUserAccountID, reportActionID: 'existing-action-id'}),
@@ -9380,7 +9379,7 @@ describe('ReportActionsUtils', () => {
                     prevUnreadMarkerReportActionID: null,
                     isOffline: false,
                 }),
-            ).toBe(false);
+            ).toBe(true);
         });
 
         it('returns true when message is from current user, already present, and marker is being relocated after deletion', () => {

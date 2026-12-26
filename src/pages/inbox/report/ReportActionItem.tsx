@@ -530,6 +530,7 @@ function ReportActionItem({
                         transactionID={createdTransactionID}
                         draftMessage={draftMessage}
                         shouldHideThreadDividerLine={shouldHideThreadDividerLine}
+                        shouldDisplayNewMarker={shouldDisplayNewMarker}
                         hasActionsAfterCreated={hasActionsAfterCreated}
                     />
                 </ShowContextMenuActionsContext.Provider>
