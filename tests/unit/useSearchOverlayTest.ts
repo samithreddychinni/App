@@ -98,15 +98,23 @@ describe('useSearchOverlay', () => {
     });
 
     it.each([
-        ['an ungrouped list', 'type:expense', true],
-        ['a grouped list', 'type:expense group-by:merchant', false],
-        ['a list with an unknown group-by value', 'type:expense group-by:unknown', true],
-    ])('draws the static expense rows over %s: %s', (_name, query, shouldDrawRows) => {
-        // Given a mounted Search with results
+        ['has no groups', 'type:expense'],
+        ['has an unknown group-by value', 'type:expense group-by:unknown'],
+    ])('covers a list that %s with the static expense rows', (_name, query) => {
+        // Given a mounted Search that shows single expenses
         // When it regains focus with a new pending write
         const result = renderOverlayAndRefocusWithPendingWrite(query);
 
-        // Then single expenses are only drawn over a list of single expenses, since they would hide the groups of a grouped one
-        expect(!!result.current.searchOverlayContent).toBe(shouldDrawRows);
+        // Then the static copy of those expenses is drawn over it
+        expect(result.current.searchOverlayContent).not.toBeNull();
+    });
+
+    it('does not cover a grouped list with the static expense rows', () => {
+        // Given a mounted Search that shows groups
+        // When it regains focus with a new pending write
+        const result = renderOverlayAndRefocusWithPendingWrite('type:expense group-by:merchant');
+
+        // Then the groups stay visible, because the static rows can only draw single expenses
+        expect(result.current.searchOverlayContent).toBeNull();
     });
 });
