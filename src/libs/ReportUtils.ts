@@ -1960,13 +1960,14 @@ function getDefaultNotificationPreferenceForReport(report: OnyxEntry<Report>): V
 /**
  * Get the notification preference given a report. This should ALWAYS default to 'hidden'. Do not change this!
  * The one exception is a legacy admin room, which can have known participants with an empty preference. They get the room's default.
+ * Threads in the room are not included: an empty preference there means the user hasn't joined the thread.
  */
 // TODO: currentUserAccountID will be required eventually so this becomes a pure function. Subscribe the data via useOnyx and pass it from the component. Refactor issue: https://github.com/Expensify/App/issues/66412
 function getReportNotificationPreference(report: OnyxEntry<Report>, currentUserAccountID?: number): ValueOf<typeof CONST.REPORT.NOTIFICATION_PREFERENCE> {
     const accountID = currentUserAccountID ?? deprecatedCurrentUserAccountID;
     const participant = accountID ? report?.participants?.[accountID] : undefined;
 
-    if (participant && !participant.notificationPreference && isAdminRoom(report)) {
+    if (participant && !participant.notificationPreference && isAdminRoom(report) && !isThread(report)) {
         return getDefaultNotificationPreferenceForReport(report);
     }
 

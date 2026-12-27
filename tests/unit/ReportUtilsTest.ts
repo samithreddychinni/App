@@ -18700,6 +18700,24 @@ describe('ReportUtils', () => {
             },
         );
 
+        it('should keep an empty preference hidden in a thread of an admins room', () => {
+            // Given a thread in the admins room that the user hasn't joined, so their stored preference is empty
+            const participant = {notificationPreference: CONST.REPORT.NOTIFICATION_PREFERENCE.ALWAYS};
+            Object.defineProperty(participant, 'notificationPreference', {value: '', configurable: true});
+            const thread: Report = {
+                ...createRandomReport(0, CONST.REPORT.CHAT_TYPE.POLICY_ADMINS),
+                parentReportID: '1',
+                parentReportActionID: '2',
+                participants: {321: participant},
+            };
+
+            // When resolving the preference
+            const preference = getReportNotificationPreference(thread, 321);
+
+            // Then it stays hidden, so the thread doesn't show up in the Inbox of every admin
+            expect(preference).toBe(CONST.REPORT.NOTIFICATION_PREFERENCE.HIDDEN);
+        });
+
         it.each(Object.values(CONST.REPORT.NOTIFICATION_PREFERENCE))('should preserve an explicit %s preference in an admins room', (notificationPreference) => {
             // Given an admins room participant with an explicit preference
             const report: Report = {
