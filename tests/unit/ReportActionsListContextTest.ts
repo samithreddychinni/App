@@ -2,6 +2,7 @@ import type {ReportActionsReadinessSignals} from '@hooks/useReportActionsListMod
 
 import {computeReportActionsSkeletonState} from '@pages/inbox/report/ReportActionsListContext';
 
+import CONST from '@src/CONST';
 import type * as OnyxTypes from '@src/types/onyx';
 
 const report: OnyxTypes.Report = {
@@ -330,24 +331,26 @@ describe('computeReportActionsSkeletonState', () => {
         expect(loadedPaginatedWithoutCreated.shouldShowLoadingSkeleton).toBe(false);
     });
 
-    it('shows the cached messages of a long read chat right away after a restart', () => {
-        // Given a long chat that was opened before the app restarted, so its stored pages say there are older actions and CREATED isn't cached
+    it.each([
+        [CONST.REPORT.MIN_INITIAL_REPORT_ACTION_COUNT - 1, true],
+        [CONST.REPORT.MIN_INITIAL_REPORT_ACTION_COUNT, false],
+    ])('with %i cached messages and no CREATED, a read chat waits for OpenReport: %s', (reportActionsLength, shouldWait) => {
+        // Given a read chat without its CREATED action in the cache
         const signals = createReadinessSignals({
             report: readReport,
             isReportLoadPending: true,
             isLoadingInitialReportActions: true,
             hasOnceLoadedReportActions: undefined,
-            reportActionsLength: 50,
+            reportActionsLength,
             isMissingReportActions: false,
             hasVisibleReportActionsData: true,
-            hasOlderActions: true,
         });
 
         // When the chat opens while OpenReport is still pending
         const state = computeReportActionsSkeletonState(signals);
 
-        // Then the messages show without waiting, because OpenReport wouldn't bring the welcome header either
-        expect(state.shouldShowLoadingSkeleton).toBe(false);
+        // Then it waits only when the welcome header would be in view, so the messages of a long chat show right away
+        expect(state.shouldShowLoadingSkeleton).toBe(shouldWait);
         expect(state.shouldShowDerivedTimingSkeleton).toBe(false);
     });
 
