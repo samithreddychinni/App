@@ -9,8 +9,11 @@ import useCardsList from '@hooks/useCardsList';
 import useEnvironment from '@hooks/useEnvironment';
 import useOnyx from '@hooks/useOnyx';
 
+import type * as CardUtils from '@libs/CardUtils';
+
 import Navigation from '@navigation/Navigation';
 
+import NotFoundPage from '@pages/ErrorPage/NotFoundPage';
 import PersonalCardDetailsHeaderMenu from '@pages/settings/Wallet/PersonalCardDetailsHeaderMenu';
 import PersonalCardDetailsPage from '@pages/settings/Wallet/PersonalCardDetailsPage';
 import DynamicWorkspaceCompanyCardDetailsPage from '@pages/workspace/companyCards/DynamicWorkspaceCompanyCardDetailsPage';
@@ -85,6 +88,7 @@ jest.mock('@libs/CardUtils', () => ({
     getDomainOrWorkspaceAccountID: () => 1,
     getPlaidInstitutionIconUrl: () => '',
     hasCardConnectionIssue: () => false,
+    isCard: jest.requireActual<typeof CardUtils>('@libs/CardUtils').isCard,
     isPersonalCard: () => true,
     maskCardNumber: () => '',
 }));
@@ -298,6 +302,28 @@ describe('Company-card details unassignment access', () => {
         expect(mockShowDelegateNoAccessModal).not.toHaveBeenCalled();
         expect(mockShowConfirmModal).toHaveBeenCalledTimes(1);
         expect(unassignWorkspaceCompanyCard).toHaveBeenCalledTimes(action === ModalActions.CONFIRM ? 1 : 0);
+    });
+});
+
+describe('PersonalCardDetailsPage incomplete entry', () => {
+    afterEach(() => {
+        jest.restoreAllMocks();
+        jest.clearAllMocks();
+    });
+
+    it('shows not found for an entry with no bank or cardID instead of crashing', () => {
+        // Given an entry left by a partial update, so it has a state but no bank or cardID
+        setUpServer(
+            {environment: CONST.ENVIRONMENT.PRODUCTION, storedServer: CONST.SERVER.PRODUCTION, isUsingLocalWeb: false},
+            {[CARD_ID]: createMock<Card>({state: CONST.EXPENSIFY_CARD.STATE.STATE_SUSPENDED})},
+        );
+
+        // When its details page is opened
+        renderPersonalCardDetailsPage();
+
+        // Then the page shows not found
+        expect(NotFoundPage).toHaveBeenCalled();
+        expect(PersonalCardDetailsHeaderMenu).not.toHaveBeenCalled();
     });
 });
 

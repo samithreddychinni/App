@@ -25,7 +25,7 @@ import useThemeStyles from '@hooks/useThemeStyles';
 
 import {isUsingNonProductionAPI} from '@libs/ApiUtils';
 import navigateToCardTransactions from '@libs/CardNavigationUtils';
-import {getCardFeedIcon, getPlaidInstitutionIconUrl, hasCardConnectionIssue, isPersonalCard} from '@libs/CardUtils';
+import {getCardFeedIcon, getPlaidInstitutionIconUrl, hasCardConnectionIssue, isCard, isPersonalCard} from '@libs/CardUtils';
 import {getLatestErrorField} from '@libs/ErrorUtils';
 import createDynamicRoute from '@libs/Navigation/helpers/dynamicRoutesUtils/createDynamicRoute';
 import type {PlatformStackScreenProps} from '@libs/Navigation/PlatformStackNavigation/types';
@@ -76,7 +76,7 @@ function PersonalCardDetailsPage({route}: PersonalCardDetailsPageProps) {
     const cardBank = card?.bank ?? '';
     // Matches the wallet row, so a card the wallet says to fix also offers the fix here.
     const isCardBroken = card ? hasCardConnectionIssue(card) : false;
-    const isUserPersonalCard = !!(card && isPersonalCard(card));
+    const isUserPersonalCard = !!(card && isCard(card) && isPersonalCard(card));
 
     const [cardholderPersonalDetails] = usePersonalDetail(card?.accountID);
 
