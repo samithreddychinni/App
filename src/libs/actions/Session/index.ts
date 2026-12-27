@@ -1500,6 +1500,8 @@ const reauthenticatePusher = throttle(
                 Pusher.reconnect();
             })
             .catch(() => {
+                // This call has no retries of its own, so let the waiting requests continue. The next one that finds the session expired re-authenticates.
+                NetworkStore.setIsAuthenticating(false);
                 console.debug('[PusherConnectionManager]', 'Unable to re-authenticate Pusher because we are offline.');
             });
     },
