@@ -1594,6 +1594,8 @@ function getChangeTransactionsReportOnyxData({
                 updatedReportUnheldTotals[oldReportID] = 0;
                 updatedReportNonReimbursableTotals[oldReportID] = 0;
                 updatedReportUnheldNonReimbursableTotals[oldReportID] = 0;
+                updatedReportReimbursableTotals[oldReportID] = 0;
+                updatedReportUnheldReimbursableTotals[oldReportID] = 0;
                 updatedReportStateNums[oldReportID] = CONST.REPORT.STATE_NUM.OPEN;
                 updatedReportStatusNums[oldReportID] = CONST.REPORT.STATUS_NUM.OPEN;
             } else if (staleReportIDs.has(oldReportID) || isReportTotalPending(oldReport)) {
