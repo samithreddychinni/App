@@ -1317,9 +1317,12 @@ function isTransactionPendingDelete(transaction: OnyxEntry<Transaction>): boolea
     return getTransactionPendingAction(transaction) === CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE;
 }
 
-/** Once every expense on a report is pending deletion there is nothing left to act on, so its actions treat it as empty. */
-function getActionableTransactions(transactions: Transaction[]): Transaction[] {
-    return transactions.every(isTransactionPendingDelete) ? [] : transactions;
+/**
+ * Once every expense on a report is pending deletion there is nothing left to act on, so its actions treat it as empty.
+ * An expense that hasn't loaded may still be on the report, so this needs at least transactionCount of them.
+ */
+function getActionableTransactions(transactions: Transaction[], report: OnyxEntry<Report>): Transaction[] {
+    return transactions.length >= (report?.transactionCount ?? 0) && transactions.every(isTransactionPendingDelete) ? [] : transactions;
 }
 
 /**

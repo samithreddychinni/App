@@ -273,6 +273,7 @@ import {
 import {isTaskCompleted} from './TaskUtils';
 import {
     allHavePendingRTERViolation,
+    getActionableTransactions,
     getAmountWithDisplaySign,
     getAttendees,
     getBillable,
@@ -3689,7 +3690,7 @@ function canSubmitReport(
         !hasAllPendingRTERViolations &&
         hasTransactionWithoutRTERViolation &&
         !isReportArchived &&
-        !transactions.every(isTransactionPendingDelete)
+        getActionableTransactions(transactions, report).length > 0
     );
 }
 

@@ -699,10 +699,13 @@ describe('canSubmitReport', () => {
         };
         const transaction: Transaction = {...createRandomTransaction(1), reportID: report.reportID, created: testDate};
         const deletedTransaction: Transaction = {...createRandomTransaction(2), reportID: report.reportID, created: testDate, pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE};
-        const canSubmit = (transactions: Transaction[]) => ReportUtils.canSubmitReport(report, undefined, policy, transactions, undefined, false, '', currentUserAccountID);
+        const canSubmit = (transactions: Transaction[], transactionCount: number) =>
+            ReportUtils.canSubmitReport({...report, transactionCount}, undefined, policy, transactions, undefined, false, '', currentUserAccountID);
 
-        expect(canSubmit([transaction, deletedTransaction])).toBe(true);
-        expect(canSubmit([deletedTransaction])).toBe(false);
+        expect(canSubmit([transaction, deletedTransaction], 2)).toBe(true);
+        expect(canSubmit([deletedTransaction], 1)).toBe(false);
+        // The report's other two expenses haven't loaded, so there may still be something to submit
+        expect(canSubmit([deletedTransaction], 3)).toBe(true);
     });
 });
 

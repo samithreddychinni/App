@@ -55,7 +55,10 @@ function useReportPrimaryAction(reportID: string | undefined): ValueOf<typeof CO
     }
 
     // While offline, keep pending-delete transactions so a queued-for-delete expense still counts as a real transaction until the delete syncs.
-    const nonPendingDeleteTransactions = getActionableTransactions(Object.values(reportTransactions).filter((t) => isOffline || !isTransactionPendingDelete(t)));
+    const nonPendingDeleteTransactions = getActionableTransactions(
+        Object.values(reportTransactions).filter((t) => isOffline || !isTransactionPendingDelete(t)),
+        moneyRequestReport,
+    );
 
     return getReportPrimaryAction({
         currentUserLogin: currentUserLogin ?? '',

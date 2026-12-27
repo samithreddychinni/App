@@ -92,7 +92,7 @@ function useReportPreviewActionDecision({
         currentUserLogin: currentUserDetails.login ?? '',
         report: iouReport,
         policy,
-        transactions: getActionableTransactions(transactions),
+        transactions: getActionableTransactions(transactions, iouReport),
         bankAccountList,
         invoiceReceiverPolicy,
         isPaidAnimationRunning,
