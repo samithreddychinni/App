@@ -330,6 +330,27 @@ describe('computeReportActionsSkeletonState', () => {
         expect(loadedPaginatedWithoutCreated.shouldShowLoadingSkeleton).toBe(false);
     });
 
+    it('shows the cached messages of a long read chat right away after a restart', () => {
+        // Given a long chat that was opened before the app restarted, so its stored pages say there are older actions and CREATED isn't cached
+        const signals = createReadinessSignals({
+            report: readReport,
+            isReportLoadPending: true,
+            isLoadingInitialReportActions: true,
+            hasOnceLoadedReportActions: undefined,
+            reportActionsLength: 50,
+            isMissingReportActions: false,
+            hasVisibleReportActionsData: true,
+            hasOlderActions: true,
+        });
+
+        // When the chat opens while OpenReport is still pending
+        const state = computeReportActionsSkeletonState(signals);
+
+        // Then the messages show without waiting, because OpenReport wouldn't bring the welcome header either
+        expect(state.shouldShowLoadingSkeleton).toBe(false);
+        expect(state.shouldShowDerivedTimingSkeleton).toBe(false);
+    });
+
     it('renders immediately when CREATED is already cached or when offline or already displayed', () => {
         const cachedWithCreated = computeReportActionsSkeletonState(
             createReadinessSignals({

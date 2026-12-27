@@ -55,6 +55,7 @@ function computeReportActionsSkeletonState(readinessSignals: ReportActionsReadin
         isPreMountedDraft,
         isLoadingApp,
         reportActionsLength,
+        hasOlderActions,
         oldestUnreadReportAction,
         isSingleExpenseReport,
         isMissingReportActions,
@@ -85,8 +86,9 @@ function computeReportActionsSkeletonState(readinessSignals: ReportActionsReadin
 
     // When opening a chat whose CREATED action is not cached yet, wait for the initial OpenReport load so the
     // welcome header and cached messages mount together instead of the welcome header popping in afterwards.
+    // A long chat opened before has stored pages that say there are older actions, so its cached messages show right away.
     // Pre-mounted draft reports skip OpenReport in ReportFetchHandler, so they must not wait for it here.
-    const isWaitingForCreatedActionOnInitialLoad = !hasCreatedAction && !hasOnceLoadedReportActions && !isPreMountedDraft && shouldKeepInitialReportLoadGated;
+    const isWaitingForCreatedActionOnInitialLoad = !hasCreatedAction && !hasOlderActions && !hasOnceLoadedReportActions && !isPreMountedDraft && shouldKeepInitialReportLoadGated;
 
     // Once all the above conditions are met, we can consider the report ready.
     const isReportLoading = isInitiallyLoadingReport || isUnreadMessagePageLoadingInitially || isWaitingForCreatedActionOnInitialLoad;
