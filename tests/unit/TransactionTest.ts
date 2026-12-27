@@ -1572,6 +1572,54 @@ describe('Transaction', () => {
             expect(updatedDestinationReport?.transactionCount).toBe(1);
         });
 
+        it('should treat the source report as empty when only an expense pending deletion is left on it', async () => {
+            // Given a submitted report with two expenses, one of them deleted while offline
+            const sourceReport: Report = {
+                ...createExpenseReport(901),
+                reportID: '901',
+                ownerAccountID: CURRENT_USER_ID,
+                currency: 'USD',
+                total: -1000,
+                transactionCount: 2,
+                stateNum: CONST.REPORT.STATE_NUM.SUBMITTED,
+                statusNum: CONST.REPORT.STATUS_NUM.SUBMITTED,
+            };
+            const destinationReport: Report = {...createExpenseReport(902), reportID: '902', ownerAccountID: CURRENT_USER_ID, currency: 'USD', transactionCount: 0};
+            const deletedTransaction = {...generateTransaction({reportID: '901', currency: 'USD'}), pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE};
+            const movedTransaction = generateTransaction({reportID: '901', currency: 'USD'});
+
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}901`, sourceReport);
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}902`, destinationReport);
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${deletedTransaction.transactionID}`, deletedTransaction);
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.TRANSACTION}${movedTransaction.transactionID}`, movedTransaction);
+            await loadReports();
+
+            // When the other expense moves to another report
+            changeTransactionsReport({
+                isVendorMatchingBetaEnabled: false,
+                transactionIDs: [movedTransaction.transactionID],
+                isASAPSubmitBetaEnabled: false,
+                accountID: CURRENT_USER_ID,
+                email: 'test@gmail.com',
+                currentUserPersonalDetails: {accountID: CURRENT_USER_ID, email: 'test@gmail.com'},
+                newReport: destinationReport,
+                policy: undefined,
+                policyCategories: undefined,
+                allTransactions: {[`${ONYXKEYS.COLLECTION.TRANSACTION}${movedTransaction.transactionID}`]: movedTransaction},
+                policyTagList: undefined,
+                reports,
+                transactionViolations: {},
+                isTrackIntentUser: false,
+                cardList: undefined,
+            });
+            await waitForBatchedUpdates();
+
+            // Then the report it left is an empty draft that waits for expenses, as the server will report it
+            const updatedSourceReport = await getOnyxValue(`${ONYXKEYS.COLLECTION.REPORT}901`);
+            expect(updatedSourceReport).toMatchObject({transactionCount: 0, total: 0, stateNum: CONST.REPORT.STATE_NUM.OPEN, statusNum: CONST.REPORT.STATUS_NUM.OPEN});
+            expect(updatedSourceReport?.nextStep?.messageKey).toBe(CONST.NEXT_STEP.MESSAGE_KEY.WAITING_TO_ADD_TRANSACTIONS);
+        });
+
         it('should correctly accumulate report totals when moving multiple transactions in a single batch', async () => {
             const expenseReport = {
                 ...createRandomReport(1, undefined),

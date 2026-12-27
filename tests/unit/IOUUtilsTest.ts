@@ -682,6 +682,28 @@ describe('canSubmitReport', () => {
 
         expect(ReportUtils.canSubmitReport(report, undefined, policy, [transaction], undefined, false, '', currentUserAccountID)).toBe(false);
     });
+
+    test('Return false when every expense is pending deletion', () => {
+        const policy: Policy = {
+            ...createRandomPolicy(9),
+            autoReportingFrequency: CONST.POLICY.AUTO_REPORTING_FREQUENCIES.IMMEDIATE,
+            harvesting: {enabled: false},
+        };
+        const report: Report = {
+            ...createRandomReport(9, undefined),
+            type: CONST.REPORT.TYPE.EXPENSE,
+            ownerAccountID: currentUserAccountID,
+            policyID: policy.id,
+            stateNum: CONST.REPORT.STATE_NUM.OPEN,
+            statusNum: CONST.REPORT.STATUS_NUM.OPEN,
+        };
+        const transaction: Transaction = {...createRandomTransaction(1), reportID: report.reportID, created: testDate};
+        const deletedTransaction: Transaction = {...createRandomTransaction(2), reportID: report.reportID, created: testDate, pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE};
+        const canSubmit = (transactions: Transaction[]) => ReportUtils.canSubmitReport(report, undefined, policy, transactions, undefined, false, '', currentUserAccountID);
+
+        expect(canSubmit([transaction, deletedTransaction])).toBe(true);
+        expect(canSubmit([deletedTransaction])).toBe(false);
+    });
 });
 
 describe('Check valid amount for IOU/Expense request', () => {

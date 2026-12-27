@@ -3689,7 +3689,7 @@ function canSubmitReport(
         !hasAllPendingRTERViolations &&
         hasTransactionWithoutRTERViolation &&
         !isReportArchived &&
-        transactions.length > 0
+        !transactions.every(isTransactionPendingDelete)
     );
 }
 

@@ -1317,6 +1317,11 @@ function isTransactionPendingDelete(transaction: OnyxEntry<Transaction>): boolea
     return getTransactionPendingAction(transaction) === CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE;
 }
 
+/** Once every expense on a report is pending deletion there is nothing left to act on, so its actions treat it as empty. */
+function getActionableTransactions(transactions: Transaction[]): Transaction[] {
+    return transactions.every(isTransactionPendingDelete) ? [] : transactions;
+}
+
 /**
  * Whether a transaction should light the SmartScan-fields RBR red-dot.
  * A transaction queued for deletion still lives in Onyx until the server confirms removal, so it must
@@ -1766,6 +1771,7 @@ export {
     shouldRedirectDeleteToSplitExpenseEdit,
     getTransactionPendingAction,
     isTransactionPendingDelete,
+    getActionableTransactions,
     getChildTransactions,
     createUnreportedExpenses,
     getEligibleTransactionsToAdd,

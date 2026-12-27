@@ -18,6 +18,7 @@ const POLICY_ID = 'policy1';
 const mockHeldTransaction = createMock<Transaction>({transactionID: 'held', reportID: REPORT_ID, comment: {hold: 'holdID'}});
 const mockPendingDeleteTransaction = createMock<Transaction>({transactionID: 'unheld', reportID: REPORT_ID, pendingAction: CONST.RED_BRICK_ROAD_PENDING_ACTION.DELETE});
 
+let mockTransactions: Record<string, Transaction> = {};
 let mockIsOffline = false;
 jest.mock('@hooks/useNetwork', () => ({
     __esModule: true,
@@ -30,7 +31,7 @@ jest.mock('@libs/ReportPrimaryActionUtils', () => ({
 
 jest.mock('@hooks/useTransactionsAndViolationsForReport', () => ({
     __esModule: true,
-    default: () => ({transactions: {held: mockHeldTransaction, unheld: mockPendingDeleteTransaction}, violations: {}}),
+    default: () => ({transactions: mockTransactions, violations: {}}),
 }));
 
 jest.mock('@hooks/useCurrentUserPersonalDetails', () => ({
@@ -66,6 +67,7 @@ describe('useReportPrimaryAction - offline pending-delete transactions', () => {
     beforeEach(() => {
         jest.clearAllMocks();
         mockIsOffline = false;
+        mockTransactions = {held: mockHeldTransaction, unheld: mockPendingDeleteTransaction};
     });
 
     it('drops pending-delete transactions from the held-state calculation while online', () => {
@@ -83,5 +85,14 @@ describe('useReportPrimaryAction - offline pending-delete transactions', () => {
         const passedTransactions = mockGetReportPrimaryAction.mock.calls.at(0)?.at(0)?.reportTransactions;
         expect(passedTransactions).toHaveLength(2);
         expect(passedTransactions?.map((transaction) => transaction.transactionID)).toEqual(expect.arrayContaining(['held', 'unheld']));
+    });
+
+    it('treats the report as empty while offline when every expense on it is pending deletion', () => {
+        mockIsOffline = true;
+        mockTransactions = {unheld: mockPendingDeleteTransaction};
+        renderHook(() => useReportPrimaryAction(REPORT_ID));
+
+        // Nothing is left to submit or approve, so the header must not offer it
+        expect(mockGetReportPrimaryAction.mock.calls.at(0)?.at(0)?.reportTransactions).toEqual([]);
     });
 });

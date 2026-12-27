@@ -5,7 +5,7 @@ import getNonEmptyStringOnyxID from '@libs/getNonEmptyStringOnyxID';
 import {isGroupPolicy} from '@libs/PolicyUtils';
 import {getReportPrimaryAction} from '@libs/ReportPrimaryActionUtils';
 import {isExpenseReport as isExpenseReportUtils} from '@libs/ReportUtils';
-import {isTransactionPendingDelete} from '@libs/TransactionUtils';
+import {getActionableTransactions, isTransactionPendingDelete} from '@libs/TransactionUtils';
 
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
@@ -55,7 +55,7 @@ function useReportPrimaryAction(reportID: string | undefined): ValueOf<typeof CO
     }
 
     // While offline, keep pending-delete transactions so a queued-for-delete expense still counts as a real transaction until the delete syncs.
-    const nonPendingDeleteTransactions = Object.values(reportTransactions).filter((t) => isOffline || !isTransactionPendingDelete(t));
+    const nonPendingDeleteTransactions = getActionableTransactions(Object.values(reportTransactions).filter((t) => isOffline || !isTransactionPendingDelete(t)));
 
     return getReportPrimaryAction({
         currentUserLogin: currentUserLogin ?? '',

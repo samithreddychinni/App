@@ -70,6 +70,7 @@ import {
     isOdometerDistanceRequest,
     isOnHold,
     isTransactionOwner,
+    isTransactionPendingDelete,
     shouldClearConvertedAmount,
     waypointHasValidAddress,
 } from '@libs/TransactionUtils';
@@ -1583,8 +1584,9 @@ function getChangeTransactionsReportOnyxData({
         if (oldReport) {
             const oldReportTransactionCount = updatedReportTransactionCounts[oldReportID] ?? oldReport.transactionCount ?? 0;
             const updatedOldReportTransactionCount = Math.max(0, oldReportTransactionCount - 1);
-            updatedReportTransactionCounts[oldReportID] = updatedOldReportTransactionCount;
-            const willBeEmpty = updatedOldReportTransactionCount === 0;
+            // Expenses pending deletion still count on the report, so it will be empty once only those are left
+            const willBeEmpty = updatedOldReportTransactionCount <= getReportTransactions(oldReportID).filter(isTransactionPendingDelete).length;
+            updatedReportTransactionCounts[oldReportID] = willBeEmpty ? 0 : updatedOldReportTransactionCount;
 
             if (willBeEmpty) {
                 clearStaleReportState(oldReportID);

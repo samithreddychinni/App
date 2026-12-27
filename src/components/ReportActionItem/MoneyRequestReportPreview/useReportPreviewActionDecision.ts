@@ -8,6 +8,7 @@ import {hasPendingDEWSubmit} from '@libs/ReportActionsUtils';
 import getReportPreviewAction from '@libs/ReportPreviewActionUtils';
 import {canIOUBePaid, isExportInProgress} from '@libs/ReportUtils';
 import {filterRulesForPolicy} from '@libs/RuleUtils';
+import {getActionableTransactions} from '@libs/TransactionUtils';
 
 import ONYXKEYS from '@src/ONYXKEYS';
 import {loginSelector} from '@src/selectors/PersonalDetails';
@@ -91,7 +92,7 @@ function useReportPreviewActionDecision({
         currentUserLogin: currentUserDetails.login ?? '',
         report: iouReport,
         policy,
-        transactions,
+        transactions: getActionableTransactions(transactions),
         bankAccountList,
         invoiceReceiverPolicy,
         isPaidAnimationRunning,
