@@ -169,7 +169,7 @@ describe('useOptimisticSearchTracking', () => {
         expect(result.current.showPendingExpensePlaceholder).toBe(false);
     });
 
-    it('stops tracking and hides the skeleton row when the search is grouped', () => {
+    it('never shows the skeleton row when the search is grouped', () => {
         // Given a submission whose expense is still pending
         markPendingSearchWrite();
         setSearchWriteWatchKey(TRANSACTION_KEY);
@@ -181,12 +181,13 @@ describe('useOptimisticSearchTracking', () => {
         }
         const {result} = renderTracking(queryJSON.hash, {queryJSON});
 
-        // Then tracking stops right away instead of leaving the skeleton row until the 10s timeout
-        expect(result.current.trackingState.isOptimisticTrackingCleared).toBe(true);
+        // Then there is no skeleton row, neither now nor when a later creation rearms the mounted search
+        expect(result.current.showPendingExpensePlaceholder).toBe(false);
+        act(() => result.current.rearmTracking());
         expect(result.current.showPendingExpensePlaceholder).toBe(false);
     });
 
-    it('keeps tracking when the group-by value is unknown, because that list still shows expense rows', () => {
+    it('still shows the skeleton row when the group-by value is unknown, because that list shows expense rows', () => {
         // Given a submission whose expense is still pending
         markPendingSearchWrite();
         setSearchWriteWatchKey(TRANSACTION_KEY);
@@ -198,9 +199,8 @@ describe('useOptimisticSearchTracking', () => {
         }
         const {result} = renderTracking(queryJSON.hash, {queryJSON});
 
-        // Then the new expense is still tracked, like in any list without groups
-        expect(result.current.searchDataWithOptimisticTransaction).toHaveProperty(TRANSACTION_KEY);
-        expect(result.current.trackingState.isOptimisticTrackingCleared).toBe(false);
+        // Then the skeleton row holds the place of the new expense, like in any list without groups
+        expect(result.current.showPendingExpensePlaceholder).toBe(true);
     });
 
     it('adds only matching optimistic IOU actions and preserves snapshot entries', () => {

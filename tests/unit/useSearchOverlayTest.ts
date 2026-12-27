@@ -2,6 +2,12 @@ import {act, renderHook} from '@testing-library/react-native';
 
 import useSearchOverlay from '@hooks/useSearchOverlay';
 
+import {buildSearchQueryJSON} from '@libs/SearchQueryUtils';
+
+import type SearchResults from '@src/types/onyx/SearchResults';
+
+import createMock from '../utils/createMock';
+
 let mockHasPendingSearchWrite = false;
 let mockIsFullscreenPreInsertedUnderRHP = false;
 let mockIsRevealingPreMountedFullscreen = false;
@@ -40,10 +46,10 @@ jest.mock('@hooks/useIsVendorColumnAvailable', () => () => false);
 
 jest.mock('@hooks/usePolicyForMovingExpenses', () => () => ({policyForMovingExpensesID: undefined}));
 
-function renderOverlayAndRefocusWithPendingWrite() {
-    const {result} = renderHook(() =>
-        useSearchOverlay({searchResults: undefined, queryJSON: undefined, shouldUseNarrowLayout: false, isMobileSelectionModeEnabled: false, currentSearchKey: undefined}),
-    );
+function renderOverlayAndRefocusWithPendingWrite(query?: string) {
+    const searchResults = query ? createMock<SearchResults>({data: {personalDetailsList: {}}}) : undefined;
+    const queryJSON = query ? buildSearchQueryJSON(query) : undefined;
+    const {result} = renderHook(() => useSearchOverlay({searchResults, queryJSON, shouldUseNarrowLayout: false, isMobileSelectionModeEnabled: false, currentSearchKey: undefined}));
     mockHasPendingSearchWrite = true;
     act(() => {
         mockFocusCallback?.();
@@ -89,5 +95,18 @@ describe('useSearchOverlay', () => {
 
         // Then no overlay is shown, because this is the unchanged origin, not a revealed destination
         expect(result.current.isOverlayActive).toBe(false);
+    });
+
+    it.each([
+        ['an ungrouped list', 'type:expense', true],
+        ['a grouped list', 'type:expense group-by:merchant', false],
+        ['a list with an unknown group-by value', 'type:expense group-by:unknown', true],
+    ])('draws the static expense rows over %s: %s', (_name, query, shouldDrawRows) => {
+        // Given a mounted Search with results
+        // When it regains focus with a new pending write
+        const result = renderOverlayAndRefocusWithPendingWrite(query);
+
+        // Then single expenses are only drawn over a list of single expenses, since they would hide the groups of a grouped one
+        expect(!!result.current.searchOverlayContent).toBe(shouldDrawRows);
     });
 });

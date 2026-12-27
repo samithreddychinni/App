@@ -139,8 +139,9 @@ function useSearchOverlay({
 
     // Narrow layout gets the custom contentContainerStyle (accounts for filter bars);
     // wide layout uses SearchStaticList's own internal padding (styles.pb3).
+    // SearchStaticList only draws single expenses, so over a grouped list it would replace the groups with a skeleton row.
     const searchOverlayContent =
-        isTransaction && searchData && queryJSON ? (
+        isTransaction && !validGroupBy && searchData && queryJSON ? (
             <SearchStaticList
                 searchResults={searchResults}
                 queryJSON={queryJSON}
