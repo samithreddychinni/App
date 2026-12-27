@@ -7946,17 +7946,18 @@ describe('scan-failed expenses with a confirmed amount', () => {
         expect(isBlocked(transaction, expenseReport)).toEqual([false, false]);
     });
 
-    it('moves a scan-failed expense out on payment only while its amount is unset', () => {
+    it('still moves the same scan-failed expenses out on payment', () => {
         // Given the partial merchant the server uses for a failed scan
         const unset = scanFailed({merchant: CONST.TRANSACTION.PARTIAL_TRANSACTION_MERCHANT});
         const confirmed = scanFailed({merchant: CONST.TRANSACTION.PARTIAL_TRANSACTION_MERCHANT, modifiedAmount: -2500});
 
-        // When / Then only the unset one is moved; anything with an amount stays put, as the helper's own comment requires
+        // When / Then only the unset one is moved; anything with an amount stays put
         expect(TransactionUtils.isScanFailedTransactionMovedOnPayment(unset, expenseReport)).toBe(true);
         expect(TransactionUtils.isScanFailedTransactionMovedOnPayment(confirmed, expenseReport)).toBe(false);
 
-        // And a typed 0 now stays put too (it was moved before the fix). A 0 amount adds nothing to the payment total either way, so the totals stay in sync.
+        // And a typed 0 is moved too, because the server moves it on payment, even though it no longer blocks Approve or Submit
         const typedZero = scanFailed({merchant: CONST.TRANSACTION.PARTIAL_TRANSACTION_MERCHANT, modifiedAmount: 0});
-        expect(TransactionUtils.isScanFailedTransactionMovedOnPayment(typedZero, expenseReport)).toBe(false);
+        expect(isBlocked(typedZero, expenseReport)).toEqual([false, false]);
+        expect(TransactionUtils.isScanFailedTransactionMovedOnPayment(typedZero, expenseReport)).toBe(true);
     });
 });

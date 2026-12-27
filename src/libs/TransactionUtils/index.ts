@@ -1521,15 +1521,17 @@ function recalculateUnreportedTransactionDetails() {
     return {comment};
 }
 
+function isSmartScanFailedWithMissingFields(transaction: Transaction, report: OnyxEntry<Report>): boolean {
+    return isScanRequest(transaction) && transaction?.receipt?.state === CONST.IOU.RECEIPT_STATE.SCAN_FAILED && hasMissingSmartscanFields(transaction, report);
+}
+
 /**
  * Check if the transaction has a smartscan failed with missing fields before violation is written
  */
 function hasSmartScanFailedWithMissingFields(transactions: Transaction[], report: OnyxEntry<Report>): boolean {
     return transactions.some(
         (transaction) =>
-            isScanRequest(transaction) &&
-            transaction?.receipt?.state === CONST.IOU.RECEIPT_STATE.SCAN_FAILED &&
-            hasMissingSmartscanFields(transaction, report) &&
+            isSmartScanFailedWithMissingFields(transaction, report) &&
             // The server keeps SCANFAILED after the user edits the amount; on an expense report a missing merchant alone must not hide Approve/Submit.
             (report?.type !== CONST.REPORT.TYPE.EXPENSE || isFailedScanAmountPlaceholder(transaction) || isCreatedMissing(transaction)),
     );
@@ -1547,10 +1549,10 @@ function hasOnlyUnsettledExpenses(transactions: Transaction[], report: OnyxEntry
 /**
  * Whether a scan-failed expense is one that the backend moves to its own report on payment. Auth only moves it when
  * both the merchant and the amount are unset, so anything with an amount has to stay put to keep the payment total in
- * sync with the server.
+ * sync with the server. A 0 the user typed counts as unset there.
  */
 function isScanFailedTransactionMovedOnPayment(transaction: Transaction, report: OnyxEntry<Report>): boolean {
-    if (!hasSmartScanFailedWithMissingFields([transaction], report)) {
+    if (!isSmartScanFailedWithMissingFields(transaction, report)) {
         return false;
     }
     return getMerchant(transaction) === CONST.TRANSACTION.PARTIAL_TRANSACTION_MERCHANT && getAmount(transaction, true) === 0;
