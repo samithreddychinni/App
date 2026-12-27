@@ -1,6 +1,7 @@
-import {act, render, screen} from '@testing-library/react-native';
+import {act, fireEvent, render, screen, waitFor} from '@testing-library/react-native';
 
 import ComposeProviders from '@components/ComposeProviders';
+import DatePickerModal from '@components/DatePicker/DatePickerModal';
 import {LocaleContextProvider} from '@components/LocaleContextProvider';
 import OnyxListItemProvider from '@components/OnyxListItemProvider';
 import DateCell from '@components/Search/SearchList/ListItem/DateCell';
@@ -23,6 +24,8 @@ import waitForBatchedUpdatesWithAct from '../utils/waitForBatchedUpdatesWithAct'
 
 jest.mock('@libs/Navigation/Navigation');
 
+jest.mock('@components/DatePicker/DatePickerModal', () => jest.fn(() => null));
+jest.mock('@hooks/useWindowDimensions', () => jest.fn(() => ({windowWidth: 1600, windowHeight: 500})));
 jest.mock('@hooks/useResponsiveLayout', () => jest.fn());
 const mockedUseResponsiveLayout = jest.mocked(useResponsiveLayout);
 
@@ -134,5 +137,27 @@ describe('DateCell', () => {
         // Then the edit box shows, also while edits are not allowed, so that the date stays aligned with the header
         expect(screen.getByText('Nov 7, 2024')).toBeOnTheScreen();
         expect(hasEditBox()).toBe(true);
+    });
+
+    it('limits the calendar to the free space above the cell', async () => {
+        // Given an editable date cell in a 500px window, with more room above it than below it but not enough for six week rows
+        jest.spyOn(View.prototype, 'measureInWindow').mockImplementation((callback) => callback(100, 300, 120, 30));
+        renderEditableDateCell(true);
+        await waitForBatchedUpdatesWithAct();
+
+        // When the user starts to edit the date
+        const editButton = screen.getByLabelText('Edit');
+        fireEvent(editButton, 'focus');
+        fireEvent.press(editButton);
+
+        // Then the calendar opens above the cell and gets the height that is free there, so it can't cover the cell
+        await waitFor(() =>
+            expect(jest.mocked(DatePickerModal).mock.lastCall?.[0]).toMatchObject({
+                isVisible: true,
+                anchorPosition: {vertical: 300 - CONST.MODAL.POPOVER_MENU_PADDING},
+                anchorAlignment: {vertical: CONST.MODAL.ANCHOR_ORIGIN_VERTICAL.BOTTOM},
+                calendarMaxHeight: 300 - 2 * CONST.MODAL.POPOVER_MENU_PADDING,
+            }),
+        );
     });
 });

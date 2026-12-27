@@ -78,6 +78,7 @@ function DatePickerModal({
     // added on top of it instead of overriding it (containerStyle is applied after pb4 in CalendarPicker).
     // The modal doesn't render an offline indicator inside it, so disable the offline-indicator padding —
     // otherwise it reserves extra bottom space whenever the user is offline.
+    // Only the narrow layout docks the calendar to the bottom of the screen, so a wide layout doesn't use it.
     const bottomSafeAreaPaddingStyle = useBottomSafeSafeAreaPaddingStyle({addBottomSafeAreaPadding: true, addOfflineIndicatorBottomSafeAreaPadding: false, style: styles.pb4});
 
     // A month has five or six week rows. Above the anchor, leave room for six and keep the top edge in place, so the month and year controls don't move.
@@ -92,7 +93,7 @@ function DatePickerModal({
             value={DateUtils.parseCalendarDate(selectedDate)}
             defaultMonth={DateUtils.parseCalendarDate(defaultValue)}
             onSelected={handleDateSelection}
-            containerStyle={bottomSafeAreaPaddingStyle}
+            containerStyle={isSmallScreenWidth ? bottomSafeAreaPaddingStyle : undefined}
             shouldEnableMonthYearBackdropInNarrowPane={shouldEnableMonthYearBackdropInNarrowPane}
         />
     );
