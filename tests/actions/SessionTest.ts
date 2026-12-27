@@ -15,7 +15,6 @@ import {SIDE_EFFECT_REQUEST_COMMANDS, WRITE_COMMANDS} from '@libs/API/types';
 import asyncOpenURL from '@libs/asyncOpenURL';
 import buildOldDotURL from '@libs/buildOldDotURL';
 import {forgetClassicSignOut, noteSignedInSession, openClassicSignOutAfter, preventClassicSignInDuring} from '@libs/ClassicSignIn';
-import HttpsError from '@libs/Errors/HttpsError';
 import {clearExperienceCookie, isSharedProductHost} from '@libs/ExperienceCookie';
 import FraudProtection from '@libs/FraudProtection';
 import getPlatform from '@libs/getPlatform';
@@ -2819,26 +2818,6 @@ describe('Session', () => {
 
             // Then Pusher gets the reply with an empty auth string, the same value the error paths send
             expect(callback).toHaveBeenCalledWith(null, {jsonCode: CONST.JSON_CODE.SUCCESS, auth: ''});
-        });
-
-        it('lets the waiting requests continue when it fails to re-authenticate on the network', async () => {
-            // Given a signed-in user, an expired Pusher authorization and a server that answers Authenticate with an HTTP 503
-            await TestHelper.signInWithTestUser();
-            jest.spyOn(API, 'makeRequestWithSideEffects').mockResolvedValue({jsonCode: CONST.JSON_CODE.NOT_AUTHENTICATED});
-            const sentCommands: string[] = [];
-            jest.mocked(HttpUtils.xhr).mockImplementation((command: string) => {
-                sentCommands.push(command);
-                return command === 'Authenticate' ? Promise.reject(new HttpsError({message: 'Service Unavailable', status: '503'})) : Promise.resolve({jsonCode: CONST.JSON_CODE.SUCCESS});
-            });
-
-            // When Pusher asks to authorize a channel
-            SessionUtil.authenticatePusher('socketID', 'private-encrypted-channel');
-            await waitForBatchedUpdates();
-
-            // Then the user stays signed in and the network isn't left paused, because nothing retries this re-authentication
-            expect(sentCommands).toContain('Authenticate');
-            expect(NetworkStore.getAuthToken()).toBeTruthy();
-            expect(NetworkStore.isAuthenticating()).toBe(false);
         });
     });
 

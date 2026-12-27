@@ -2,7 +2,6 @@ import {isEmpty as isQueuedOnyxUpdatesEmpty} from '@libs/actions/QueuedOnyxUpdat
 import {reconnect} from '@libs/actions/Reconnect';
 import {WRITE_COMMANDS} from '@libs/API/types';
 import Log from '@libs/Log';
-import {setIsAuthenticating} from '@libs/Network/NetworkStore';
 import {getIsOffline} from '@libs/NetworkState';
 import reauthenticate from '@libs/Reauthentication';
 
@@ -116,8 +115,6 @@ function tryReauthenticate() {
         return;
     }
     reauthenticate().catch((error) => {
-        // This call has no retries of its own, so let the waiting requests continue. The next one that finds the session expired re-authenticates.
-        setIsAuthenticating(false);
         Log.hmmm('Could not reauthenticate attachment image or receipt', {error});
     });
 }

@@ -2,7 +2,6 @@ import {isEmpty as isQueuedOnyxUpdatesEmpty} from '@libs/actions/QueuedOnyxUpdat
 import {reconnect} from '@libs/actions/Reconnect';
 import activateReauthenticator from '@libs/actions/Session/AttachmentImageReauthenticator';
 import {WRITE_COMMANDS} from '@libs/API/types';
-import {isAuthenticating, setIsAuthenticating} from '@libs/Network/NetworkStore';
 import {getIsOffline} from '@libs/NetworkState';
 import reauthenticate from '@libs/Reauthentication';
 
@@ -115,23 +114,6 @@ describe('AttachmentImageReauthenticator', () => {
         // Then the app signs in again, so the receipt still loads
         expect(reconnect).toHaveBeenCalledTimes(1);
         expect(reauthenticate).toHaveBeenCalledTimes(1);
-    });
-
-    test('lets the waiting requests continue when the reauthentication fails on the network', async () => {
-        // Given a receipt shown with an expired session, and a server that can't answer Authenticate
-        jest.mocked(reauthenticate).mockImplementationOnce(() => {
-            setIsAuthenticating(true);
-            return Promise.reject(new Error('Unable to retry Authenticate request'));
-        });
-        activateReauthenticator({authToken: 'tenthToken', encryptedAuthToken: 'tenthEncryptedToken'});
-        await jest.advanceTimersByTimeAsync(TIME_BEFORE_RECONNECT_MS);
-
-        // When ReconnectApp answers without a new session and the app fails to sign in again
-        await answerReconnect();
-
-        // Then the network isn't left paused, because nothing retries this reauthentication
-        expect(reauthenticate).toHaveBeenCalledTimes(1);
-        expect(isAuthenticating()).toBe(false);
     });
 
     test('does not reauthenticate when another request stops the loading state before ReconnectApp answers', async () => {
