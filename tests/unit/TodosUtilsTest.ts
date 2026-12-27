@@ -519,6 +519,40 @@ describe('TodosUtils', () => {
             expect(result.reportsToPay).toEqual([]);
         });
 
+        it('keeps a failed scan with only an amount typed in the submit and approve buckets', () => {
+            // Given a draft and a submitted report whose only expense failed to scan and has an amount but no merchant
+            const failedScan: Partial<Transaction> = {
+                iouRequestType: CONST.IOU.REQUEST_TYPE.SCAN,
+                receipt: {source: 'receipt.jpg', state: CONST.IOU.RECEIPT_STATE.SCAN_FAILED},
+                amount: 0,
+                modifiedAmount: -2500,
+                merchant: CONST.TRANSACTION.PARTIAL_TRANSACTION_MERCHANT,
+            };
+            const draft = createMockReport('scan_draft');
+            const submitted = createMockReport('scan_submitted', {
+                ownerAccountID: OTHER_USER_ACCOUNT_ID,
+                managerID: CURRENT_USER_ACCOUNT_ID,
+                stateNum: CONST.REPORT.STATE_NUM.SUBMITTED,
+                statusNum: CONST.REPORT.STATUS_NUM.SUBMITTED,
+            });
+            const policy = createMockPolicy(POLICY_ID, {role: CONST.POLICY.ROLE.ADMIN, ownerAccountID: CURRENT_USER_ACCOUNT_ID});
+
+            // When the to-do lists are built
+            const result = createTodosReportsAndTransactions({
+                ...baseParams,
+                allReports: toReportsCollection([draft, submitted]),
+                allTransactions: toTransactionsCollection([
+                    createMockTransaction('trans_draft', 'scan_draft', failedScan),
+                    createMockTransaction('trans_submitted', 'scan_submitted', failedScan),
+                ]),
+                allPolicies: toPoliciesCollection([policy]),
+            });
+
+            // Then the draft can still be submitted and the submitted report can still be approved
+            expect(result.reportsToSubmit).toEqual([draft]);
+            expect(result.reportsToApprove).toEqual([submitted]);
+        });
+
         it('excludes a report whose expenses are all pending card transactions', () => {
             const pendingOverride: Partial<Transaction> = {status: CONST.TRANSACTION.STATUS.PENDING, bank: CONST.EXPENSIFY_CARD.BANK};
             const submitReport = createMockReport('pending_submit', {

@@ -7933,7 +7933,7 @@ describe('scan-failed expenses with a confirmed amount', () => {
         const normal = generateTransaction({amount: -1000, merchant: 'Cafe', created: '2026-01-01'});
 
         // When checking both gates over the whole report
-        // Then Approve was never blocked (it needs every expense unsettled), and Submit (blocked by any one failed expense on main) is now open
+        // Then Approve was never blocked (it needs every expense unsettled), and the chat preview's Submit, which any one failed expense blocks, is now open
         expect(TransactionUtils.hasOnlyUnsettledExpenses([failed, normal], expenseReport)).toBe(false);
         expect(TransactionUtils.hasSmartScanFailedWithMissingFields([failed, normal], expenseReport)).toBe(false);
     });
