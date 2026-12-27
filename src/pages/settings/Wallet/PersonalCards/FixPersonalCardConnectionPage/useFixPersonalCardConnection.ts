@@ -3,7 +3,7 @@ import useNetwork from '@hooks/useNetwork';
 import useOnyx from '@hooks/useOnyx';
 
 import {updatePersonalCardConnection} from '@libs/actions/PersonalCards';
-import {getBankName, getPlaidInstitutionId, hasCardConnectionIssue} from '@libs/CardUtils';
+import {getBankName, getPlaidInstitutionId, hasCardConnectionIssue, isCard} from '@libs/CardUtils';
 import Navigation from '@libs/Navigation/Navigation';
 
 import {getPersonalCardBankConnection} from '@userActions/getCompanyCardBankConnection';
@@ -19,7 +19,9 @@ function useFixPersonalCardConnection(cardID: string) {
     const cardDetailsPath = useDynamicBackPath(DYNAMIC_ROUTES.PERSONAL_CARD_FIX_CONNECTION.path);
 
     const [cardList] = useOnyx(ONYXKEYS.CARD_LIST);
-    const card = cardList?.[cardID];
+    const cardListEntry = cardList?.[cardID];
+    // An entry left by a partial update has no cardID to sync, so treat it like a card that isn't in the list
+    const card = cardListEntry && isCard(cardListEntry) ? cardListEntry : undefined;
     const bankDisplayName = card ? getBankName(card.bank) : '';
     const isPlaid = !!(card?.bank && getPlaidInstitutionId(card.bank));
     const url = isPlaid ? null : getPersonalCardBankConnection(bankDisplayName);
