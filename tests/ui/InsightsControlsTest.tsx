@@ -10,6 +10,7 @@ import BasePopup from '@components/Search/FilterDropdowns/BasePopup';
 import * as useResponsiveLayoutModule from '@hooks/useResponsiveLayout';
 
 import InsightsCompareControl from '@pages/Insights/controls/InsightsCompareControl';
+import {InsightsDatePopup} from '@pages/Insights/controls/InsightsDateControl';
 import InsightsGroupByDropdown from '@pages/Insights/controls/InsightsGroupByDropdown';
 import InsightsGroupCurrencyControl from '@pages/Insights/controls/InsightsGroupCurrencyControl';
 import InsightsPageControls from '@pages/Insights/controls/InsightsPageControls';
@@ -335,6 +336,34 @@ describe('Insights controls', () => {
         // Then the chart goes back to the grouping the dashboard starts from
         expect(onChange).toHaveBeenCalledWith({groupBy: INSIGHTS_RUNNING_TOTAL_GROUP_BY});
     });
+
+    it.each([/^(Custom date|search\.filters\.date\.customDate)$/, /^(Custom range|search\.filters\.date\.customRange)$/])(
+        'does not let the calendars of %s go past the current year',
+        async (option) => {
+            // Given the date popup that the Date pill and the Filters popup share
+            mockLayout(false);
+            renderWithProviders(
+                <InsightsDatePopup
+                    value={{preset: CONST.SEARCH.DATE_PRESETS.THIS_MONTH}}
+                    onChange={jest.fn()}
+                    closeOverlay={jest.fn()}
+                    setPopoverWidth={jest.fn()}
+                />,
+            );
+            await waitForBatchedUpdatesWithAct();
+
+            // When the user opens a custom date option, whose calendars start in the current year
+            fireEvent.press(screen.getByText(option), {nativeEvent: {}});
+            await waitForBatchedUpdatesWithAct();
+
+            // Then every calendar stops at this year, because Insights only covers past dates
+            const nextYearArrows = screen.getAllByTestId('next-year-arrow');
+            expect(nextYearArrows.length).toBeGreaterThan(0);
+            for (const arrow of nextYearArrows) {
+                expect(arrow).toBeDisabled();
+            }
+        },
+    );
 
     it('resets Compare to the dashboard default', async () => {
         // Given a dashboard that starts on Previous period, compared against the average instead
