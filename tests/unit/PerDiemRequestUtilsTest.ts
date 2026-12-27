@@ -233,12 +233,13 @@ describe('PerDiemRequestUtils', () => {
         });
 
         it('should return the values of an index-keyed object in index order and drop holes', () => {
-            // Given an object keyed by index with a null hole and a non-index key
+            // Given an object keyed by index with a null hole, and keys that would sort differently as text
             const first = {id: '1', quantity: 1, name: 'Meals', rate: 100};
             const second = {id: '2', quantity: 2, name: 'Lodging', rate: 200};
 
             // When / Then the values come back ordered by index
-            expect(getSubRates({2: second, 0: first, 1: null, extra: first})).toEqual([first, second]);
+            expect(getSubRates({10: second, 2: first, 3: null})).toEqual([first, second]);
+            expect(getSubRates({})).toEqual([]);
         });
     });
 

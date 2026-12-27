@@ -200,21 +200,15 @@ function getSubratesFields(customUnit: CustomUnit | undefined, transaction: Onyx
 type SubRates = NonNullable<NonNullable<NonNullable<Transaction['comment']>['customUnit']>['subRates']>;
 
 /**
- * Sub-rates are typed as an array, but data that went through the backend (PHP) can come back as an object keyed by index
- * (`{0: {...}, 1: {...}}`), and Onyx stores it as is. Read it back as the array the rest of the code expects.
+ * Converts raw sub-rates to an array, like convertAttendeesToArray does for attendees.
+ * They can be stored as an object keyed by index ({0: {...}, 1: {...}}), which has no reduce, map or length.
  */
-function getSubRates(subRates: unknown): SubRates {
-    if (Array.isArray(subRates)) {
-        return subRates;
-    }
-    if (!subRates || typeof subRates !== 'object') {
+function getSubRates(rawSubRates: unknown): SubRates {
+    if (!rawSubRates || typeof rawSubRates !== 'object') {
         return [];
     }
-    return Object.entries(subRates)
-        .filter(([key]) => /^\d+$/.test(key))
-        .sort(([a], [b]) => Number(a) - Number(b))
-        .map(([, subRate]) => subRate as SubRates[number])
-        .filter((subRate) => !!subRate && typeof subRate === 'object');
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
+    return (Array.isArray(rawSubRates) ? rawSubRates : Object.values(rawSubRates).filter((subRate) => !!subRate && typeof subRate === 'object')) as SubRates;
 }
 
 type Subrate = {
