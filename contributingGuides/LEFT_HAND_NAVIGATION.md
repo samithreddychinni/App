@@ -31,7 +31,7 @@ Certain reports are excluded from the LHN to avoid clutter and to focus on relev
 ### Sorting priorities for displayed report groups
 
 1. Pinned, RBR and attention-required (GBR) reports:
-    - Always sorted alphabetically by report name.
+    - Pinned reports come first, then the others. Each part is sorted alphabetically by report name.
 2.  Error reports:
     - Sorted alphabetically by report name.
 3.  Draft reports:
