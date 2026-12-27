@@ -226,6 +226,19 @@ describe('DynamicReportChangeWorkspacePage', () => {
         expect(jest.mocked(moveIOUReportToPolicy).mock.invocationCallOrder.at(0)).toBeLessThan(jest.mocked(openReport).mock.invocationCallOrder.at(0) ?? 0);
     });
 
+    it('fetches a moved expense report again, because the move does not return its next step', async () => {
+        // Given an expense report
+
+        // When the user moves it to the destination workspace
+        await moveReportToDestinationWorkspace();
+
+        // Then the report is opened once, after the move is queued, so the server's next step replaces the optimistic one
+        expect(changeReportPolicy).toHaveBeenCalledTimes(1);
+        expect(openReport).toHaveBeenCalledTimes(1);
+        expect(openReport).toHaveBeenCalledWith(expect.objectContaining({reportID: report.reportID, shouldMarkAsRead: false}));
+        expect(jest.mocked(changeReportPolicy).mock.invocationCallOrder.at(0)).toBeLessThan(jest.mocked(openReport).mock.invocationCallOrder.at(0) ?? 0);
+    });
+
     it('moves the report with the stored rules, destination categories and tags, track intent and dismissed training modal', async () => {
         // Given a track-intent user who already dismissed the change-workspace training modal, with stored rules and a destination that has its own categories and tags
         await Onyx.multiSet({

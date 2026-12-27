@@ -9742,54 +9742,6 @@ function buildOptimisticChangePolicyData({
         });
     }
 
-    if (newStatusNum != null && newStatusNum !== undefined) {
-        const optimisticNextStep = buildOptimisticNextStep({
-            report: {...report, policyID: policy.id},
-            predictedNextStatus: newStatusNum,
-            policy,
-            currentUserAccountIDParam: currentUserAccountID,
-            currentUserEmailParam: currentUserEmail,
-            hasViolations: hasViolationsParam,
-            isASAPSubmitBetaEnabled,
-            bypassNextApproverID: shouldResetApprovalChain ? newManagerAccountID : undefined,
-            isTrackIntentUser,
-            rules,
-            personalDetailsByLogins,
-        });
-
-        optimisticData.push({
-            onyxMethod: Onyx.METHOD.MERGE,
-            key: `${ONYXKEYS.COLLECTION.REPORT}${reportID}`,
-            value: {
-                nextStep: optimisticNextStep,
-                pendingFields: {
-                    nextStep: CONST.RED_BRICK_ROAD_PENDING_ACTION.UPDATE,
-                },
-            },
-        });
-
-        successData.push({
-            onyxMethod: Onyx.METHOD.MERGE,
-            key: `${ONYXKEYS.COLLECTION.REPORT}${reportID}`,
-            value: {
-                pendingFields: {
-                    nextStep: null,
-                },
-            },
-        });
-
-        failureData.push({
-            onyxMethod: Onyx.METHOD.MERGE,
-            key: `${ONYXKEYS.COLLECTION.REPORT}${reportID}`,
-            value: {
-                nextStep: report.nextStep ?? null,
-                pendingFields: {
-                    nextStep: null,
-                },
-            },
-        });
-    }
-
     let shouldSetOutstandingChildRequest = false;
     if (newStatusNum === CONST.REPORT.STATUS_NUM.OPEN || isOpenOrSubmitted) {
         if (newStatusNum === CONST.REPORT.STATUS_NUM.OPEN) {
@@ -9978,6 +9930,7 @@ function buildOptimisticChangePolicyData({
         failureData: distanceRateFailureData,
         updatedTransactions: updatedReportTransactions,
         hasRepricedTransaction,
+        hasViolationsToFix,
         distanceRateUpdatedReportActionID,
         transactionIDToReportActionAndThreadData,
     } = buildDistanceRatePolicyChangeData({
@@ -10003,6 +9956,55 @@ function buildOptimisticChangePolicyData({
     optimisticData.push(...distanceRateOptimisticData);
     successData.push(...distanceRateSuccessData);
     failureData.push(...distanceRateFailureData);
+
+    if (newStatusNum != null && newStatusNum !== undefined) {
+        const optimisticNextStep = buildOptimisticNextStep({
+            report: {...report, policyID: policy.id},
+            predictedNextStatus: newStatusNum,
+            policy,
+            currentUserAccountIDParam: currentUserAccountID,
+            currentUserEmailParam: currentUserEmail,
+            hasViolations: hasViolationsParam,
+            isASAPSubmitBetaEnabled,
+            shouldFixViolations: hasViolationsToFix,
+            bypassNextApproverID: shouldResetApprovalChain ? newManagerAccountID : undefined,
+            isTrackIntentUser,
+            rules,
+            personalDetailsByLogins,
+        });
+
+        optimisticData.push({
+            onyxMethod: Onyx.METHOD.MERGE,
+            key: `${ONYXKEYS.COLLECTION.REPORT}${reportID}`,
+            value: {
+                nextStep: optimisticNextStep,
+                pendingFields: {
+                    nextStep: CONST.RED_BRICK_ROAD_PENDING_ACTION.UPDATE,
+                },
+            },
+        });
+
+        successData.push({
+            onyxMethod: Onyx.METHOD.MERGE,
+            key: `${ONYXKEYS.COLLECTION.REPORT}${reportID}`,
+            value: {
+                pendingFields: {
+                    nextStep: null,
+                },
+            },
+        });
+
+        failureData.push({
+            onyxMethod: Onyx.METHOD.MERGE,
+            key: `${ONYXKEYS.COLLECTION.REPORT}${reportID}`,
+            value: {
+                nextStep: report.nextStep ?? null,
+                pendingFields: {
+                    nextStep: null,
+                },
+            },
+        });
+    }
 
     const currentSearchQueryJSON = getCurrentSearchQueryJSON();
 

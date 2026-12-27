@@ -8981,12 +8981,81 @@ describe('actions/Report', () => {
                 currentUserAccountIDParam: 1,
                 currentUserEmailParam: '',
                 hasViolations: false,
+                shouldFixViolations: false,
                 isASAPSubmitBetaEnabled: true,
                 predictedNextStatus: CONST.REPORT.STATUS_NUM.SUBMITTED,
                 isTrackIntentUser: false,
                 personalDetailsByLogins: getPolicyOwnerPersonalDetailsByLogins(policy),
                 rules: undefined,
             });
+        });
+
+        it.each([
+            {name: 'requires a category the expense does not have', requiresCategory: true, messageKey: CONST.NEXT_STEP.MESSAGE_KEY.WAITING_TO_FIX_ISSUES},
+            {name: 'does not require one', requiresCategory: false, messageKey: CONST.NEXT_STEP.MESSAGE_KEY.WAITING_TO_SUBMIT},
+        ])('should set the next step of an open report to $messageKey when the new workspace $name', ({requiresCategory, messageKey}) => {
+            jest.mocked(buildOptimisticNextStep).mockImplementationOnce(
+                jest.requireActual<{buildOptimisticNextStep: typeof buildOptimisticNextStep}>('@libs/NextStepUtils').buildOptimisticNextStep,
+            );
+            // Given an open expense report with one uncategorized expense, and a workspace where members submit manually
+            const report: OnyxTypes.Report = {
+                ...createRandomReport(1, undefined),
+                type: CONST.REPORT.TYPE.EXPENSE,
+                stateNum: CONST.REPORT.STATE_NUM.OPEN,
+                statusNum: CONST.REPORT.STATUS_NUM.OPEN,
+                ownerAccountID: 1,
+                transactionCount: 1,
+            };
+            const transaction: OnyxTypes.Transaction = {
+                transactionID: '1',
+                reportID: report.reportID,
+                created: '2026-03-15',
+                amount: -500,
+                currency: 'USD',
+                merchant: 'Coffee',
+                reimbursable: true,
+                comment: {},
+            };
+            const policy: OnyxTypes.Policy = {
+                ...createRandomPolicy(2, CONST.POLICY.TYPE.TEAM),
+                requiresCategory,
+                areCategoriesEnabled: true,
+                requiresTag: false,
+                tax: {trackingEnabled: false},
+                autoReporting: true,
+                autoReportingFrequency: CONST.POLICY.AUTO_REPORTING_FREQUENCIES.IMMEDIATE,
+                harvesting: {enabled: false},
+            };
+
+            // When the report moves to that workspace
+            const {optimisticData} = Report.buildOptimisticChangePolicyData({
+                ...emptyChangePolicyExpenseData,
+                report,
+                getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
+                rules: undefined,
+                delegateAccountID: undefined,
+                parentReport: undefined,
+                policy,
+                currentUserAccountID: 1,
+                currentUserEmail: '',
+                ownerLogin: undefined,
+                managerLogin: '',
+                hasViolationsParam: false,
+                isASAPSubmitBetaEnabled: false,
+                isReportLastVisibleArchived: undefined,
+                reportPreviewAction: undefined,
+                isTrackIntentUser: false,
+                reportTransactions: [transaction],
+                personalDetailsByLogins: {},
+            });
+
+            // Then the next step follows the violations the expense has in the new workspace
+            expect(optimisticData).toContainEqual(
+                expect.objectContaining({
+                    key: `${ONYXKEYS.COLLECTION.REPORT}${report.reportID}`,
+                    value: expect.objectContaining({nextStep: expect.objectContaining({messageKey, actorAccountID: 1})}),
+                }),
+            );
         });
 
         it('should set delegateAccountID on the optimistic report preview action', () => {

@@ -131,8 +131,10 @@ function DynamicReportChangeWorkspacePage({report}: DynamicReportChangeWorkspace
     const shouldFooterBeInsideList = useShouldFooterBeInsideList();
     const shouldReturnTripRooms = useShouldReturnTripRooms(currentSearchQueryJSON?.type);
 
-    // The snapshot keeps the report row after a workspace change, and only the server can tell whether it still matches the query.
-    const refreshSearch = () => {
+    const refreshAfterMove = () => {
+        // The report stays on screen and the move doesn't return its next step. The one set by the move can be wrong when the workspace's settings aren't loaded.
+        openReport({reportID, hasReportActions: true, shouldMarkAsRead: false, shouldKeepManualUnreadMarker: true});
+        // The snapshot keeps the report row after a workspace change, and only the server can tell whether it still matches the query.
         refreshSearchAfterReportAction({
             currentSearchQueryJSON,
             currentSearchKey,
@@ -200,9 +202,7 @@ function DynamicReportChangeWorkspacePage({report}: DynamicReportChangeWorkspace
             if (!invite?.policyExpenseChatReportID) {
                 moveIOUReportToPolicy(report, policy, reportPreviewAction, currentUserAccountID, submitterLogin, rules, expenseData, false, reportTransactions);
             }
-            // The report stays on screen and the move doesn't return its next step. The one set by the move can be wrong when the workspace's settings aren't loaded.
-            openReport({reportID, hasReportActions: true, shouldMarkAsRead: false, shouldKeepManualUnreadMarker: true});
-            refreshSearch();
+            refreshAfterMove();
             return;
             // This will be fixed as part of https://github.com/Expensify/Expensify/issues/507850
         }
@@ -236,7 +236,7 @@ function DynamicReportChangeWorkspacePage({report}: DynamicReportChangeWorkspace
                 rules,
                 delegateAccountID,
             });
-            refreshSearch();
+            refreshAfterMove();
             return;
         }
 
@@ -261,7 +261,7 @@ function DynamicReportChangeWorkspacePage({report}: DynamicReportChangeWorkspace
             delegateAccountID,
             personalDetailsByLogins: getPersonalDetailsByLogin(),
         });
-        refreshSearch();
+        refreshAfterMove();
     };
 
     const {data, shouldShowNoResultsFoundMessage, shouldShowSearchInput} = useWorkspaceList({
