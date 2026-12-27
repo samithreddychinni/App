@@ -636,7 +636,7 @@ function TransactionReceiptModalContent({navigation, route}: AttachmentModalScre
             .finally(releaseImage);
     };
 
-    const threeDotsMenuItems: ThreeDotsMenuItemFactory = ({file, source: innerSource, isLocalSource}) => {
+    const getThreeDotsMenuItems: ThreeDotsMenuItemFactory = ({file, source: innerSource, isLocalSource}) => {
         const menuItems = [];
         if ((!isOffline && allowDownload && !isLocalSource) || !!draftTransactionID) {
             const downloadSource = removeShownUpgradeFragment(innerSource);
@@ -894,18 +894,16 @@ function TransactionReceiptModalContent({navigation, route}: AttachmentModalScre
         originalFileName,
         report,
         headerTitle,
-        threeDotsMenuItems,
+        getThreeDotsMenuItems,
         isAuthTokenRequired,
         isLoading: !transaction && reportLoadingState?.isLoadingInitialReportActions,
         shouldShowNotFoundPage,
         shouldShowCarousel: false,
-        shouldShowRotateButton: false,
         pdfRotation,
         shouldShowPDFPageNavigator: true,
         onDownloadAttachment: allowDownload ? undefined : onDownloadAttachment,
         downloadingSources,
         transaction,
-        shouldMinimizeMenuButton: false,
         footerActionButtons,
         customAttachmentContent,
         // ReceiptPageNavigatorOverlay insets itself by the same padding to find the photo
