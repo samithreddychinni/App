@@ -1823,5 +1823,31 @@ describe('actions/User', () => {
             expect(jest.mocked(playSound).mock.calls).toEqual(expectedSoundCalls);
             expect(logSpy).not.toHaveBeenCalledWith(expect.stringContaining('play a sound'));
         });
+
+        it.each([
+            {name: 'plays a sound in an admin room', chatType: CONST.REPORT.CHAT_TYPE.POLICY_ADMINS, expectedSoundCalls: [[SOUNDS.SUCCESS]]},
+            {name: 'stays silent in a workspace room', chatType: CONST.REPORT.CHAT_TYPE.POLICY_ROOM, expectedSoundCalls: []},
+        ])('$name when the stored preference is empty', async ({chatType, expectedSoundCalls}) => {
+            // Given a room where the user is a participant but the server sent an empty preference
+            await Onyx.merge(`${ONYXKEYS.COLLECTION.REPORT}${REPORT_ID}`, {chatType, participants: {[ACCOUNT_ID]: {notificationPreference: null}}});
+            await waitForBatchedUpdates();
+            const updates: Array<OnyxServerUpdate<typeof ONYXKEYS.COLLECTION.REPORT_ACTIONS>> = [
+                {
+                    onyxMethod: Onyx.METHOD.MERGE,
+                    key: `${ONYXKEYS.COLLECTION.REPORT_ACTIONS}${REPORT_ID}`,
+                    value: {[TASK_ACTION_ID]: {reportActionID: TASK_ACTION_ID, actionName: CONST.REPORT.ACTIONS.TYPE.TASK_COMPLETED}},
+                },
+            ];
+
+            // When a push for that room arrives and the debounced sound check runs
+            await PusherUtils.triggerMultiEventHandler(Pusher.TYPE.MULTIPLE_EVENT_TYPE.ONYX_API_UPDATE, updates);
+            await new Promise((resolve) => {
+                setTimeout(resolve, CONST.TIMING.PLAY_SOUND_MESSAGE_DEBOUNCE_TIME + 100);
+            });
+            await waitForBatchedUpdates();
+
+            // Then only the admin room plays it, because an empty preference there means the room's default
+            expect(jest.mocked(playSound).mock.calls).toEqual(expectedSoundCalls);
+        });
     });
 });

@@ -17,7 +17,7 @@ import type {PlatformStackScreenProps} from '@libs/Navigation/PlatformStackNavig
 import {
     canEditRoomVisibility,
     canEditWriteCapability,
-    getReportNotificationPreferenceForSettings,
+    getReportNotificationPreference,
     isAdminRoom,
     isArchivedNonExpenseReport as isArchivedNonExpenseReportUtils,
     isHiddenForCurrentUser,
@@ -52,7 +52,7 @@ function DynamicReportSettingsPage({report, policy}: DynamicReportSettingsPagePr
     const linkedWorkspace = report?.policyID && policy?.id === report?.policyID ? policy : undefined;
     const isMoneyRequestReport = isMoneyRequestReportUtils(report);
     const shouldDisableSettings = isArchivedNonExpenseReport || isEmptyObject(report) || isSelfDM(report);
-    const notificationPreferenceValue = getReportNotificationPreferenceForSettings(report, currentUserAccountID);
+    const notificationPreferenceValue = getReportNotificationPreference(report, currentUserAccountID);
     const notificationPreference = notificationPreferenceValue ? translate(`notificationPreferencesPage.notificationPreferences.${notificationPreferenceValue}`) : '';
     const writeCapability = isAdminRoom(report) ? CONST.REPORT.WRITE_CAPABILITIES.ADMINS : (report?.writeCapability ?? CONST.REPORT.WRITE_CAPABILITIES.ALL);
     const writeCapabilityText = translate(`writeCapabilityPage.writeCapability.${writeCapability}`);

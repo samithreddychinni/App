@@ -1959,33 +1959,19 @@ function getDefaultNotificationPreferenceForReport(report: OnyxEntry<Report>): V
 
 /**
  * Get the notification preference given a report. This should ALWAYS default to 'hidden'. Do not change this!
+ * The one exception is a legacy admin room, which can have known participants with an empty preference. They get the room's default.
  */
 // TODO: currentUserAccountID will be required eventually so this becomes a pure function. Subscribe the data via useOnyx and pass it from the component. Refactor issue: https://github.com/Expensify/App/issues/66412
 function getReportNotificationPreference(report: OnyxEntry<Report>, currentUserAccountID?: number): ValueOf<typeof CONST.REPORT.NOTIFICATION_PREFERENCE> {
     const accountID = currentUserAccountID ?? deprecatedCurrentUserAccountID;
     const participant = accountID ? report?.participants?.[accountID] : undefined;
 
+    if (participant && !participant.notificationPreference && isAdminRoom(report)) {
+        return getDefaultNotificationPreferenceForReport(report);
+    }
+
     // Empty notification preference should return `hidden`
     return participant?.notificationPreference || CONST.REPORT.NOTIFICATION_PREFERENCE.HIDDEN;
-}
-
-/**
- * Returns the effective notification preference for the settings UI.
- * Legacy admin rooms can have known participants with an empty preference, so use the report default for those participants.
- */
-function getReportNotificationPreferenceForSettings(report: OnyxEntry<Report>, currentUserAccountID?: number): ValueOf<typeof CONST.REPORT.NOTIFICATION_PREFERENCE> {
-    if (!isAdminRoom(report)) {
-        return getReportNotificationPreference(report, currentUserAccountID);
-    }
-
-    const accountID = currentUserAccountID ?? deprecatedCurrentUserAccountID;
-    const participant = accountID ? report?.participants?.[accountID] : undefined;
-
-    if (!participant) {
-        return CONST.REPORT.NOTIFICATION_PREFERENCE.HIDDEN;
-    }
-
-    return participant.notificationPreference || getDefaultNotificationPreferenceForReport(report);
 }
 
 /**
@@ -17168,7 +17154,6 @@ export {
     getReportFieldOptionExternalID,
     getReportIDFromLink,
     getReportNotificationPreference,
-    getReportNotificationPreferenceForSettings,
     getReportOfflinePendingActionAndErrors,
     getReportParticipantsTitle,
     getReportPreviewMessage,

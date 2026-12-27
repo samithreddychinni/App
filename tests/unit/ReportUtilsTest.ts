@@ -174,7 +174,6 @@ import {
     getReportForHeader,
     getReportIDFromLink,
     getReportNotificationPreference,
-    getReportNotificationPreferenceForSettings,
     getReportOrDraftReport,
     getReportParticipantAccountIDSet,
     getReportPreviewMessage,
@@ -18681,9 +18680,7 @@ describe('ReportUtils', () => {
             };
             expect(getReportNotificationPreference(report, 999)).toBe(CONST.REPORT.NOTIFICATION_PREFERENCE.HIDDEN);
         });
-    });
 
-    describe('getReportNotificationPreferenceForSettings', () => {
         it.each([CONST.REPORT.CHAT_TYPE.POLICY_ADMINS, CONST.REPORT.CHAT_TYPE.POLICY_ANNOUNCE, CONST.REPORT.CHAT_TYPE.POLICY_ROOM, undefined])(
             'should only use the report default for an empty preference in an admins room (chatType: %s)',
             (chatType) => {
@@ -18695,8 +18692,8 @@ describe('ReportUtils', () => {
                     participants: {321: participant},
                 };
 
-                // When resolving the preference displayed in settings
-                const preference = getReportNotificationPreferenceForSettings(report, 321);
+                // When resolving the preference
+                const preference = getReportNotificationPreference(report, 321);
 
                 // Then only admins rooms receive the default; other chats retain the hidden fallback
                 expect(preference).toBe(chatType === CONST.REPORT.CHAT_TYPE.POLICY_ADMINS ? CONST.REPORT.NOTIFICATION_PREFERENCE.ALWAYS : CONST.REPORT.NOTIFICATION_PREFERENCE.HIDDEN);
@@ -18710,8 +18707,8 @@ describe('ReportUtils', () => {
                 participants: {321: {notificationPreference}},
             };
 
-            // When resolving the preference displayed in settings
-            const preference = getReportNotificationPreferenceForSettings(report, 321);
+            // When resolving the preference
+            const preference = getReportNotificationPreference(report, 321);
 
             // Then the saved preference, including hidden, is preserved
             expect(preference).toBe(notificationPreference);
@@ -18724,7 +18721,7 @@ describe('ReportUtils', () => {
                     321: {notificationPreference: CONST.REPORT.NOTIFICATION_PREFERENCE.ALWAYS},
                 },
             };
-            expect(getReportNotificationPreferenceForSettings(report, 999)).toBe(CONST.REPORT.NOTIFICATION_PREFERENCE.HIDDEN);
+            expect(getReportNotificationPreference(report, 999)).toBe(CONST.REPORT.NOTIFICATION_PREFERENCE.HIDDEN);
         });
     });
 

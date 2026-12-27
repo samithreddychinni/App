@@ -1446,6 +1446,48 @@ describe('SidebarUtils', () => {
             expect(result).toStrictEqual({shouldDisplay: true, hasErrorsOtherThanFailedReceipt: true});
         });
 
+        it.each([
+            {chatType: CONST.REPORT.CHAT_TYPE.POLICY_ADMINS, shouldDisplay: true},
+            {chatType: CONST.REPORT.CHAT_TYPE.POLICY_ROOM, shouldDisplay: false},
+        ])('shows a room with an empty notification preference only when it is an admin room ($chatType)', async ({chatType, shouldDisplay}) => {
+            // Given an unpinned room with messages where the user is a participant but the stored preference is empty
+            await act(async () => {
+                await Onyx.set(ONYXKEYS.SESSION, {accountID: CURRENT_USER_ACCOUNT_ID, email: CURRENT_USER_LOGIN});
+            });
+            const report = createMock<Report>({
+                reportID: '1',
+                type: CONST.REPORT.TYPE.CHAT,
+                chatType,
+                reportName: 'test',
+                isPinned: false,
+                lastMessageText: 'test',
+                lastVisibleActionCreated: '2026-01-01 00:00:00.000',
+                participants: createMock<Report['participants']>({[CURRENT_USER_ACCOUNT_ID]: {}}),
+            });
+
+            // When deciding if the Inbox lists it
+            const result = SidebarUtils.shouldDisplayReportInLHN({
+                report,
+                policy: undefined,
+                reports: {[`${ONYXKEYS.COLLECTION.REPORT}${report.reportID}`]: report},
+                currentReportId: undefined,
+                isInFocusMode: false,
+                isDefaultRoomsBetaEnabled: true,
+                transactionViolations: {},
+                hasDraftComment: false,
+                transactions: {},
+                isOffline: false,
+                currentUserLogin: CURRENT_USER_LOGIN,
+                currentUserAccountID: CURRENT_USER_ACCOUNT_ID,
+                hasGuidesEmails: false,
+                conciergeReportID: undefined,
+                session: undefined,
+            });
+
+            // Then the admin room is listed, because an empty preference there means the room's default
+            expect(result.shouldDisplay).toBe(shouldDisplay);
+        });
+
         it('returns shouldDisplay as false when report is falsy', () => {
             const result = SidebarUtils.shouldDisplayReportInLHN({
                 // @ts-expect-error Intentionally exercise the runtime guard with invalid input.

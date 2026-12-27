@@ -10,7 +10,7 @@ import useLocalize from '@hooks/useLocalize';
 import useReportIsArchived from '@hooks/useReportIsArchived';
 
 import Navigation from '@libs/Navigation/Navigation';
-import {getReportNotificationPreferenceForSettings, isArchivedNonExpenseReport, isHiddenForCurrentUser, isSelfDM} from '@libs/ReportUtils';
+import {getReportNotificationPreference, isArchivedNonExpenseReport, isHiddenForCurrentUser, isSelfDM} from '@libs/ReportUtils';
 
 import withReportOrNotFound from '@pages/inbox/report/withReportOrNotFound';
 import type {WithReportOrNotFoundProps} from '@pages/inbox/report/withReportOrNotFound';
@@ -32,7 +32,7 @@ function DynamicNotificationPreferencePage({report}: DynamicNotificationPreferen
     const {accountID: currentUserAccountID} = useCurrentUserPersonalDetails();
     const currentUserParticipant = currentUserAccountID ? report?.participants?.[currentUserAccountID] : undefined;
     const currentUserNotificationPreference = currentUserParticipant?.notificationPreference;
-    const currentNotificationPreference = getReportNotificationPreferenceForSettings(report, currentUserAccountID);
+    const currentNotificationPreference = getReportNotificationPreference(report, currentUserAccountID);
 
     const [draftNotificationPreference, setDraftNotificationPreference] = useState<ValueOf<typeof CONST.REPORT.NOTIFICATION_PREFERENCE> | undefined>(undefined);
     const selectedNotificationPreference = draftNotificationPreference ?? currentNotificationPreference;

@@ -785,9 +785,9 @@ const isChannelMuted = (reportId: string, currentUserAccountID: number) =>
             key: `${ONYXKEYS.COLLECTION.REPORT}${reportId}`,
             callback: (report) => {
                 connection.unsubscribe();
-                const notificationPreference = ReportUtils.getReportNotificationPreferenceForSettings(report, currentUserAccountID);
+                const notificationPreference = ReportUtils.getReportNotificationPreference(report, currentUserAccountID);
 
-                resolve(!notificationPreference || notificationPreference === CONST.REPORT.NOTIFICATION_PREFERENCE.MUTE || ReportUtils.isHiddenForCurrentUser(notificationPreference));
+                resolve(notificationPreference === CONST.REPORT.NOTIFICATION_PREFERENCE.MUTE || ReportUtils.isHiddenForCurrentUser(notificationPreference));
             },
         });
     });

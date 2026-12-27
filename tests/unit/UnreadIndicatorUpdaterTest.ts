@@ -85,6 +85,32 @@ describe('UnreadIndicatorUpdaterTest', () => {
         });
     });
 
+    it.each([
+        {chatType: CONST.REPORT.CHAT_TYPE.POLICY_ADMINS, expected: ['1']},
+        {chatType: CONST.REPORT.CHAT_TYPE.POLICY_ROOM, expected: []},
+    ])('counts an unread room with an empty preference only when it is an admin room ($chatType)', ({chatType, expected}) => {
+        // Given an unread room where the user is a participant but the stored preference is empty
+        const reports = {
+            1: {
+                reportID: '1',
+                reportName: 'test',
+                type: CONST.REPORT.TYPE.CHAT,
+                chatType,
+                participants: {[TEST_USER_ACCOUNT_ID]: {}},
+                lastReadTime: '2023-07-08 07:15:44.030',
+                lastVisibleActionCreated: '2023-08-08 07:15:44.030',
+                lastMessageText: 'test',
+                lastActorAccountID: TEST_USER_ACCOUNT_ID + 1,
+            },
+        } as unknown as Record<string, Report>;
+
+        // When the unread badge is computed
+        const unreadReportIDs = UnreadIndicatorUpdater.getUnreadReportIDsForUnreadIndicator(reports, undefined, undefined, {currentUserAccountID: TEST_USER_ACCOUNT_ID});
+
+        // Then the admin room counts, because an empty preference there means the room's default
+        expect(unreadReportIDs).toEqual(expected);
+    });
+
     describe('expense report with one transaction thread', () => {
         const EXPENSE_REPORT_ID = '1';
         const THREAD_REPORT_ID = '200';
