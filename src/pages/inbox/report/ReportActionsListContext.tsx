@@ -37,7 +37,7 @@ function useReportActionsListActions(): ReportActionsListActions {
 
 /**
  * Pure derivation of the two skeleton states from the readiness signals: a loading skeleton and the
- * derived-value-timing skeleton. The guard uses these to decide whether to render the list.
+ * skeleton shown while the report has no actions to compute visibility from. The guard uses these to decide whether to render the list.
  * `hasDisplayedReportActions` tells whether the calling guard has already rendered this list since it mounted.
  */
 function computeReportActionsSkeletonState(readinessSignals: ReportActionsReadinessSignals, hasDisplayedReportActions = false) {
@@ -48,7 +48,7 @@ function computeReportActionsSkeletonState(readinessSignals: ReportActionsReadin
         transactionThreadReport,
         isReportArchived,
         isReportTransactionThread,
-        shouldBeAlignedToTop,
+        shouldWaitForUnreadAnchor,
         isReportLoadPending,
         hasOnceLoadedReportActions,
         isLoadingInitialReportActions,
@@ -81,7 +81,7 @@ function computeReportActionsSkeletonState(readinessSignals: ReportActionsReadin
     // for this report: after `hasOnceLoadedReportActions` is set, a later "mark as unread" must not
     // bring back this loading gate (we are not re-opening the report from a cold cache).
     const isUnreadMessagePageLoadingInitially =
-        !shouldBeAlignedToTop && !reportActionIDFromRoute && isReportUnread && !oldestUnreadReportAction && !hasOnceLoadedReportActions && shouldKeepInitialReportLoadGated;
+        shouldWaitForUnreadAnchor && !reportActionIDFromRoute && isReportUnread && !oldestUnreadReportAction && !hasOnceLoadedReportActions && shouldKeepInitialReportLoadGated;
 
     // When opening a chat whose CREATED action is not cached yet, wait for the initial OpenReport load so the
     // welcome header and cached messages mount together instead of the welcome header popping in afterwards.
@@ -107,12 +107,11 @@ function computeReportActionsSkeletonState(readinessSignals: ReportActionsReadin
 
     const shouldShowInitialSkeleton = shouldShowSkeletonForInitialLoad || shouldShowSkeletonForAppLoad || shouldShowSkeletonForLinkedMessageLoad;
 
-    // Until `VISIBLE_REPORT_ACTIONS` covers this report, an empty list may only mean its visibility isn't computed yet.
+    // Until the report's actions are loaded, its visibility isn't computed, so an empty list may not mean the report has no visible actions.
     const isWaitingForVisibleReportActions = isMissingReportActions && !hasVisibleReportActionsData;
-    const hasDerivedValueTimingIssue = reportActionsLength > 0 && isWaitingForVisibleReportActions;
 
     const shouldShowLoadingSkeleton = !report || !isReportReady || shouldShowInitialSkeleton;
-    const shouldShowDerivedTimingSkeleton = hasDerivedValueTimingIssue || (!isReportTransactionThread && isWaitingForVisibleReportActions);
+    const shouldShowDerivedTimingSkeleton = !isReportTransactionThread && isWaitingForVisibleReportActions;
 
     return {
         shouldShowLoadingSkeleton,

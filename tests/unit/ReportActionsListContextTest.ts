@@ -34,7 +34,7 @@ function createReadinessSignals(overrides: Partial<ReportActionsReadinessSignals
         transactionThreadReport: undefined,
         isReportArchived: false,
         isReportTransactionThread: false,
-        shouldBeAlignedToTop: false,
+        shouldWaitForUnreadAnchor: true,
         isReportLoadPending: false,
         isLoadingOlderReportActions: false,
         hasLoadingOlderReportActionsError: false,
@@ -186,9 +186,9 @@ describe('computeReportActionsSkeletonState', () => {
         const state = computeReportActionsSkeletonState(
             createReadinessSignals({
                 report: unreadReport,
+                shouldWaitForUnreadAnchor: false,
                 isMissingReportActions: false,
                 reportActionsLength: 1,
-                shouldBeAlignedToTop: true,
                 isReportLoadPending: false,
                 isLoadingInitialReportActions: undefined,
             }),
@@ -201,9 +201,9 @@ describe('computeReportActionsSkeletonState', () => {
         const state = computeReportActionsSkeletonState(
             createReadinessSignals({
                 report: unreadReport,
+                shouldWaitForUnreadAnchor: false,
                 isMissingReportActions: false,
                 reportActionsLength: 1,
-                shouldBeAlignedToTop: true,
                 isReportLoadPending: false,
                 isLoadingInitialReportActions: false,
             }),
@@ -230,9 +230,9 @@ describe('computeReportActionsSkeletonState', () => {
         const state = computeReportActionsSkeletonState(
             createReadinessSignals({
                 report: unreadReport,
+                shouldWaitForUnreadAnchor: false,
                 isMissingReportActions: false,
                 reportActionsLength: 1,
-                shouldBeAlignedToTop: true,
                 isReportLoadPending: true,
             }),
         );
@@ -286,17 +286,6 @@ describe('computeReportActionsSkeletonState', () => {
         expect(pendingState.shouldShowLoadingSkeleton).toBe(true);
         expect(settledState.shouldShowLoadingSkeleton).toBe(false);
         expect(settledState.shouldShowDerivedTimingSkeleton).toBe(false);
-    });
-
-    it('waits for derived visibility when cached actions have no visible rows yet', () => {
-        // Given cached actions whose visibility `VISIBLE_REPORT_ACTIONS` hasn't computed, so no row is visible yet.
-        const signals = createReadinessSignals({report: readReport, hasOnceLoadedReportActions: true, reportActionsLength: 1});
-
-        // When the skeleton state is computed.
-        const state = computeReportActionsSkeletonState(signals);
-
-        // Then the derived-timing skeleton stays up instead of flashing an empty list.
-        expect(state.shouldShowDerivedTimingSkeleton).toBe(true);
     });
 
     it('waits for initial OpenReport on a read chat when CREATED action is not cached yet', () => {
