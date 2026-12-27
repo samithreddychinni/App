@@ -50,6 +50,8 @@ describe('Rule tag rows', () => {
             await Onyx.set(ONYXKEYS.NVP_PREFERRED_LOCALE, CONST.LOCALES.EN);
             await Onyx.set(ONYXKEYS.NVP_ACTIVE_POLICY_ID, POLICY_ID);
             await Onyx.set(ONYXKEYS.SESSION, {email: 'admin@example.com', accountID: 1});
+            // The account's data has loaded, otherwise the personal rule page waits for the saved rules
+            await Onyx.set(ONYXKEYS.BETAS, []);
             await Onyx.set(ONYXKEYS.PERSONAL_DETAILS_LIST, {[ADMIN_ACCOUNT_ID]: buildPersonalDetails('admin@example.com', ADMIN_ACCOUNT_ID, 'admin')});
             await Onyx.set(`${ONYXKEYS.COLLECTION.POLICY}${POLICY_ID}`, {
                 ...createRandomPolicy(0),
