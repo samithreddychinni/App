@@ -78,7 +78,7 @@ function DatePicker({
     useAccessibilityAnnouncement(announcementMessage, isModalVisible, {shouldAnnounceOnNative: true, shouldAnnounceOnWeb: true});
     const [selectedDate, setSelectedDate] = useState(() => value ?? defaultValue ?? '');
     const [popoverPosition, setPopoverPosition] = useState({horizontal: 0, vertical: 0});
-    const [calendarMaxHeight, setCalendarMaxHeight] = useState<number>();
+    const [calendarMaxHeight, setCalendarMaxHeight] = useState<number>(CONST.POPOVER_DATE_MAX_HEIGHT);
     const textInputRef = useRef<BaseTextInputRef | null>(null);
     const anchorRef = useRef<ComponentRef<typeof View>>(null);
     const [isInverted, setIsInverted] = useState(false);
@@ -112,7 +112,7 @@ function DatePicker({
                 const spaceAbove = y - 2 * PADDING_MODAL_DATE_PICKER;
                 const shouldOpenAbove = spaceBelow < CONST.POPOVER_DATE_MAX_HEIGHT && spaceAbove > spaceBelow;
                 setIsInverted(shouldOpenAbove);
-                setCalendarMaxHeight(Math.max(shouldOpenAbove ? spaceAbove : spaceBelow, CONST.POPOVER_DROPDOWN_MIN_USABLE_HEIGHT));
+                setCalendarMaxHeight(Math.min(CONST.POPOVER_DATE_MAX_HEIGHT, Math.max(shouldOpenAbove ? spaceAbove : spaceBelow, CONST.POPOVER_DROPDOWN_MIN_USABLE_HEIGHT)));
 
                 setPopoverPosition({
                     horizontal: x + width,
@@ -290,10 +290,8 @@ function DatePicker({
                 anchorPosition={popoverPosition}
                 anchorAlignment={{
                     horizontal: CONST.MODAL.ANCHOR_ORIGIN_HORIZONTAL.RIGHT,
-                    // Above the field, the bottom edge stays in place, so a month with a sixth week grows away from the field
                     vertical: isInverted ? CONST.MODAL.ANCHOR_ORIGIN_VERTICAL.BOTTOM : CONST.MODAL.ANCHOR_ORIGIN_VERTICAL.TOP,
                 }}
-                shouldPositionFromTop={!isInverted}
                 calendarMaxHeight={calendarMaxHeight}
                 shouldSwitchPositionIfOverflow={false}
                 forwardedFSClass={calendarFSClass}

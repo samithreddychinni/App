@@ -22,7 +22,7 @@ type EditableDateCellProps = DateCellProps & EditableProps<string>;
 
 function EditableDateCell({date, showTooltip, isLargeScreenWidth, suffixText, shouldUseLocalTimeZone, canEdit, onSave}: EditableDateCellProps) {
     const {isInNarrowPaneModal} = useResponsiveLayout();
-    const {isEditing, anchorRef, isPopoverVisible, popoverPosition, anchorAlignment, shouldOpenAbove, startEditing, cancelEditing, handleSave} = usePopoverEditState({
+    const {isEditing, anchorRef, isPopoverVisible, popoverPosition, popoverHeight, anchorAlignment, startEditing, cancelEditing, handleSave} = usePopoverEditState({
         canEdit,
         value: date,
         popoverHeight: CONST.POPOVER_DATE_MAX_HEIGHT,
@@ -43,9 +43,8 @@ function EditableDateCell({date, showTooltip, isLargeScreenWidth, suffixText, sh
                     onSelected={handleSave}
                     anchorPosition={popoverPosition}
                     anchorAlignment={anchorAlignment}
-                    shouldMeasureContentHeight
+                    calendarMaxHeight={popoverHeight}
                     windowMargin={CONST.MODAL.POPOVER_MENU_PADDING}
-                    shouldPositionFromTop={!shouldOpenAbove}
                     shouldSwitchPositionIfOverflow={false}
                     isDateSelectable={DateUtils.isWithinCalendarPickerRange}
                     inputID="EditableDateCell"

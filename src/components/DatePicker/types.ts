@@ -127,22 +127,13 @@ type DatePickerProps = {
     /** Whether to close the modal when browser navigation changes */
     shouldCloseWhenBrowserNavigationChanged?: boolean;
 
-    /** If the popover will be positioned from the top */
-    shouldPositionFromTop?: boolean;
-
     /**
      * Whether Month/Year right-docked picker modals should keep backdrop in narrow pane context.
      * Used by inline editing flows that require background dimming.
      */
     shouldEnableMonthYearBackdropInNarrowPane?: boolean;
 
-    /**
-     * Whether to measure the calendar's rendered height instead of assuming `POPOVER_DATE_MAX_HEIGHT`, the height of a
-     * month that needs a sixth week row.
-     */
-    shouldMeasureContentHeight?: boolean;
-
-    /** The free space next to the field. A taller calendar scrolls, so it never covers the field. */
+    /** The height to reserve for the calendar, up to the six week rows of `POPOVER_DATE_MAX_HEIGHT`. A taller month scrolls, so it never covers the field. */
     calendarMaxHeight?: number;
 } & Omit<BaseTextInputProps & PopoverWithMeasuredContentProps, 'anchorRef' | 'children'>;
 

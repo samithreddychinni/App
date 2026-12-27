@@ -102,9 +102,9 @@ describe('DatePicker', () => {
         expect(screen.getByLabelText('Tuesday, March 10, 2020')).toBeSelected();
     });
 
-    it('keeps the bottom edge of the calendar above the field when there is no room below it', () => {
+    it('leaves room for six week rows above the field and keeps the top edge in place', () => {
         // Given a date field near the bottom of a 700px window
-        mockFieldPosition(382);
+        mockFieldPosition(420);
         render(
             <DatePicker
                 inputID="date"
@@ -116,10 +116,10 @@ describe('DatePicker', () => {
         // When the user opens the calendar
         openCalendar();
 
-        // Then its bottom edge is fixed 8px above the field, so a month with a sixth week row grows upward instead of over the field
+        // Then its top edge is six week rows and 8px above the field, so changing the month doesn't move the month and year controls
         expect(getCalendarPopoverProps()).toMatchObject({
-            anchorPosition: {vertical: 374},
-            anchorAlignment: {vertical: CONST.MODAL.ANCHOR_ORIGIN_VERTICAL.BOTTOM},
+            anchorPosition: {vertical: 412 - CONST.POPOVER_DATE_MAX_HEIGHT},
+            anchorAlignment: {vertical: CONST.MODAL.ANCHOR_ORIGIN_VERTICAL.TOP},
             shouldSwitchPositionIfOverflow: false,
         });
     });

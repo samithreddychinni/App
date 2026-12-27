@@ -26,12 +26,6 @@ const DEFAULT_ANCHOR_ORIGIN = {
     vertical: CONST.MODAL.ANCHOR_ORIGIN_VERTICAL.TOP,
 };
 
-// A zero height makes the popover measure the calendar's rendered height.
-const measuredPopoverDimensions = {
-    height: 0,
-    width: CONST.POPOVER_DATE_WIDTH,
-};
-
 function DatePickerModal({
     value,
     defaultValue,
@@ -49,11 +43,9 @@ function DatePickerModal({
     anchorAlignment = DEFAULT_ANCHOR_ORIGIN,
     onSelected,
     shouldCloseWhenBrowserNavigationChanged = false,
-    shouldPositionFromTop = false,
     forwardedFSClass,
     shouldEnableMonthYearBackdropInNarrowPane = false,
-    shouldMeasureContentHeight = false,
-    calendarMaxHeight,
+    calendarMaxHeight = CONST.POPOVER_DATE_MAX_HEIGHT,
     windowMargin,
     shouldSwitchPositionIfOverflow = true,
 }: DatePickerProps) {
@@ -88,10 +80,9 @@ function DatePickerModal({
     // otherwise it reserves extra bottom space whenever the user is offline.
     const bottomSafeAreaPaddingStyle = useBottomSafeSafeAreaPaddingStyle({addBottomSafeAreaPadding: true, addOfflineIndicatorBottomSafeAreaPadding: false, style: styles.pb4});
 
-    const popoverDimensions = {
-        height: Math.min(CONST.POPOVER_DATE_MAX_HEIGHT, calendarMaxHeight ?? CONST.POPOVER_DATE_MAX_HEIGHT),
-        width: CONST.POPOVER_DATE_WIDTH,
-    };
+    // A month has five or six week rows. Above the anchor, leave room for six and keep the top edge in place, so the month and year controls don't move.
+    const isAboveAnchor = anchorAlignment.vertical === CONST.MODAL.ANCHOR_ORIGIN_VERTICAL.BOTTOM;
+    const calendarTop = isAboveAnchor ? anchorPosition.vertical - calendarMaxHeight : anchorPosition.vertical;
 
     const calendar = (
         <CalendarPicker
@@ -111,22 +102,21 @@ function DatePickerModal({
             anchorRef={anchorRef}
             isVisible={isVisible}
             onClose={onClose}
-            anchorPosition={anchorPosition}
-            popoverDimensions={shouldMeasureContentHeight ? measuredPopoverDimensions : popoverDimensions}
+            anchorPosition={{...anchorPosition, vertical: calendarTop}}
+            popoverDimensions={{height: calendarMaxHeight, width: CONST.POPOVER_DATE_WIDTH}}
             windowMargin={windowMargin}
             shouldCloseWhenBrowserNavigationChanged={shouldCloseWhenBrowserNavigationChanged}
             innerContainerStyle={isSmallScreenWidth ? styles.w100 : {width: CONST.POPOVER_DATE_WIDTH}}
-            anchorAlignment={anchorAlignment}
+            anchorAlignment={{...anchorAlignment, vertical: CONST.MODAL.ANCHOR_ORIGIN_VERTICAL.TOP}}
             restoreFocusType={CONST.MODAL.RESTORE_FOCUS_TYPE.DELETE}
             shouldSwitchPositionIfOverflow={shouldSwitchPositionIfOverflow}
             shouldReturnFocus={false}
-            shouldMeasureAnchorPositionFromTop={shouldPositionFromTop}
             shouldSkipRemeasurement
             forwardedFSClass={forwardedFSClass}
             shouldDisplayBelowModals
             enableEdgeToEdgeBottomSafeAreaPadding
         >
-            {calendarMaxHeight !== undefined && !isSmallScreenWidth ? <ScrollView style={{maxHeight: calendarMaxHeight}}>{calendar}</ScrollView> : calendar}
+            {isSmallScreenWidth ? calendar : <ScrollView style={{maxHeight: calendarMaxHeight}}>{calendar}</ScrollView>}
         </PopoverWithMeasuredContent>
     );
 }
