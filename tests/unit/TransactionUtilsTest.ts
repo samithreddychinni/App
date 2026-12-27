@@ -7900,12 +7900,13 @@ describe('scan-failed expenses with a confirmed amount', () => {
         expect(isBlocked(transaction, expenseReport)).toEqual([true, true]);
     });
 
-    it('treats a 0 the user typed as a confirmed amount', () => {
-        // Given the user typed 0, which hasValidModifiedAmount accepts everywhere else in the app
+    it('stays blocked when the user typed 0 and the merchant is empty', () => {
+        // Given the user typed 0, which the server still rejects on submit ("Can't submit report without complete transactions")
         const transaction = scanFailed({modifiedAmount: 0});
 
-        // When / Then the empty merchant alone does not block
-        expect(isBlocked(transaction, expenseReport)).toEqual([false, false]);
+        // When / Then both gates still block, and a merchant unblocks them
+        expect(isBlocked(transaction, expenseReport)).toEqual([true, true]);
+        expect(isBlocked({...transaction, modifiedMerchant: 'Cafe'}, expenseReport)).toEqual([false, false]);
     });
 
     it('stays blocked when the date is missing, even with an amount', () => {
@@ -7955,9 +7956,8 @@ describe('scan-failed expenses with a confirmed amount', () => {
         expect(TransactionUtils.isScanFailedTransactionMovedOnPayment(unset, expenseReport)).toBe(true);
         expect(TransactionUtils.isScanFailedTransactionMovedOnPayment(confirmed, expenseReport)).toBe(false);
 
-        // And a typed 0 is moved too, because the server moves it on payment, even though it no longer blocks Approve or Submit
+        // And a typed 0 is moved too, because the server moves it on payment
         const typedZero = scanFailed({merchant: CONST.TRANSACTION.PARTIAL_TRANSACTION_MERCHANT, modifiedAmount: 0});
-        expect(isBlocked(typedZero, expenseReport)).toEqual([false, false]);
         expect(TransactionUtils.isScanFailedTransactionMovedOnPayment(typedZero, expenseReport)).toBe(true);
     });
 });

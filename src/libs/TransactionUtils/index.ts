@@ -1521,19 +1521,17 @@ function recalculateUnreportedTransactionDetails() {
     return {comment};
 }
 
-function isSmartScanFailedWithMissingFields(transaction: Transaction, report: OnyxEntry<Report>): boolean {
-    return isScanRequest(transaction) && transaction?.receipt?.state === CONST.IOU.RECEIPT_STATE.SCAN_FAILED && hasMissingSmartscanFields(transaction, report);
-}
-
 /**
  * Check if the transaction has a smartscan failed with missing fields before violation is written
  */
 function hasSmartScanFailedWithMissingFields(transactions: Transaction[], report: OnyxEntry<Report>): boolean {
     return transactions.some(
         (transaction) =>
-            isSmartScanFailedWithMissingFields(transaction, report) &&
-            // The server keeps SCANFAILED after the user edits the amount; on an expense report a missing merchant alone must not hide Approve/Submit.
-            (report?.type !== CONST.REPORT.TYPE.EXPENSE || isFailedScanAmountPlaceholder(transaction) || isCreatedMissing(transaction)),
+            isScanRequest(transaction) &&
+            transaction?.receipt?.state === CONST.IOU.RECEIPT_STATE.SCAN_FAILED &&
+            hasMissingSmartscanFields(transaction, report) &&
+            // The server keeps SCANFAILED after an edit, and accepts an expense without a merchant once it has an amount other than 0.
+            (report?.type !== CONST.REPORT.TYPE.EXPENSE || getAmount(transaction, true) === 0 || isCreatedMissing(transaction)),
     );
 }
 
@@ -1549,10 +1547,10 @@ function hasOnlyUnsettledExpenses(transactions: Transaction[], report: OnyxEntry
 /**
  * Whether a scan-failed expense is one that the backend moves to its own report on payment. Auth only moves it when
  * both the merchant and the amount are unset, so anything with an amount has to stay put to keep the payment total in
- * sync with the server. A 0 the user typed counts as unset there.
+ * sync with the server.
  */
 function isScanFailedTransactionMovedOnPayment(transaction: Transaction, report: OnyxEntry<Report>): boolean {
-    if (!isSmartScanFailedWithMissingFields(transaction, report)) {
+    if (!hasSmartScanFailedWithMissingFields([transaction], report)) {
         return false;
     }
     return getMerchant(transaction) === CONST.TRANSACTION.PARTIAL_TRANSACTION_MERCHANT && getAmount(transaction, true) === 0;
