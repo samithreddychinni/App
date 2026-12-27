@@ -9,6 +9,8 @@ import usePermissions from '@hooks/usePermissions';
 import usePolicyFeatureWriteAccess from '@hooks/usePolicyFeatureWriteAccess';
 import useThemeStyles from '@hooks/useThemeStyles';
 
+import accountingIntegrationIconNames, {accountingConnectionIconNames} from '@libs/accountingIntegrationIconNames';
+import {isIntuitEnterpriseSuiteConnection} from '@libs/AccountingUtils';
 import {isConnectionInProgress, isConnectionUnverified} from '@libs/actions/connections';
 import Navigation from '@libs/Navigation/Navigation';
 import {getIntegrationLastSuccessfulDate, isConnectPageConnectionName, shouldShowReimbursableExportDestinationAccountError} from '@libs/PolicyUtils';
@@ -20,7 +22,6 @@ import {
     getAvailableAccountingIntegrations,
     getConnectedAndSyncingIntegrations,
     getSynchronizationErrorMessage,
-    isIntuitEnterpriseSuiteConnectionOrSync,
 } from '@pages/workspace/accounting/utils';
 
 import CONST from '@src/CONST';
@@ -53,36 +54,24 @@ function useAccountingConnectionListings(policy: OnyxEntry<Policy>): ConnectionL
     const {translate, datetimeToRelative, getLocalDateFromDatetime} = useLocalize();
     const {isBetaEnabled} = usePermissions();
     const {startIntegrationFlow} = useAccountingActions();
-    const {activeIntegration, popoverAnchorRefs} = useAccountingState();
+    const {popoverAnchorRefs} = useAccountingState();
     const [connectionSyncProgress] = useOnyx(`${ONYXKEYS.COLLECTION.POLICY_CONNECTION_SYNC_PROGRESS}${policyID}`);
     const {canWrite, showReadOnlyModal} = usePolicyFeatureWriteAccess(policy, CONST.POLICY.POLICY_FEATURE.ACCOUNTING);
-    const accountingIcons = useMemoizedLazyExpensifyIcons([
-        'IntacctSquare',
-        'IntuitSquare',
-        'QBOSquare',
-        'XeroSquare',
-        'NetSuiteSquare',
-        'QBDSquare',
-        'CertiniaSquare',
-        'AcumaticaSquare',
-        'RilletSquare',
-        'DualEntrySquare',
-        'CampfireSquare',
-        'DigitsSquare',
-        'BusinessCentralSquare',
-        'ZohoBooksSquare',
-    ]);
+    const accountingIcons = useMemoizedLazyExpensifyIcons(accountingConnectionIconNames);
 
     if (!policyID) {
         return [];
     }
 
     const accountingIntegrations = getAvailableAccountingIntegrations(policy, isBetaEnabled);
+    const canUseOdooIntegration = accountingIntegrations.includes(CONST.POLICY.CONNECTIONS.NAME.ODOO);
     const {connectedIntegration, syncingIntegration} = getConnectedAndSyncingIntegrations(policy, connectionSyncProgress, accountingIntegrations);
     const accountingSyncProgress = syncingIntegration ? connectionSyncProgress : undefined;
     const isSyncInProgress = !!accountingSyncProgress && isConnectionInProgress(accountingSyncProgress, policy);
-    const isConnectedToIntuitEnterpriseSuite =
-        connectedIntegration === CONST.POLICY.CONNECTIONS.NAME.QBO && isIntuitEnterpriseSuiteConnectionOrSync(policy, isSyncInProgress, activeIntegration);
+    // Only the saved QBO credentials tell QBO and Intuit Enterprise Suite apart. They arrive just after the first sync starts,
+    // so neither card shows that sync until then.
+    const isQBOConnectionUnsaved = isSyncInProgress && connectedIntegration === CONST.POLICY.CONNECTIONS.NAME.QBO && !policy?.connections?.quickbooksOnline?.config?.credentials;
+    const isConnectedToIntuitEnterpriseSuite = connectedIntegration === CONST.POLICY.CONNECTIONS.NAME.QBO && isIntuitEnterpriseSuiteConnection(policy);
 
     const connect = (name: ConnectionName, isIntuitEnterpriseSuite?: boolean) => {
         if (!canWrite) {
@@ -137,7 +126,7 @@ function useAccountingConnectionListings(policy: OnyxEntry<Policy>): ConnectionL
         }
 
         const key = isIntuitEnterpriseSuite ? CONST.POLICY.CONNECTIONS.ACCOUNTING_INTEGRATION_ALIASES.INTUIT_ENTERPRISE_SUITE : name;
-        const isConnected = name === connectedIntegration && !!isIntuitEnterpriseSuite === isConnectedToIntuitEnterpriseSuite;
+        const isConnected = !isQBOConnectionUnsaved && name === connectedIntegration && !!isIntuitEnterpriseSuite === isConnectedToIntuitEnterpriseSuite;
 
         const listing: ConnectionListing = {
             key,
@@ -165,25 +154,26 @@ function useAccountingConnectionListings(policy: OnyxEntry<Policy>): ConnectionL
             },
         };
         if (name === CONST.POLICY.CONNECTIONS.NAME.SAGE_INTACCT) {
-            // Sage Accounting sits next to Sage Intacct, the other Sage product, and Odoo follows them as designed. Their
-            // connector flows arrive in later releases, so beta users also see their waitlist cards for now.
+            // Sage Accounting sits next to Sage Intacct, the other Sage product, and Odoo follows them as designed. Sage Accounting's
+            // connector flow arrives in a later release, so it stays a waitlist card. Odoo
+            // beta users get Odoo's own Connect card, which comes right after this one, so only users without the beta see its waitlist card.
             return [
                 listing,
                 // Sage Accounting shares the Sage logo with Sage Intacct
-                getWaitlistListing(CONST.POLICY.CONNECTIONS.NAME.SAGE_ACCOUNTING, accountingIcons.IntacctSquare),
-                getWaitlistListing(CONST.POLICY.CONNECTIONS.NAME.ODOO),
+                getWaitlistListing(CONST.POLICY.CONNECTIONS.NAME.SAGE_ACCOUNTING, accountingIcons[accountingIntegrationIconNames.sageAccounting]),
+                ...(canUseOdooIntegration ? [] : [getWaitlistListing(CONST.POLICY.CONNECTIONS.NAME.ODOO, accountingIcons[accountingIntegrationIconNames.odoo])]),
             ];
         }
         if (name === CONST.POLICY.CONNECTIONS.NAME.CERTINIA) {
             // Acumatica is placed after Certinia, as in the design. Its connector flow arrives in a later release,
             // so only its waitlist is offered for now.
-            return [listing, getWaitlistListing(CONST.POLICY.CONNECTIONS.NAME.ACUMATICA, accountingIcons.AcumaticaSquare)];
+            return [listing, getWaitlistListing(CONST.POLICY.CONNECTIONS.NAME.ACUMATICA, accountingIcons[accountingIntegrationIconNames.acumatica])];
         }
         return listing;
     });
 
     // The connector flow arrives in a later release, so beta users also see the waitlist for now.
-    listings.push(getWaitlistListing(CONST.POLICY.CONNECTIONS.NAME.EXACT_ONLINE));
+    listings.push(getWaitlistListing(CONST.POLICY.CONNECTIONS.NAME.EXACT_ONLINE, accountingIcons[accountingIntegrationIconNames.exactOnline]));
     return listings;
 }
 

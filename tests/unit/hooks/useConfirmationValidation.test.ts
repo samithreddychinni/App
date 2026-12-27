@@ -124,6 +124,26 @@ function createValidationParamsForParticipant(
 }
 
 describe('useConfirmationValidation', () => {
+    it('blocks confirmation for an oversized description and accepts the corrected draft', () => {
+        // Given a new expense with a description below the raw limit whose newlines expand beyond the HTML byte limit
+        const transaction = {...baseParams.transaction, comment: {comment: `${'line\n'.repeat(119)}${'a'.repeat(384)}`}};
+        const {result, rerender} = renderHook(({draft}) => useConfirmationValidation({...baseParams, transaction: draft}), {initialProps: {draft: transaction}});
+
+        // When the user confirms the expense
+        const validation = result.current.validate();
+
+        // Then the field error blocks the submit path
+        expect(validation).toEqual({isFieldError: true});
+        expect(result.current.fieldErrors.description).toBe('iou.error.descriptionTooLong');
+
+        // When the user corrects the draft to the byte boundary
+        rerender({draft: {...transaction, comment: {comment: 'é'.repeat(500)}}});
+
+        // Then confirmation is no longer blocked by the description
+        expect(result.current.fieldErrors.description).toBeUndefined();
+        expect(result.current.validate()).toEqual({errorKey: null});
+    });
+
     it('returns null when routeError is set', () => {
         const {result} = renderHook(() => useConfirmationValidation({...baseParams, routeError: 'route error'}));
         expect(result.current.validate()).toBeNull();
@@ -253,17 +273,33 @@ describe('useConfirmationValidation', () => {
             useConfirmationValidation({
                 ...baseParams,
                 isPerDiemRequest: true,
-                transaction: createTransactionBase({amount: 100, comment: {customUnit: {subRates: []}}}),
+                transaction: createTransactionBase({amount: 100, comment: {customUnit: {customUnitRateID: 'destination1', subRates: []}}}),
             }),
         );
         expect(result.current.validate()).toEqual({errorKey: 'iou.error.invalidSubrateLength'});
+    });
+
+    it('flags the destination field for per-diem with no destination', () => {
+        // Given a per diem expense submitted from the form before a destination was picked
+        const {result} = renderHook(() =>
+            useConfirmationValidation({
+                ...baseParams,
+                isPerDiemRequest: true,
+                transaction: createTransactionBase({amount: 100, comment: {customUnit: {subRates: []}}}),
+            }),
+        );
+
+        // When the form is validated
+        // Then it is blocked by a field error, ahead of the missing subrate, so the destination row shows it and the footer doesn't repeat it
+        expect(result.current.validate()).toEqual({isFieldError: true});
+        expect(result.current.fieldErrors).toEqual({destination: 'common.error.fieldRequired'});
     });
 
     describe('per diem move guard — moving a tracked per diem expense into a workspace', () => {
         const PER_DIEM_TRANSACTION_OVERRIDES: Partial<OnyxTypes.Transaction> = {
             amount: 5000,
             iouRequestType: CONST.IOU.REQUEST_TYPE.PER_DIEM,
-            comment: {customUnit: {subRates: [{id: 'rate1', name: 'Breakfast', quantity: 1, rate: 5000}]}},
+            comment: {customUnit: {customUnitRateID: 'destination1', subRates: [{id: 'rate1', name: 'Breakfast', quantity: 1, rate: 5000}]}},
         };
 
         function createPolicyWithPerDiemEnabled(): OnyxTypes.Policy {
@@ -432,7 +468,7 @@ describe('useConfirmationValidation', () => {
                 transaction: createTransactionBase({
                     amount: 5000,
                     iouRequestType: CONST.IOU.REQUEST_TYPE.PER_DIEM,
-                    comment: {customUnit: {subRates: [{id: 'rate1', name: 'Breakfast', quantity: 1, rate: 5000}]}},
+                    comment: {customUnit: {customUnitRateID: 'destination1', subRates: [{id: 'rate1', name: 'Breakfast', quantity: 1, rate: 5000}]}},
                 }),
             }),
         );
@@ -731,7 +767,7 @@ describe('useConfirmationValidation', () => {
                         amount: 5000,
                         iouRequestType: CONST.IOU.REQUEST_TYPE.PER_DIEM,
                         participants: [POLICY_EXPENSE_CHAT_PARTICIPANT],
-                        comment: {customUnit: {subRates: [{id: 'rate1', name: 'Breakfast', quantity: 1, rate: 5000}]}},
+                        comment: {customUnit: {customUnitRateID: 'destination1', subRates: [{id: 'rate1', name: 'Breakfast', quantity: 1, rate: 5000}]}},
                     }),
                     selectedParticipants: [POLICY_EXPENSE_CHAT_PARTICIPANT],
                 }),
@@ -802,6 +838,7 @@ describe('useConfirmationValidation', () => {
                         participants: [POLICY_EXPENSE_CHAT_PARTICIPANT],
                         comment: {
                             customUnit: {
+                                customUnitRateID: 'destination1',
                                 subRates: [{id: 'rate1', name: 'Breakfast', quantity: 100000, rate: 12345678}],
                             },
                         },
