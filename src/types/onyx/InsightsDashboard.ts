@@ -3,6 +3,7 @@ import type CONST from '@src/CONST';
 import type {JsonObject, ValueOf} from 'type-fest';
 
 import type {Errors} from './OnyxCommon';
+import type {SearchWorkflowStageDurations} from './SearchResults';
 
 /** Identifies a dashboard, paired with the query hash in the key an entry is stored under */
 type InsightsDashboardID = ValueOf<typeof CONST.INSIGHTS.DASHBOARD>;
@@ -13,8 +14,45 @@ type InsightsSearchKey = ValueOf<typeof CONST.INSIGHTS.SEARCH_KEY>;
 /** Key identifying a graph within a dashboard response */
 type InsightsGraphKey = ValueOf<typeof CONST.INSIGHTS.GRAPH>;
 
+/** Saved filter key holding the items the user excluded from one graph */
+type InsightsExclusionsSearchKey = `${typeof CONST.INSIGHTS.EXCLUSIONS_SEARCH_KEY_PREFIX}${InsightsGraphKey}`;
+
+/** Saved filter key holding the violation stage the user picked for one graph */
+type InsightsViolationStageSearchKey = `${typeof CONST.INSIGHTS.VIOLATION_STAGE_SEARCH_KEY_PREFIX}${InsightsGraphKey}`;
+
+/** Keys of the items the user excluded, by the graph they are excluded from */
+type InsightsExclusions = Partial<Record<InsightsGraphKey, string[]>>;
+
+/** Saved filter key holding the sort order the user picked on one graph */
+type InsightsSortOrderSearchKey = `${typeof CONST.INSIGHTS.SORT_ORDER_SEARCH_KEY_PREFIX}${InsightsGraphKey}`;
+
+/** Sort order of the graphs ranked the other way round than they declare, by graph */
+type InsightsSortOrders = Partial<Record<InsightsGraphKey, ValueOf<typeof CONST.SEARCH.SORT_ORDER>>>;
+
+/** Spend in the selected group currency, and the number of expenses behind it. */
+type SpendHeadlineTotals = {
+    /** Backend cents, including for zero-decimal currencies. */
+    total: number;
+    expenseCount: number;
+};
+
+/** Individual violations, distinct expenses they affect, and all expenses eligible for the stage. */
+type ComplianceHeadlineTotals = {violations: number; flaggedExpenses: number; eligibleExpenses: number};
+
+/** Whole-range values for one of the three headline charts. */
+type InsightsHeadlineTotals = SpendHeadlineTotals | ComplianceHeadlineTotals | SearchWorkflowStageDurations;
+
+/** Totals for the selected range and, if available, the previous range trimmed to the same number of days. */
+type InsightsHeadlineSummary = {
+    current: InsightsHeadlineTotals;
+    previous?: SpendHeadlineTotals | Pick<ComplianceHeadlineTotals, 'violations'> | SearchWorkflowStageDurations;
+};
+
 /** Reference to graph data stored in a search snapshot */
 type InsightsGraph = {
+    /** Range totals returned only for a headline graph. */
+    headlineSummary?: InsightsHeadlineSummary;
+
     /** Hash of the graph's search snapshot */
     snapshotHash?: number;
 
@@ -35,6 +73,9 @@ type InsightsGraph = {
 
     /** Average group duration over the selected period, in seconds, which the "Average" compare mode draws on duration charts */
     averageDuration?: number;
+
+    /** Whether the graph's stage had reports in the date range and none of them was handled by a person, which leaves a member ranking with no one to rank */
+    isFullyAutomated?: boolean;
 };
 
 /** Kind of signal an AI insight was detected from */
@@ -152,6 +193,9 @@ type InsightsResponseTagLevels = {
 
 /** What the backend returns for one dashboard and set of filters */
 type InsightsDashboard = {
+    /** Identifies the GetInsights response that also filled the chart snapshots. */
+    insightsResponseID?: string;
+
     /** Snapshots the response filled, keyed by the graph slot each chart's spec declares */
     graphs?: Partial<Record<InsightsGraphKey, InsightsGraph>>;
 
@@ -166,6 +210,12 @@ type InsightsDashboard = {
 
     /** Cards drawn above the headline chart. Missing until they're written, and empty when there are none. */
     aiInsights?: AIInsight[];
+
+    /** Identifies the scope the request asked for, exclusions included */
+    aiInsightsScopeHash?: string;
+
+    /** Identifies the scope `aiInsights` were written for, which differs from `aiInsightsScopeHash` while cards for the requested scope aren't written yet */
+    aiInsightsResultScopeHash?: string;
 
     /** Tag levels of the workspaces in scope that have tags enabled, sent only when the Spend dashboard requests Top tags */
     tagLevels?: InsightsTagLevel[];
@@ -183,11 +233,17 @@ export type {
     AIInsight,
     AIInsightChip,
     InsightsDashboardID,
+    InsightsExclusions,
+    InsightsExclusionsSearchKey,
+    InsightsViolationStageSearchKey,
     InsightsExplanationContext,
     InsightsFutureExpenses,
     InsightsGraphKey,
+    InsightsHeadlineSummary,
     InsightsResponseTagLevels,
     InsightsSearchKey,
+    InsightsSortOrders,
+    InsightsSortOrderSearchKey,
     InsightsTagLevel,
 };
 export default InsightsDashboard;

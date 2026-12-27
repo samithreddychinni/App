@@ -9,6 +9,7 @@ import useThemeStyles from '@hooks/useThemeStyles';
 import {isMobileSafari} from '@libs/Browser';
 import {canUseTouchScreen as canUseTouchScreenUtil} from '@libs/DeviceCapabilities';
 import getOperatingSystem from '@libs/getOperatingSystem';
+import isHTMLElement from '@libs/isHTMLElement';
 import {
     addLeadingZero,
     handleNegativeAmountFlipping,
@@ -272,8 +273,9 @@ function NumberWithSymbolForm({
      * Event occurs when a user presses a mouse button over an DOM element.
      */
     const focusTextInput = (event: React.MouseEvent, ids: string[]) => {
-        const relatedTargetId = (event.nativeEvent?.target as HTMLElement)?.id;
-        if (!ids.includes(relatedTargetId)) {
+        const target = event.nativeEvent?.target;
+        const relatedTargetId = isHTMLElement(target) ? target.id : undefined;
+        if (relatedTargetId === undefined || !ids.includes(relatedTargetId)) {
             return;
         }
 
@@ -575,6 +577,7 @@ function NumberWithSymbolForm({
                     textInput.current = newRef;
                 }}
                 disabled={disabled}
+                readOnly={props.readOnly}
                 prefixCharacter={hideSymbol ? '' : symbol}
                 prefixStyle={styles.colorMuted}
                 keyboardType={props.keyboardType ?? CONST.KEYBOARD_TYPE.DECIMAL_PAD}
@@ -612,6 +615,7 @@ function NumberWithSymbolForm({
                 textInput.current = newRef;
             }}
             disabled={disabled}
+            readOnly={props.readOnly}
             symbol={symbol}
             hideSymbol={hideSymbol}
             symbolPosition={symbolPosition}

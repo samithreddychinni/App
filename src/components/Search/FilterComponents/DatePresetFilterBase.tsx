@@ -20,12 +20,14 @@ import {callIfAuthenticated} from '@userActions/Session';
 import CONST from '@src/CONST';
 import ONYXKEYS from '@src/ONYXKEYS';
 
-import type {Ref} from 'react';
+import type {ComponentType, Ref} from 'react';
 
 import {authTokenTypeSelector} from '@selectors/Session';
 import {format} from 'date-fns';
 import React, {useEffect, useImperativeHandle, useRef, useState} from 'react';
 import {View} from 'react-native';
+
+import type {RangeDatePickerProps} from './RangeDatePicker';
 
 import RangeDatePicker from './RangeDatePicker';
 
@@ -121,6 +123,9 @@ type DatePresetFilterBaseProps = {
     /** A maximum date (latest) allowed to select. The calendar can't move to a month after it. */
     maxDate?: Date;
 
+    /** Replaces the built-in range calendars without changing how range values are saved. */
+    RangePicker?: ComponentType<RangeDatePickerProps>;
+
     ref: Ref<DatePresetFilterBaseHandle>;
 };
 
@@ -143,6 +148,7 @@ function DatePresetFilterBase({
     onRangeValidationErrorChange,
     forceVerticalCalendars = false,
     maxDate,
+    RangePicker = RangeDatePicker,
     ref,
 }: DatePresetFilterBaseProps) {
     const theme = useTheme();
@@ -482,7 +488,7 @@ function DatePresetFilterBase({
 
     if (selectedDateModifier === CONST.SEARCH.DATE_MODIFIERS.RANGE) {
         return (
-            <RangeDatePicker
+            <RangePicker
                 fromValue={rangeEphemeralValues.from}
                 toValue={rangeEphemeralValues.to}
                 onFromSelected={(date) => {

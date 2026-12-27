@@ -7,25 +7,31 @@ import type * as AccountingUtils from '@pages/workspace/accounting/utils';
 import useAccountingConnectionListings from '@pages/workspace/connections/useAccountingConnectionListings';
 
 import CONST from '@src/CONST';
+import type ONYXKEYS_TYPE from '@src/ONYXKEYS';
 import ROUTES from '@src/ROUTES';
-import type {Policy} from '@src/types/onyx';
+import type {Policy, PolicyConnectionSyncProgress} from '@src/types/onyx';
 import type {ConnectionName} from '@src/types/onyx/Policy';
 
 import createRandomPolicy from '../utils/collections/policies';
+import createMock from '../utils/createMock';
 
 const mockStartIntegrationFlow = jest.fn();
 const mockShowReadOnlyModal = jest.fn();
 let mockCanWrite = true;
 let mockConnectedIntegration: ConnectionName | undefined;
+let mockConnectionSyncProgress: PolicyConnectionSyncProgress | undefined;
 
 jest.mock('@hooks/useLocalize', () => () => ({translate: (key: string) => key, datetimeToRelative: () => '', getLocalDateFromDatetime: jest.fn()}));
 let mockEnabledBetas: string[] = [];
 jest.mock('@hooks/usePermissions', () => () => ({isBetaEnabled: (beta: string) => mockEnabledBetas.includes(beta)}));
-jest.mock('@hooks/useOnyx', () => () => [undefined]);
+jest.mock('@hooks/useOnyx', () => (key: string) => {
+    const ONYXKEYS = jest.requireActual<{default: typeof ONYXKEYS_TYPE}>('@src/ONYXKEYS').default;
+    return [key.startsWith(ONYXKEYS.COLLECTION.POLICY_CONNECTION_SYNC_PROGRESS) ? mockConnectionSyncProgress : undefined];
+});
 jest.mock('@hooks/useThemeStyles', () => () => ({}));
 jest.mock('@hooks/useLazyAsset', () => ({useMemoizedLazyExpensifyIcons: () => ({})}));
 jest.mock('@hooks/usePolicyFeatureWriteAccess', () => () => ({canWrite: mockCanWrite, showReadOnlyModal: mockShowReadOnlyModal}));
-jest.mock('@libs/actions/connections', () => ({isConnectionInProgress: () => false, isConnectionUnverified: () => false}));
+jest.mock('@libs/actions/connections', () => ({isConnectionInProgress: () => !!mockConnectionSyncProgress, isConnectionUnverified: () => false}));
 
 jest.mock('@libs/Navigation/Navigation', () => ({__esModule: true, default: {navigate: jest.fn()}}));
 jest.mock('@libs/PolicyUtils', () => ({
@@ -36,7 +42,7 @@ jest.mock('@libs/PolicyUtils', () => ({
 }));
 jest.mock('@pages/workspace/accounting/AccountingContext', () => ({
     useAccountingActions: () => ({startIntegrationFlow: mockStartIntegrationFlow}),
-    useAccountingState: () => ({activeIntegration: undefined, popoverAnchorRefs: {current: {}}}),
+    useAccountingState: () => ({popoverAnchorRefs: {current: {}}}),
 }));
 jest.mock('@pages/workspace/accounting/utils', () => ({
     getAccountingIntegrationData: (name: string) => ({title: name}),
@@ -44,7 +50,6 @@ jest.mock('@pages/workspace/accounting/utils', () => ({
     getAvailableAccountingIntegrations: jest.requireActual<typeof AccountingUtils>('@pages/workspace/accounting/utils').getAvailableAccountingIntegrations,
     getConnectedAndSyncingIntegrations: jest.requireActual<typeof AccountingUtils>('@pages/workspace/accounting/utils').getConnectedAndSyncingIntegrations,
     getSynchronizationErrorMessage: () => undefined,
-    isIntuitEnterpriseSuiteConnectionOrSync: jest.requireActual<typeof AccountingUtils>('@pages/workspace/accounting/utils').isIntuitEnterpriseSuiteConnectionOrSync,
 }));
 
 const policy: Policy = {...createRandomPolicy(1, CONST.POLICY.TYPE.CORPORATE), id: 'policy-1'};
@@ -59,6 +64,7 @@ describe('useAccountingConnectionListings', () => {
         jest.clearAllMocks();
         mockCanWrite = true;
         mockConnectedIntegration = undefined;
+        mockConnectionSyncProgress = undefined;
         mockEnabledBetas = [];
     });
 
@@ -136,6 +142,32 @@ describe('useAccountingConnectionListings', () => {
         // Then QuickBooks Online carries a healthy status, so it shows in the connected section with Configure
         expect(qbo?.status?.isBroken).toBe(false);
     });
+
+    it.each([
+        {scope: undefined, syncingKey: undefined},
+        {scope: CONST.POLICY.CONNECTIONS.INTUIT_ENTERPRISE_SUITE_SCOPE, syncingKey: CONST.POLICY.CONNECTIONS.ACCOUNTING_INTEGRATION_ALIASES.INTUIT_ENTERPRISE_SUITE},
+        {scope: 'com.intuit.quickbooks.accounting', syncingKey: CONST.POLICY.CONNECTIONS.NAME.QBO},
+    ])('should show the first QBO sync on the $syncingKey card when the saved connection has scope $scope', ({scope, syncingKey}) => {
+        // Given a first QBO sync, where the backend saves the connection with its credentials a moment after the sync starts
+        mockConnectionSyncProgress = {
+            connectionName: CONST.POLICY.CONNECTIONS.NAME.QBO,
+            stageInProgress: CONST.POLICY.CONNECTIONS.SYNC_STAGE_NAME.QBO_CHECK_CONNECTION,
+            timestamp: new Date().toISOString(),
+        };
+        mockConnectedIntegration = scope ? CONST.POLICY.CONNECTIONS.NAME.QBO : undefined;
+        const policyWithSync = createMock<Policy>({
+            ...policy,
+            connections: scope ? {quickbooksOnline: {config: {credentials: {scope}}}} : undefined,
+        });
+
+        // When the Connections grid builds its listings
+        const listings = renderHook(() => useAccountingConnectionListings(policyWithSync)).result.current;
+        const syncingKeys = listings.filter((listing) => listing.status?.isSyncing).map((listing) => listing.key);
+
+        // Then only the saved credentials decide which card shows the sync, so neither card claims it before they arrive
+        expect(syncingKeys).toEqual(syncingKey ? [syncingKey] : []);
+    });
+
     it.each([{enabledBetas: []}, {enabledBetas: ['campfire']}])('should offer Campfire with beta enrollment $enabledBetas', ({enabledBetas}) => {
         // Given a workspace with no accounting connection
         mockEnabledBetas = enabledBetas;
@@ -172,6 +204,33 @@ describe('useAccountingConnectionListings', () => {
         expect(sageAccounting?.onConnect).toBeUndefined();
     });
 
+    it('should offer only the Odoo waitlist, right after Sage Accounting, to a workspace without the Odoo beta', () => {
+        // Given a workspace with no accounting integration and no Odoo beta
+        const {result} = renderHook(() => useAccountingConnectionListings(policy));
+
+        // When the accounting listings are built
+        const keys = result.current.map((listing) => listing.key);
+        const odooListings = result.current.filter((listing) => listing.key === CONST.POLICY.CONNECTIONS.NAME.ODOO);
+
+        // Then Odoo follows Sage Accounting as a waitlist card, and its connector stays hidden without the beta
+        expect(keys.indexOf(CONST.POLICY.CONNECTIONS.NAME.ODOO)).toBe(keys.indexOf(CONST.POLICY.CONNECTIONS.NAME.SAGE_ACCOUNTING) + 1);
+        expect(odooListings).toHaveLength(1);
+        expect(odooListings.at(0)?.onConnect).toBeUndefined();
+    });
+
+    it('should offer the Odoo connector instead of its waitlist to a workspace in the Odoo beta', () => {
+        // Given a workspace enrolled in the Odoo beta
+        mockEnabledBetas = [CONST.BETAS.ODOO];
+
+        // When the accounting listings are built
+        const {result} = renderHook(() => useAccountingConnectionListings(policy));
+        const odooListings = result.current.filter((listing) => listing.key === CONST.POLICY.CONNECTIONS.NAME.ODOO);
+
+        // Then there is a single Odoo card and it can connect, so beta users don't also see the waitlist card
+        expect(odooListings).toHaveLength(1);
+        expect(odooListings.at(0)?.onConnect).toBeDefined();
+    });
+
     it('should offer the Acumatica waitlist right after Certinia', () => {
         // Given a workspace with no accounting integration
         const {result} = renderHook(() => useAccountingConnectionListings(policy));
@@ -195,6 +254,18 @@ describe('useAccountingConnectionListings', () => {
         expect(acumatica).toBeDefined();
         expect(acumatica?.status).toBeUndefined();
         expect(acumatica?.onConnect).toBeUndefined();
+    });
+
+    it('should start the COUNT sign-in flow from its card for a workspace in the COUNT beta', () => {
+        // Given a workspace enrolled in the COUNT beta
+        mockEnabledBetas = [CONST.BETAS.COUNT];
+
+        // When the admin presses Connect on the COUNT card
+        findListing(CONST.POLICY.CONNECTIONS.NAME.COUNT)?.onConnect?.();
+
+        // Then the COUNT flow starts right away, because COUNT has no Connect page to open first
+        expect(Navigation.navigate).not.toHaveBeenCalled();
+        expect(mockStartIntegrationFlow).toHaveBeenCalledWith({name: CONST.POLICY.CONNECTIONS.NAME.COUNT, isIntuitEnterpriseSuite: undefined});
     });
 
     it('should offer Business Central alongside Campfire to a workspace in the Business Central beta', () => {
