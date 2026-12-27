@@ -8993,7 +8993,25 @@ describe('actions/Report', () => {
         it.each([
             {name: 'requires a category the expense does not have', requiresCategory: true, messageKey: CONST.NEXT_STEP.MESSAGE_KEY.WAITING_TO_FIX_ISSUES},
             {name: 'does not require one', requiresCategory: false, messageKey: CONST.NEXT_STEP.MESSAGE_KEY.WAITING_TO_SUBMIT},
-        ])('should set the next step of an open report to $messageKey when the new workspace $name', ({requiresCategory, messageKey}) => {
+            {
+                name: 'requires one but the submitter dismissed that violation',
+                requiresCategory: true,
+                dismissedViolations: {[CONST.VIOLATIONS.MISSING_CATEGORY]: {'owner@test.com': '1773532800'}},
+                messageKey: CONST.NEXT_STEP.MESSAGE_KEY.WAITING_TO_SUBMIT,
+            },
+            {
+                name: 'only leaves a warning on the expense',
+                requiresCategory: false,
+                violations: [{name: CONST.VIOLATIONS.MODIFIED_DATE, type: CONST.VIOLATION_TYPES.WARNING}],
+                messageKey: CONST.NEXT_STEP.MESSAGE_KEY.WAITING_TO_SUBMIT,
+            },
+            {
+                name: 'gets an expense with no route, a warning that blocks submitting',
+                requiresCategory: false,
+                violations: [{name: CONST.VIOLATIONS.NO_ROUTE, type: CONST.VIOLATION_TYPES.WARNING}],
+                messageKey: CONST.NEXT_STEP.MESSAGE_KEY.WAITING_TO_FIX_ISSUES,
+            },
+        ])('should set the next step of an open report to $messageKey when the new workspace $name', ({requiresCategory, dismissedViolations, violations, messageKey}) => {
             jest.mocked(buildOptimisticNextStep).mockImplementationOnce(
                 jest.requireActual<{buildOptimisticNextStep: typeof buildOptimisticNextStep}>('@libs/NextStepUtils').buildOptimisticNextStep,
             );
@@ -9014,7 +9032,7 @@ describe('actions/Report', () => {
                 currency: 'USD',
                 merchant: 'Coffee',
                 reimbursable: true,
-                comment: {},
+                comment: {dismissedViolations},
             };
             const policy: OnyxTypes.Policy = {
                 ...createRandomPolicy(2, CONST.POLICY.TYPE.TEAM),
@@ -9030,6 +9048,7 @@ describe('actions/Report', () => {
             // When the report moves to that workspace
             const {optimisticData} = Report.buildOptimisticChangePolicyData({
                 ...emptyChangePolicyExpenseData,
+                transactionViolations: {[`${ONYXKEYS.COLLECTION.TRANSACTION_VIOLATIONS}1`]: violations},
                 report,
                 getCurrencyDecimals: TestHelper.getCurrencyDecimalsLocal,
                 rules: undefined,
@@ -9038,7 +9057,7 @@ describe('actions/Report', () => {
                 policy,
                 currentUserAccountID: 1,
                 currentUserEmail: '',
-                ownerLogin: undefined,
+                ownerLogin: 'owner@test.com',
                 managerLogin: '',
                 hasViolationsParam: false,
                 isASAPSubmitBetaEnabled: false,

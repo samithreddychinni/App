@@ -205,7 +205,9 @@ import {
     getConvertedAmount,
     getNegatedAmountTransaction,
     getReimbursable,
+    hasSubmissionBlockingViolationInList,
     hasValidModifiedAmount,
+    hasViolation,
     isOnHold,
     isManualDistanceRequest,
     isOdometerDistanceRequest,
@@ -9476,6 +9478,7 @@ function buildDistanceRatePolicyChangeData({
             });
         }
         if (isDestinationGroupPolicy) {
+            const movedReport = {...report, policyID: policy.id};
             const violationsUpdate = ViolationsUtils.getViolationsOnyxData({
                 updatedTransaction,
                 transactionViolations: transactionViolations?.[`${ONYXKEYS.COLLECTION.TRANSACTION_VIOLATIONS}${transaction.transactionID}`] ?? [],
@@ -9487,10 +9490,14 @@ function buildDistanceRatePolicyChangeData({
                 shouldRemoveRejectedExpenseViolation: true,
                 ownerLogin,
                 isVendorMatchingBetaEnabled,
-                iouReport: {...report, policyID: policy.id},
+                iouReport: movedReport,
             });
             optimisticData.push(violationsUpdate);
-            hasViolationsToFix ||= Array.isArray(violationsUpdate.value) && violationsUpdate.value.some((violation) => violation.type !== CONST.VIOLATION_TYPES.NOTICE);
+            // The next step asks the submitter to fix the issues, so only count what the submitter sees and hasn't dismissed
+            hasViolationsToFix ||=
+                Array.isArray(violationsUpdate.value) &&
+                (hasSubmissionBlockingViolationInList(violationsUpdate.value) ||
+                    hasViolation(updatedTransaction, violationsUpdate.value, ownerLogin ?? '', report.ownerAccountID ?? CONST.DEFAULT_NUMBER_ID, movedReport, ownerLogin, policy));
             failureData.push({
                 onyxMethod: Onyx.METHOD.MERGE,
                 key: `${ONYXKEYS.COLLECTION.TRANSACTION_VIOLATIONS}${transaction.transactionID}`,
