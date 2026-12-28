@@ -71,7 +71,7 @@ function AppleSignInDiv({isDesktopFlow, onPointerDown}: AppleSignInDivProps) {
     useEffect(() => {
         // `init` renders the button, so it must be called after the div is
         // first mounted.
-        window.AppleID.auth.init(config);
+        window.AppleID?.auth?.init(config);
     }, []);
     //  Result listeners need to live within the focused item to avoid duplicate
     //  side effects on success and failure.
@@ -142,7 +142,14 @@ function AppleSignIn({isDesktopFlow = false, onPointerDown}: AppleSignInProps) {
         const script = document.createElement('script');
         script.src = `https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1//${localeCode}/appleid.auth.js`;
         script.async = true;
-        script.onload = () => setScriptLoaded(true);
+        script.onload = () => {
+            // `load` only means that a response arrived. If it isn't the SDK (e.g. a blocker or proxy replaced it), `init` would crash the whole sign-in page.
+            if (!window.AppleID?.auth) {
+                Log.warn('Apple sign-in SDK is missing after its script loaded');
+                return;
+            }
+            setScriptLoaded(true);
+        };
 
         document.body.appendChild(script);
     }, []);
