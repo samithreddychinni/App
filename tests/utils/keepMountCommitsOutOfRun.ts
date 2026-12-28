@@ -16,7 +16,8 @@ function keepMountCommitsOutOfRun(): Promise<void> {
         TIMER_DELAY_OUTSIDE_RUN,
     );
 
-    // The table turns on its sticky header two frames after mount, so run frames right away
+    // The table turns on its sticky header two frames after mount, so run frames right away.
+    // Don't use this for a page that keeps requesting frames, it would never stop.
     jest.spyOn(global, 'requestAnimationFrame').mockImplementation((callback) => {
         callback(0);
         return 0;
