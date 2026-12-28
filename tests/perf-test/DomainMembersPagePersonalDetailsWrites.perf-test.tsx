@@ -29,6 +29,7 @@ import React, {Profiler} from 'react';
 import Onyx from 'react-native-onyx';
 import {measureRenders} from 'reassure';
 
+import keepMountCommitsOutOfRun from '../utils/keepMountCommitsOutOfRun';
 import * as TestHelper from '../utils/TestHelper';
 import waitForBatchedUpdatesWithAct from '../utils/waitForBatchedUpdatesWithAct';
 
@@ -143,6 +144,7 @@ beforeAll(() => {
 
 beforeEach(async () => {
     jest.spyOn(useResponsiveLayoutModule, 'default').mockReturnValue(wideLayout);
+    await keepMountCommitsOutOfRun();
     const {sharedMembers, personalDetails} = buildDomainData();
     await TestHelper.signInWithTestUser(ADMIN_ACCOUNT_ID, ADMIN_EMAIL);
     await act(async () => {
