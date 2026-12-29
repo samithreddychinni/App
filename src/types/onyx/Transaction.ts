@@ -541,8 +541,8 @@ type Transaction = OnyxCommon.OnyxValueWithOfflineFeedback<
         /** The transaction converted amount in report's currency */
         convertedAmount?: number;
 
-        /** The currency conversion rate from the transaction currency to the report currency */
-        currencyConversionRate?: string;
+        /** The currency conversion rate from the transaction currency to the report currency. Null after an edit changes the currency or date until the server returns the new rate */
+        currencyConversionRate?: string | null;
 
         /** The transaction tax amount */
         taxAmount?: number;
@@ -585,8 +585,8 @@ type Transaction = OnyxCommon.OnyxValueWithOfflineFeedback<
         /** The group currency if the transaction is grouped. Defaults to the active policy currency if group has no target currency */
         groupCurrency?: string;
 
-        /** The exchange rate of the transaction if the transaction is grouped. Defaults to the exchange rate against the active policy currency if group has no target currency */
-        groupExchangeRate?: number;
+        /** The exchange rate of the transaction if the transaction is grouped. Defaults to the exchange rate against the active policy currency if group has no target currency. Null after an edit changes the currency or date until the next search */
+        groupExchangeRate?: number | null;
 
         /** The transaction amount converted to its workspace's output currency, stored with the same sign as `amount`. Only sent in search results, and null after an edit changes the amount, currency or report until the next search */
         policyConvertedAmount?: number | null;

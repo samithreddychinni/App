@@ -1645,6 +1645,71 @@ describe('actions/IOU/UpdateMoneyRequest', () => {
             const transactionAfter = await getOnyxValue(`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`);
             expect(transactionAfter?.modifiedCreated).toBe(newDate);
         });
+
+        it('should hide the exchange rates while a date edit is pending and restore them when it fails', async () => {
+            // Given an expense with both exchange rates saved
+            const transactionID = 'txnDateRates';
+            const parentReport: Report = {
+                ...createRandomReport(1, undefined),
+                reportID: 'parentDateRates',
+                type: CONST.REPORT.TYPE.EXPENSE,
+                ownerAccountID: RORY_ACCOUNT_ID,
+            };
+            const transaction: Transaction = {
+                ...createRandomTransaction(3),
+                transactionID,
+                reportID: parentReport.reportID,
+                created: '2026-12-29',
+                currencyConversionRate: '0.0294',
+                groupExchangeRate: 0.0451,
+            };
+            await Onyx.set(`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`, transaction);
+            mockFetch.pause();
+
+            // When its date is edited
+            updateMoneyRequestDate({
+                parentReportNameValuePairs: undefined,
+                translate: translateLocal,
+                isVendorMatchingBetaEnabled: false,
+                rules: undefined,
+                personalPolicyOutputCurrency: undefined,
+                reportPolicyTags: undefined,
+                transactionID,
+                transaction,
+                transactionThreadReport: undefined,
+                parentReport,
+                iouReportOwnerLogin: undefined,
+                iouReportTransactions: [],
+                transactions: {},
+                transactionViolations: {},
+                value: '2026-06-15',
+                policy: undefined,
+                policyTags: {},
+                policyCategories: {},
+                currentUserAccountIDParam: RORY_ACCOUNT_ID,
+                currentUserEmailParam: RORY_EMAIL,
+                isASAPSubmitBetaEnabled: false,
+                delegateAccountID: undefined,
+                isOffline: false,
+                isTrackIntentUser: false,
+                getCurrencyDecimals: getCurrencyDecimalsLocal,
+                getCurrencySymbol: getCurrencySymbolLocal,
+            });
+            await waitForBatchedUpdates();
+
+            // Then the rates of the old date are gone while the request is pending
+            const pendingTransaction = await getOnyxValue(`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`);
+            expect(pendingTransaction?.currencyConversionRate).toBeUndefined();
+            expect(pendingTransaction?.groupExchangeRate).toBeUndefined();
+
+            // And they come back when the request fails, because the date does too
+            mockFetch.fail();
+            await mockFetch.resume();
+            await waitForBatchedUpdates();
+            const revertedTransaction = await getOnyxValue(`${ONYXKEYS.COLLECTION.TRANSACTION}${transactionID}`);
+            expect(revertedTransaction?.currencyConversionRate).toBe('0.0294');
+            expect(revertedTransaction?.groupExchangeRate).toBe(0.0451);
+        });
     });
 
     describe('updateMoneyRequestBillable', () => {

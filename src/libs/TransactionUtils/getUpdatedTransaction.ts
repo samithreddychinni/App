@@ -27,6 +27,7 @@ import lodashSet from 'lodash/set';
 import {isFailedScanAmountPlaceholder} from './amountUtils';
 import {
     getCurrency,
+    getFormattedCreated,
     hasAppliedCommuterExclusion,
     hasLocallyKnownDistance,
     isDistanceRequest,
@@ -602,6 +603,12 @@ function getUpdatedTransaction({
         updatedTransaction.reportID !== transaction.reportID
     ) {
         updatedTransaction.policyConvertedAmount = null;
+    }
+
+    // The rates belong to the old currency and date, and the edit response only returns a new currencyConversionRate
+    if (getCurrency(updatedTransaction) !== getCurrency(transaction) || getFormattedCreated(updatedTransaction) !== getFormattedCreated(transaction)) {
+        updatedTransaction.currencyConversionRate = null;
+        updatedTransaction.groupExchangeRate = null;
     }
 
     updatedTransaction.pendingFields = {

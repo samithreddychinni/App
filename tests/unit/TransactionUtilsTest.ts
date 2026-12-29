@@ -28,7 +28,7 @@ import type {OnyxCollection} from 'react-native-onyx';
 import Onyx from 'react-native-onyx';
 
 import type {Card, Policy, Report, ReviewDuplicates, Transaction} from '../../src/types/onyx';
-import type {Routes, TransactionCustomUnit} from '../../src/types/onyx/Transaction';
+import type {Routes, TransactionChanges, TransactionCustomUnit} from '../../src/types/onyx/Transaction';
 import type {TransactionViolation} from '../../src/types/onyx/TransactionViolation';
 
 import * as TransactionUtils from '../../src/libs/TransactionUtils';
@@ -872,6 +872,58 @@ describe('TransactionUtils', () => {
 
             // Then the workspace amount stays because it still matches the expense
             expect(updatedTransaction.policyConvertedAmount).toBe(-1000);
+        });
+
+        describe('exchange rates', () => {
+            const getEditedTransaction = (transactionChanges: TransactionChanges) =>
+                TransactionUtils.getUpdatedTransaction({
+                    translate: translateLocal,
+                    // Given a THB expense from Dec 29 with both rates saved
+                    transaction: generateTransaction({
+                        amount: -10000,
+                        currency: 'THB',
+                        modifiedCurrency: '',
+                        created: '2026-12-29',
+                        groupCurrency: CONST.CURRENCY.USD,
+                        groupExchangeRate: 0.0313,
+                        currencyConversionRate: '0.0313',
+                    }),
+                    isFromExpenseReport: true,
+                    transactionChanges,
+                    personalPolicyOutputCurrency: undefined,
+                    getCurrencySymbol: getCurrencySymbolLocal,
+                    getCurrencyDecimals: getCurrencyDecimalsLocal,
+                });
+
+            it.each<[string, TransactionChanges]>([
+                ['currency', {amount: 10000, currency: CONST.CURRENCY.EUR}],
+                ['date', {created: '2026-06-15'}],
+            ])('should clear both rates when the %s changes, then show the rate from the response', (field, transactionChanges) => {
+                // When the field is edited
+                const updatedTransaction = getEditedTransaction(transactionChanges);
+
+                // Then no old rate is shown while the edit is pending
+                expect(updatedTransaction.groupExchangeRate).toBeNull();
+                expect(updatedTransaction.currencyConversionRate).toBeNull();
+                expect(TransactionUtils.getExchangeRate(updatedTransaction, CONST.CURRENCY.USD)).toBe('');
+
+                // And the new rate is shown once the server returns it, although the response has no groupExchangeRate
+                const currency = TransactionUtils.getCurrency(updatedTransaction);
+                expect(TransactionUtils.getExchangeRate({...updatedTransaction, currencyConversionRate: '1.1765'}, CONST.CURRENCY.USD)).toBe(`1.1765 ${currency}/USD`);
+            });
+
+            it.each<[string, TransactionChanges]>([
+                ['only the amount changes', {amount: 20000, currency: 'THB'}],
+                ['the date is saved unchanged', {created: '2026-12-29'}],
+                ['the merchant changes', {merchant: 'New merchant'}],
+            ])('should keep both rates when %s', (name, transactionChanges) => {
+                // When the edit does not affect the rate
+                const updatedTransaction = getEditedTransaction(transactionChanges);
+
+                // Then the rates stay because they are still correct
+                expect(updatedTransaction.groupExchangeRate).toBe(0.0313);
+                expect(updatedTransaction.currencyConversionRate).toBe('0.0313');
+            });
         });
 
         it('should update transaction when distance is changed', () => {
