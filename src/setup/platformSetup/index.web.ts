@@ -15,22 +15,34 @@ import updateApp from '@userActions/AppUpdate/updateApp';
 
 import Config from '@src/CONFIG';
 import CONST from '@src/CONST';
+import ONYXKEYS from '@src/ONYXKEYS';
+import {isEmptyObject} from '@src/types/utils/EmptyObject';
 
 import type {AppRegistry as WebAppRegistry} from 'react-native-web';
 
 import {setWasmUrl} from '@lottiefiles/dotlottie-react';
 import {AppRegistry} from 'react-native';
+import Onyx from 'react-native-onyx';
 
 import type PlatformSpecificUpdater from './types';
 
 import pkg from '../../../package.json';
 
+// connectWithoutView: webUpdate runs outside React
+let isEditingMessage = false;
+Onyx.connectWithoutView({
+    key: ONYXKEYS.COLLECTION.REPORT_ACTIONS_DRAFTS,
+    callback: (drafts) => {
+        isEditingMessage = Object.values(drafts ?? {}).some((reportDrafts) => !isEmptyObject(reportDrafts));
+    },
+});
+
 /**
  * Whether a refresh would lose something the user entered. The files of an upload, a picked receipt or attachment,
- * and the text of most open forms exist only in this page.
+ * and the text of most open forms exist only in this page. A message edit is saved, but dropped when its chat opens again.
  */
 function hasUnsavedWork(): boolean {
-    return hasUnsentFile() || (navigationRef.isReady() && !!getModalRouteOnTop(navigationRef.getRootState()));
+    return isEditingMessage || hasUnsentFile() || (navigationRef.isReady() && !!getModalRouteOnTop(navigationRef.getRootState()));
 }
 
 /**

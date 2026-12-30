@@ -10,10 +10,12 @@ import {getAllIncludingOngoing} from '@userActions/PersistedRequests';
 
 import CONST from '@src/CONST';
 import NAVIGATORS from '@src/NAVIGATORS';
+import ONYXKEYS from '@src/ONYXKEYS';
 import SCREENS from '@src/SCREENS';
 
 import {setWasmUrl} from '@lottiefiles/dotlottie-react';
 import {AppRegistry} from 'react-native';
+import Onyx from 'react-native-onyx';
 
 import type platformSetupImpl from '../../src/setup/platformSetup/index';
 
@@ -236,6 +238,26 @@ describe('web version check', () => {
         waitForDrafts();
 
         // Then the page is refreshed, so a queue that is stuck can't hold the update back
+        expect(updateApp).toHaveBeenCalledTimes(1);
+    });
+
+    it('waits with the new version while a message is being edited', async () => {
+        // Given a message in edit mode, whose draft is dropped when its chat opens again after a refresh
+        await Onyx.setCollection(ONYXKEYS.COLLECTION.REPORT_ACTIONS_DRAFTS, {[`${ONYXKEYS.COLLECTION.REPORT_ACTIONS_DRAFTS}1`]: {2: {message: 'Edited'}}});
+
+        // When the user leaves the page and the server has a new version
+        await changeVisibilityWithServerVersion('0.0.0-new', false);
+        waitForDrafts();
+
+        // Then the page stays
+        expect(updateApp).not.toHaveBeenCalled();
+
+        // When the edit is sent or cancelled and the user leaves the page again
+        await Onyx.setCollection(ONYXKEYS.COLLECTION.REPORT_ACTIONS_DRAFTS, {});
+        await changeVisibilityWithServerVersion('0.0.0-new', false);
+        waitForDrafts();
+
+        // Then the new version loads
         expect(updateApp).toHaveBeenCalledTimes(1);
     });
 
