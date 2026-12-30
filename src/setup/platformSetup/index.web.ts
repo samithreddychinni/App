@@ -3,6 +3,9 @@ import CacheAPI from '@libs/CacheAPI';
 import checkForUpdates from '@libs/checkForUpdates';
 import DateUtils from '@libs/DateUtils';
 import {isSharedProductHost, readExperienceCookie} from '@libs/ExperienceCookie';
+import hasUnsentFile from '@libs/hasUnsentFile';
+import getModalRouteOnTop from '@libs/Navigation/helpers/getModalRouteOnTop';
+import navigationRef from '@libs/Navigation/navigationRef';
 import {blockAndClearUserMedia, unblockUserMedia} from '@libs/UserMediaCache';
 import Visibility from '@libs/Visibility';
 
@@ -23,6 +26,14 @@ import type PlatformSpecificUpdater from './types';
 import pkg from '../../../package.json';
 
 /**
+ * Whether a refresh would lose something the user entered. The files of an upload, a picked receipt or attachment,
+ * and the text of most open forms exist only in this page.
+ */
+function hasUnsavedWork(): boolean {
+    return hasUnsentFile() || (navigationRef.isReady() && !!getModalRouteOnTop(navigationRef.getRootState()));
+}
+
+/**
  * Download the latest app version from the server, and if it is different than the current one,
  * then refresh. If the page is visible, prompt the user to refresh.
  */
@@ -30,14 +41,20 @@ function webUpdate() {
     fetch('/version.json', {cache: 'no-cache'})
         .then((response) => response.json())
         .then(({version}) => {
-            if (version === pkg.version) {
+            // With unsaved work the new version waits, because the check runs again each time the user leaves the page or comes back
+            if (version === pkg.version || hasUnsavedWork()) {
                 return;
             }
 
             // A plain reload would show the old app saved by the service worker, so updateApp makes the worker fetch the new one
             if (!Visibility.isVisible()) {
-                // Page is hidden, refresh immediately
-                updateApp(Config.IS_IN_PRODUCTION);
+                // Page is hidden, refresh once the drafts are saved, because the last words typed are saved with a delay
+                setTimeout(() => {
+                    if (Visibility.isVisible() || hasUnsavedWork()) {
+                        return;
+                    }
+                    updateApp(Config.IS_IN_PRODUCTION);
+                }, CONST.TIMING.DRAFT_SAVE_DEBOUNCE_TIME);
                 return;
             }
 

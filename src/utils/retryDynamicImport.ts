@@ -1,4 +1,5 @@
 import clearWorkboxRecoveryCaches from '@libs/clearWorkboxRecoveryCaches';
+import hasUnsentFile from '@libs/hasUnsentFile';
 import isChunkLoadError from '@libs/isChunkLoadError';
 
 import CONST from '@src/CONST';
@@ -66,7 +67,7 @@ function writeRetryState(stateKey: string, state: RetryState): boolean {
  *   cache and reload — handles the post-deploy stale-shell scenario where the SW is serving an
  *   old index.html that references chunk hashes no longer on the CDN. The online guard prevents
  *   destroying the cached app shell that keeps the PWA usable while offline.
- * - Anything else (recovery exhausted, offline, non-chunk error, unusable sessionStorage):
+ * - Anything else (recovery exhausted, offline, non-chunk error, unusable sessionStorage, a file that is still uploading):
  *   reject so the caller can surface the failure.
  *
  * On the reload branches the returned promise never settles, because the page is being replaced.
@@ -89,6 +90,13 @@ function retryDynamicImport<T>(moduleImport: () => Promise<T>, retryKey: string)
             .catch((error: unknown) => {
                 if (retryState === null) {
                     console.error('Failed to import a module and sessionStorage is unavailable, so it cannot be retried safely.', error);
+                    rejectWith(error);
+                    return;
+                }
+
+                if (hasUnsentFile()) {
+                    // The retry state stays the same, so the next attempt can still reload
+                    console.error('Failed to import a module, not refreshing the page because a file is still uploading.', error);
                     rejectWith(error);
                     return;
                 }

@@ -2,11 +2,15 @@
 import {APP_UPDATE_QUERY_PARAM} from '@libs/AppUpdateURL';
 import checkForUpdates from '@libs/checkForUpdates';
 import {isSharedProductHost, readExperienceCookie} from '@libs/ExperienceCookie';
+import navigationRef from '@libs/Navigation/navigationRef';
 import Visibility from '@libs/Visibility';
 
 import updateApp from '@userActions/AppUpdate/updateApp';
+import {getAllIncludingOngoing} from '@userActions/PersistedRequests';
 
 import CONST from '@src/CONST';
+import NAVIGATORS from '@src/NAVIGATORS';
+import SCREENS from '@src/SCREENS';
 
 import {setWasmUrl} from '@lottiefiles/dotlottie-react';
 import {AppRegistry} from 'react-native';
@@ -21,6 +25,9 @@ jest.mock('@libs/checkForUpdates', () => ({__esModule: true, default: jest.fn()}
 jest.mock('@libs/DateUtils', () => ({__esModule: true, default: {startCurrentDateUpdater: jest.fn()}}));
 jest.mock('@libs/Visibility', () => ({__esModule: true, default: {isVisible: jest.fn()}}));
 jest.mock('@userActions/AppUpdate/updateApp', () => ({__esModule: true, default: jest.fn()}));
+jest.mock('@libs/canPersistRequest', () => jest.requireActual<Record<string, unknown>>('../../src/libs/canPersistRequest/index.ts'));
+jest.mock('@userActions/PersistedRequests', () => ({getAllIncludingOngoing: jest.fn(() => [])}));
+jest.mock('@libs/Navigation/navigationRef', () => ({__esModule: true, default: {isReady: jest.fn(() => true), getRootState: jest.fn()}}));
 jest.mock('@libs/ExperienceCookie', () => ({isSharedProductHost: jest.fn(() => false), readExperienceCookie: jest.fn(() => undefined)}));
 
 let mockIsInProduction = false;
@@ -139,8 +146,36 @@ describe('dotlottie WASM binary', () => {
 });
 
 describe('web version check', () => {
+    /** Opens the page while the server has the given version, then runs the check that follows a visibility change */
+    async function changeVisibilityWithServerVersion(serverVersion: string, isVisible: boolean) {
+        Object.defineProperty(globalThis, 'fetch', {configurable: true, value: jest.fn(async () => ({json: async () => ({version: serverVersion})}))});
+        jest.mocked(Visibility.isVisible).mockReturnValue(isVisible);
+        const addEventListener = jest.spyOn(window, 'addEventListener').mockImplementation(() => {});
+        platformSetup();
+        jest.mocked(checkForUpdates).mock.calls.at(0)?.[0].init?.();
+        const changeVisibility = addEventListener.mock.calls.find(([type]) => type === 'visibilitychange')?.[1];
+        if (typeof changeVisibility === 'function') {
+            changeVisibility(new Event('visibilitychange'));
+        }
+        await new Promise<void>((resolve) => {
+            process.nextTick(resolve);
+        });
+    }
+
+    /** Lets the time pass that a hidden page waits for the drafts to be saved */
+    function waitForDrafts() {
+        jest.advanceTimersByTime(CONST.TIMING.DRAFT_SAVE_DEBOUNCE_TIME);
+    }
+
+    function openScreen(name: string) {
+        jest.mocked(navigationRef.getRootState).mockReturnValue({routes: [{name: NAVIGATORS.TAB_NAVIGATOR}, {name}]} as unknown as ReturnType<typeof navigationRef.getRootState>);
+    }
+
     beforeEach(() => {
+        jest.useFakeTimers({doNotFake: ['nextTick']});
         mockIsInProduction = true;
+        openScreen(NAVIGATORS.TAB_NAVIGATOR);
+        jest.mocked(getAllIncludingOngoing).mockReturnValue([]);
         jest.spyOn(AppRegistry, 'runApplication').mockImplementation(() => {});
         jest.mocked(checkForUpdates).mockClear();
         jest.mocked(updateApp).mockClear();
@@ -149,6 +184,7 @@ describe('web version check', () => {
     afterEach(() => {
         mockIsInProduction = false;
         jest.restoreAllMocks();
+        jest.useRealTimers();
         Reflect.deleteProperty(globalThis, 'fetch');
     });
 
@@ -158,26 +194,77 @@ describe('web version check', () => {
         ['keeps a visible page when the user declines', '0.0.0-new', true, false, 1, 0],
         ['does nothing when the version is the same', pkg.version, true, true, 0, 0],
     ])('%s', async (_, serverVersion, isVisible, accepts, expectedPrompts, expectedRefreshes) => {
-        // Given an open page and the version the server has now
-        Object.defineProperty(globalThis, 'fetch', {configurable: true, value: jest.fn(async () => ({json: async () => ({version: serverVersion})}))});
-        jest.mocked(Visibility.isVisible).mockReturnValue(isVisible);
+        // Given an open page without unsaved work and the version the server has now
         const confirm = jest.spyOn(window, 'confirm').mockReturnValue(accepts);
-        const addEventListener = jest.spyOn(window, 'addEventListener').mockImplementation(() => {});
-        platformSetup();
-        jest.mocked(checkForUpdates).mock.calls.at(0)?.[0].init?.();
-        const changeVisibility = addEventListener.mock.calls.find(([type]) => type === 'visibilitychange')?.[1];
 
         // When the user leaves the page or comes back to it
-        if (typeof changeVisibility === 'function') {
-            changeVisibility(new Event('visibilitychange'));
-        }
-        await new Promise<void>((resolve) => {
-            process.nextTick(resolve);
-        });
+        await changeVisibilityWithServerVersion(serverVersion, isVisible);
+        waitForDrafts();
 
         // Then only a new version the user did not decline is loaded, through updateApp, which skips the app saved by the service worker
         expect(confirm).toHaveBeenCalledTimes(expectedPrompts);
         expect(updateApp).toHaveBeenCalledTimes(expectedRefreshes);
+    });
+
+    it.each([
+        ['leaves the page while a receipt uploads', false, true, NAVIGATORS.TAB_NAVIGATOR],
+        ['leaves the page with an expense form open', false, false, NAVIGATORS.RIGHT_MODAL_NAVIGATOR],
+        ['leaves the page with an unsent attachment open', false, false, SCREENS.REPORT_ADD_ATTACHMENT],
+        ['comes back while a receipt uploads', true, true, NAVIGATORS.TAB_NAVIGATOR],
+        ['comes back to an open expense form', true, false, NAVIGATORS.RIGHT_MODAL_NAVIGATOR],
+    ])('waits with the new version when the user %s', async (_, isVisible, isUploading, screen) => {
+        // Given work that exists only in this page, so a refresh would lose it
+        const confirm = jest.spyOn(window, 'confirm').mockReturnValue(true);
+        jest.mocked(getAllIncludingOngoing).mockReturnValue(isUploading ? [{command: 'RequestMoney', data: {receipt: new File(['receipt'], 'receipt.jpg')}}] : []);
+        openScreen(screen);
+
+        // When a new version is found
+        await changeVisibilityWithServerVersion('0.0.0-new', isVisible);
+        waitForDrafts();
+
+        // Then the page is neither refreshed nor asks for it, because the next check will find the new version again
+        expect(confirm).not.toHaveBeenCalled();
+        expect(updateApp).not.toHaveBeenCalled();
+    });
+
+    it('refreshes a hidden page while a request without a file is queued', async () => {
+        // Given a queued request that is stored, so it is sent after a refresh
+        jest.mocked(getAllIncludingOngoing).mockReturnValue([{command: 'AddComment', data: {reportComment: 'Hi'}}]);
+
+        // When a new version is found after the user leaves the page
+        await changeVisibilityWithServerVersion('0.0.0-new', false);
+        waitForDrafts();
+
+        // Then the page is refreshed, so a queue that is stuck can't hold the update back
+        expect(updateApp).toHaveBeenCalledTimes(1);
+    });
+
+    it('refreshes a hidden page only after the last typed words of a draft are saved', async () => {
+        // Given a hidden page without unsaved work and a new version
+        await changeVisibilityWithServerVersion('0.0.0-new', false);
+
+        // When less time has passed than a draft needs to be saved
+        jest.advanceTimersByTime(CONST.TIMING.DRAFT_SAVE_DEBOUNCE_TIME - 1);
+
+        // Then the page is still there, and it is refreshed once that time is over
+        expect(updateApp).not.toHaveBeenCalled();
+        jest.advanceTimersByTime(1);
+        expect(updateApp).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        ['comes back', () => jest.mocked(Visibility.isVisible).mockReturnValue(true)],
+        ['has a file to send', () => jest.mocked(getAllIncludingOngoing).mockReturnValue([{command: 'RequestMoney', data: {receipt: new File(['receipt'], 'receipt.jpg')}}])],
+    ])('does not refresh when the user %s while the page waits for the drafts', async (_, change) => {
+        // Given a hidden page that is about to refresh
+        await changeVisibilityWithServerVersion('0.0.0-new', false);
+
+        // When that changes before the refresh
+        change();
+        waitForDrafts();
+
+        // Then the page stays, and the next check finds the new version again
+        expect(updateApp).not.toHaveBeenCalled();
     });
 });
 

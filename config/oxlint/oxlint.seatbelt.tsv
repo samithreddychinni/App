@@ -136,6 +136,7 @@
 "../../src/components/NumberWithSymbolForm.tsx"	"@typescript-eslint/no-deprecated/TextInputWithCurrencySymbol"	1
 "../../src/components/NumberWithSymbolForm.tsx"	"@typescript-eslint/no-deprecated/TextInputWithSymbolProps"	1
 "../../src/components/NumberWithSymbolForm.tsx"	"react-hooks/set-state-in-effect"	2
+"../../src/components/OpenAppFailureModal/index.web.tsx"	"no-restricted-syntax"	1
 "../../src/components/OptionRow.tsx"	"@typescript-eslint/no-deprecated/MoneyRequestAmountInput"	1
 "../../src/components/OptionRow.tsx"	"no-restricted-imports"	1
 "../../src/components/OptionRow.tsx"	"react-hooks/set-state-in-effect"	1
@@ -304,6 +305,7 @@
 "../../src/hooks/useIsPaidPolicyAdmin.ts"	"no-restricted-imports"	1
 "../../src/hooks/useLazyAsset.ts"	"react-hooks/set-state-in-effect"	1
 "../../src/hooks/useMarkdownStyle.ts"	"rulesdir/no-raw-typography"	3
+"../../src/hooks/usePageRefresh/index.web.ts"	"no-restricted-syntax"	2
 "../../src/hooks/useParticipantSubmission.ts"	"@typescript-eslint/no-unsafe-type-assertion"	1
 "../../src/hooks/usePaymentOptions.ts"	"react-hooks/refs"	1
 "../../src/hooks/usePolicyData/index.ts"	"@typescript-eslint/no-unsafe-type-assertion"	1
@@ -800,6 +802,7 @@
 "../../src/types/utils/htmlDivElementRef.ts"	"@typescript-eslint/no-unsafe-type-assertion"	1
 "../../src/types/utils/textRef.ts"	"@typescript-eslint/no-unsafe-type-assertion"	1
 "../../src/types/utils/viewRef.ts"	"@typescript-eslint/no-unsafe-type-assertion"	1
+"../../src/utils/retryDynamicImport.ts"	"no-restricted-syntax"	2
 "../../tests/actions/AppTest.ts"	"@typescript-eslint/no-unnecessary-type-assertion"	1
 "../../tests/actions/BankAccountsTest.ts"	"@typescript-eslint/no-unnecessary-type-assertion"	1
 "../../tests/actions/EnforceActionExportRestrictions.ts"	"no-restricted-imports"	1

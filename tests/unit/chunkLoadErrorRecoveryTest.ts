@@ -16,6 +16,8 @@ import {renderHook} from '@testing-library/react-native';
 
 import usePageRefresh from '@hooks/usePageRefresh';
 
+import hasUnsentFile from '@libs/hasUnsentFile';
+
 import CONST from '@src/CONST';
 import lazyRetry from '@src/utils/lazyRetry';
 import retryDynamicImport from '@src/utils/retryDynamicImport';
@@ -23,6 +25,8 @@ import retryDynamicImport from '@src/utils/retryDynamicImport';
 import type {ComponentType} from 'react';
 
 import interceptWindowNavigation from '../utils/interceptWindowNavigation';
+
+jest.mock('@libs/hasUnsentFile', () => ({__esModule: true, default: jest.fn(() => false)}));
 
 const mockClearWorkboxRecoveryCaches = jest.fn();
 jest.mock('@libs/clearWorkboxRecoveryCaches', () => ({
@@ -289,6 +293,24 @@ describe('ChunkLoadError recovery', () => {
         });
 
         // Without the storage guard the retry state can never advance, so every attempt would reload again — an infinite reload loop.
+        it('does not reload while a file is still uploading, and reloads on the next failure after that', async () => {
+            // Given a receipt that is still uploading, which a reload would lose
+            jest.mocked(hasUnsentFile).mockReturnValueOnce(true);
+            const chunkError = new Error('ChunkLoadError: Loading chunk 123 failed.');
+
+            // When a language file fails to load
+            // Then the failure is handed to the caller and the page stays
+            await expect(retryDynamicImport(() => Promise.reject(chunkError), 'locale:es')).rejects.toThrow('ChunkLoadError');
+            expect(reloadMock).not.toHaveBeenCalled();
+
+            // When it fails again after the upload
+            retryDynamicImport(() => Promise.reject(chunkError), 'locale:es');
+            await flushMicrotasks();
+
+            // Then the page reloads as usual
+            expect(reloadMock).toHaveBeenCalledTimes(1);
+        });
+
         it('rejects instead of reloading when the retry state cannot be read', async () => {
             const getItemSpy = jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
                 throw new Error('SecurityError: sessionStorage is not available');
