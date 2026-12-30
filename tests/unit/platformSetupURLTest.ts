@@ -261,6 +261,30 @@ describe('web version check', () => {
         expect(updateApp).toHaveBeenCalledTimes(1);
     });
 
+    it.each(['change', 'cancel'])('waits with the new version while a file picker is open, until its %s event', async (closingEvent) => {
+        // Given an open file picker, which hides the page on a phone
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        document.body.appendChild(fileInput);
+        fileInput.click();
+
+        // When the server has a new version
+        await changeVisibilityWithServerVersion('0.0.0-new', false);
+        waitForDrafts();
+
+        // Then the page stays
+        expect(updateApp).not.toHaveBeenCalled();
+
+        // When the picker closes and the user leaves the page again
+        fileInput.dispatchEvent(new Event(closingEvent, {bubbles: true}));
+        await changeVisibilityWithServerVersion('0.0.0-new', false);
+        waitForDrafts();
+        fileInput.remove();
+
+        // Then the new version loads
+        expect(updateApp).toHaveBeenCalledTimes(1);
+    });
+
     it('refreshes a hidden page only after the last typed words of a draft are saved', async () => {
         // Given a hidden page without unsaved work and a new version
         await changeVisibilityWithServerVersion('0.0.0-new', false);

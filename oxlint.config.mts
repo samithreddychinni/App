@@ -173,9 +173,9 @@ const restrictedSyntax = [
         message: 'Namespace imports from sibling modules are not allowed. Use named imports instead. Example: import { method } from "./libs/module"',
     },
     {
-        selector: 'CallExpression[callee.object.property.name="location"][callee.property.name="reload"]',
+        selector: 'CallExpression[callee.property.name=/^(reload|replace|assign)$/]:matches([callee.object.name="location"], [callee.object.property.name="location"])',
         message:
-            'A reload loses files that are still uploading. Only reload when the user asks for it, or check hasUnsentFile() from @libs/hasUnsentFile first and disable this rule with a comment.',
+            'Replacing the page loses files that are still uploading. Only do it when the user asks for it, or check hasUnsentFile() from @libs/hasUnsentFile first and disable this rule with a comment.',
     },
     {selector: 'LabeledStatement', message: 'Labels are a form of GOTO; using them makes code confusing and hard to maintain and understand.'},
     {selector: 'WithStatement', message: '`with` is disallowed in strict mode because it makes code impossible to predict and optimize. It is also deprecated.'},

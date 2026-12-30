@@ -275,6 +275,11 @@ class IntlStore {
                     fingerprint: ['locale-load-failed'],
                     extra: {locale},
                 });
+
+                // The app keeps the language it already has, so nothing is loading anymore
+                if (this.currentLocale) {
+                    setAreTranslationsLoading(false);
+                }
             });
     }
 

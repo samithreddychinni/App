@@ -37,12 +37,31 @@ Onyx.connectWithoutView({
     },
 });
 
+// On a phone the file picker hides the page. This covers every picker, because each one is opened by a click on a file input and ends with a change or cancel event.
+let isPickingFile = false;
+document.addEventListener(
+    'click',
+    ({target}) => {
+        isPickingFile = target instanceof HTMLInputElement && target.type === 'file';
+    },
+    {capture: true},
+);
+for (const eventName of ['change', 'cancel']) {
+    document.addEventListener(
+        eventName,
+        () => {
+            isPickingFile = false;
+        },
+        {capture: true},
+    );
+}
+
 /**
  * Whether a refresh would lose something the user entered. The files of an upload, a picked receipt or attachment,
  * and the text of most open forms exist only in this page. A message edit is saved, but dropped when its chat opens again.
  */
 function hasUnsavedWork(): boolean {
-    return isEditingMessage || hasUnsentFile() || (navigationRef.isReady() && !!getModalRouteOnTop(navigationRef.getRootState()));
+    return isPickingFile || isEditingMessage || hasUnsentFile() || (navigationRef.isReady() && !!getModalRouteOnTop(navigationRef.getRootState()));
 }
 
 /**
