@@ -1,6 +1,7 @@
 import {BarChart, LineChart, PieChart} from '@components/Charts';
 import type {ChartDataPoint, ChartValueFormatter, YAxisTickStep} from '@components/Charts/types';
 import formatChartCount, {MAX_COUNT_FRACTION_DIGITS} from '@components/Charts/utils/formatChartCount';
+import {X_AXIS_LABEL_MIN_GAP_NARROW} from '@components/Charts/VictoryTheme';
 
 import {useCurrencyListActions} from '@hooks/useCurrencyList';
 import useLocalize from '@hooks/useLocalize';
@@ -228,8 +229,11 @@ function SearchChartView({
     const yAxisTickStep = isHoursOrDaysDuration ? DateUtils.getHoursOrDaysTickStep : Y_AXIS_TICK_STEPS[metric];
     const renderedView = view === CONST.SEARCH.VIEW.PIE && shouldShowSinglePointAsBar && points.length === 1 ? CONST.SEARCH.VIEW.BAR : view;
 
-    // On narrow layout, a single step spanning the whole axis labels only the first and last points
-    const labelSteps = shouldUseNarrowLayout && axisLabelSteps ? [Math.max(1, points.length - 1)] : axisLabelSteps;
+    // On narrow layout there is rarely room for a label on every point, so the axis falls back to labeling only the first and last ones.
+    // Bars are harder to read without their label than points on a line, so a bar chart labels all of them when they fit.
+    const lastPointStep = Math.max(1, points.length - 1);
+    const narrowLabelSteps = renderedView === CONST.SEARCH.VIEW.BAR ? [1, lastPointStep] : [lastPointStep];
+    const labelSteps = shouldUseNarrowLayout && axisLabelSteps ? narrowLabelSteps : axisLabelSteps;
 
     const handleItemPress = (dataPoint: ChartDataPoint, index: number) => {
         const item = rows.at(index)?.item;
@@ -284,6 +288,7 @@ function SearchChartView({
                 shouldShowLabels={shouldShowGroupLabels}
                 shouldWrapLabels={shouldUseResponsiveLabels}
                 labelSteps={labelSteps}
+                labelMinGap={shouldUseNarrowLayout ? X_AXIS_LABEL_MIN_GAP_NARROW : undefined}
             />
         ),
         [CONST.SEARCH.VIEW.LINE]:

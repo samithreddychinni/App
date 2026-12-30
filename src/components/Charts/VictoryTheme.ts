@@ -173,6 +173,9 @@ const LABEL_PADDING = 4;
 /** Minimum clear space between adjacent horizontal x-axis labels on stepped axes (px) */
 const X_AXIS_LABEL_MIN_GAP = 24;
 
+/** Same as `X_AXIS_LABEL_MIN_GAP`, for bar charts on narrow layouts, where each label already sits under its own bar (px) */
+const X_AXIS_LABEL_MIN_GAP_NARROW = 8;
+
 const ELLIPSIS = '...';
 
 /** Single-character ellipsis used when a wrapped label overflows its last allowed line. */
@@ -204,6 +207,7 @@ export {
     CARTESIAN_Y_AXIS,
     CHART_CONTENT_MIN_HEIGHT,
     X_AXIS_LABEL_MIN_GAP,
+    X_AXIS_LABEL_MIN_GAP_NARROW,
     CHART_Y_SCALE_HEIGHT,
     X_AXIS_LABEL_LINE_HEIGHT,
     X_AXIS_LABEL_MIN_HEIGHT,

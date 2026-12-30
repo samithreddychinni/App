@@ -8,6 +8,9 @@ type BarChartProps = CartesianChartProps & {
 
     /** Whether each bar's label wraps to two centered lines beneath its column instead of the single-line axis treatment (rotation/skip). Used for named bars (merchants, categories, spenders). Takes precedence over `labelSteps`. */
     shouldWrapLabels?: boolean;
+
+    /** Minimum clear space between adjacent labels when `labelSteps` is set (px). Defaults to `X_AXIS_LABEL_MIN_GAP`. */
+    labelMinGap?: number;
 };
 
 type BarChartContentProps = BarChartProps & {

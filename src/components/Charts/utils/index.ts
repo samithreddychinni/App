@@ -582,6 +582,9 @@ type SteppedLabelLayoutParams = {
     /** Allowed steps between labeled points, ascending */
     steps: readonly number[];
 
+    /** Minimum clear space between adjacent labels (px) */
+    minGap?: number;
+
     lineHeight: number;
 
     ellipsisWidth: number;
@@ -591,10 +594,10 @@ type SteppedLabelLayoutParams = {
  * Label layout for a time axis whose labels stay horizontal and untruncated, labeling only every Nth point so they don't overlap.
  * It has the same shape as `useChartLabelLayout`'s result, so a chart can use either one.
  */
-function getSteppedLabelLayout({labelWidths, pointXs, steps, lineHeight, ellipsisWidth}: SteppedLabelLayoutParams) {
+function getSteppedLabelLayout({labelWidths, pointXs, steps, minGap = X_AXIS_LABEL_MIN_GAP, lineHeight, ellipsisWidth}: SteppedLabelLayoutParams) {
     return {
         labelRotation: LABEL_ROTATIONS.HORIZONTAL,
-        labelSkipInterval: getAxisLabelStep({labelWidths, pointXs, steps, minGap: X_AXIS_LABEL_MIN_GAP}),
+        labelSkipInterval: getAxisLabelStep({labelWidths, pointXs, steps, minGap}),
         truncatedLabelWidths: labelWidths,
         xAxisLabelHeight: lineHeight,
         regularLabelMaxWidth: Infinity,

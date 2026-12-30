@@ -35,6 +35,7 @@ import VictoryTheme, {
     MAX_BAR_LABEL_LINES,
     SIN_45,
     X_AXIS_LABEL_MIN_HEIGHT,
+    X_AXIS_LABEL_MIN_GAP_NARROW,
 } from '@components/Charts/VictoryTheme';
 import {CHART_SERIES_KEY} from '@components/Search/buildChartSeries';
 
@@ -1164,5 +1165,28 @@ describe('getSteppedLabelLayout', () => {
         expect(layout.labelSkipInterval).toBe(7);
         expect(layout.regularLabelMaxWidth).toBe(Infinity);
         expect(layout.xAxisLabelHeight).toBe(LINE_HEIGHT);
+    });
+
+    it.each([
+        {barCount: 4, plotWidth: 270, expectedLabels: [0, 1, 2, 3]},
+        {barCount: 4, plotWidth: 220, expectedLabels: [0, 3]},
+        {barCount: 10, plotWidth: 270, expectedLabels: [0, 9]},
+    ])('labels bars $expectedLabels of $barCount on a $plotWidth px wide phone chart', ({barCount, plotWidth, expectedLabels}) => {
+        // Given a phone-width bar chart whose labels include the year, about 55px wide
+        const {barWidth, gap, edgeSpace} = getBarLayout(plotWidth, barCount);
+        const pointXs = Array.from({length: barCount}, (_, index) => edgeSpace + index * (barWidth + gap));
+
+        // When laying out the labels with the steps and gap of a narrow bar chart
+        const layout = getSteppedLabelLayout({
+            labelWidths: Array<number>(barCount).fill(55),
+            pointXs,
+            steps: [1, barCount - 1],
+            minGap: X_AXIS_LABEL_MIN_GAP_NARROW,
+            lineHeight: LINE_HEIGHT,
+            ellipsisWidth: 0,
+        });
+
+        // Then every bar is labeled when all the labels fit, and only the first and last bars otherwise
+        expect(pointXs.map((_, index) => index).filter((index) => index % layout.labelSkipInterval === 0)).toEqual(expectedLabels);
     });
 });
