@@ -1,12 +1,13 @@
 import {setTransactionReport} from '@libs/actions/Transaction';
 import {READ_COMMANDS} from '@libs/API/types';
+import DateUtils from '@libs/DateUtils';
 import DistanceRequestUtils from '@libs/DistanceRequestUtils';
 import HttpUtils from '@libs/HttpUtils';
 import {isParticipantP2P} from '@libs/IOUUtils';
 import createDynamicRoute from '@libs/Navigation/helpers/dynamicRoutesUtils/createDynamicRoute';
 import Navigation from '@libs/Navigation/Navigation';
 import {isGroupPolicy} from '@libs/PolicyUtils';
-import {findSelfDMReportID, generateReportID, getReportOrDraftReport, isInvoiceRoomWithID} from '@libs/ReportUtils';
+import {buildOptimisticSelfDMReport, findSelfDMReportID, generateReportID, getReportOrDraftReport, isInvoiceRoomWithID} from '@libs/ReportUtils';
 import {shouldRestrictUserBillableActions} from '@libs/SubscriptionUtils';
 import {getCreated, isDistanceRequest, isManualDistanceRequest, isOdometerDistanceRequest} from '@libs/TransactionUtils';
 
@@ -185,8 +186,6 @@ function useParticipantSubmission({
 
     const trackExpense = () => {
         const {
-            selfDMReportID: dmReportID,
-            selfDMReport: dmReport,
             draftTransactions: drafts,
             policyForMovingExpenses: movingPolicy,
             currentUserPersonalDetails: userDetails,
@@ -194,12 +193,12 @@ function useParticipantSubmission({
             lastSelectedDistanceRates: distanceRates,
         } = dataRef.current;
 
+        // An account can have no self DM yet. Saving the expense creates it, so continue with the one it would get.
+        const dmReport = dataRef.current.selfDMReport ?? buildOptimisticSelfDMReport(DateUtils.getDBTime(), dataRef.current.selfDMReportID);
+        const dmReportID = dmReport.reportID;
+
         // If coming from the combined submit/track flow and the user proceeds to just track the expense,
         // we will use the track IOU type in the confirmation flow.
-        if (!dmReportID) {
-            return;
-        }
-
         for (const transaction of drafts) {
             const rateID = DistanceRequestUtils.getCustomUnitRateID({
                 reportID: dmReportID,

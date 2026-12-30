@@ -354,6 +354,32 @@ describe('useParticipantSubmission addParticipant distance rate', () => {
     });
 });
 
+describe('useParticipantSubmission self DM', () => {
+    beforeEach(() => {
+        mockGoBack.mockClear();
+        mockDraftTransactions = [{...createRandomTransaction(1), transactionID: 'T1'}];
+    });
+
+    afterEach(() => {
+        mockDraftTransactions = [];
+    });
+
+    it('continues to the confirmation when the account has no self DM', () => {
+        // Given an account without a self DM, like one that was closed and reopened
+        mockFindSelfDMReportID.mockReturnValue(undefined);
+        const {result} = renderSubmission({iouType: CONST.IOU.TYPE.CREATE, action: CONST.IOU.ACTION.CREATE, isMovingTransactionFromTrackExpense: false});
+
+        // When the user picks themselves
+        act(() => {
+            result.current.addParticipant([{accountID: 1, login: 'test@example.com', isSelfDM: true}]);
+        });
+
+        // Then the track confirmation opens with a new report ID
+        expect(mockGoBack).toHaveBeenCalledTimes(1);
+        expect(mockGoBack.mock.calls.at(0)?.[0]).toMatch(/^create\/track\/confirmation\/T1\/\d+/);
+    });
+});
+
 describe('useParticipantSubmission restricted workspace creation', () => {
     beforeEach(() => {
         jest.mocked(createDraftWorkspace).mockClear();

@@ -2431,6 +2431,96 @@ describe('OptionsListUtils', () => {
             // Then the self DM should be returned, because it is the only row that represents the current user
             expect(results.recentReports.some((option) => option.isSelfDM)).toBe(true);
         });
+
+        it.each([
+            ['the account has a self DM that is not loaded', '111', true],
+            ['the list leaves out the self DM', undefined, false],
+        ])('should not offer the current user as the self DM when %s', async (_, selfDMReportID, includeSelfDM) => {
+            await act(async () => {
+                await Onyx.set(ONYXKEYS.SELF_DM_REPORT_ID, selfDMReportID ?? null);
+            });
+            await waitForBatchedUpdates();
+
+            const {options: results} = getValidOptions(
+                {reports: OPTIONS.reports, personalDetails: OPTIONS.personalDetails},
+                allPolicies,
+                {},
+                loginList,
+                CURRENT_USER_ACCOUNT_ID,
+                CURRENT_USER_EMAIL,
+                undefined,
+                {
+                    lastActions: undefined,
+                    getReportByID: getReportByIDFromOnyx,
+                    dateFnsLocale: undefined,
+                    convertToDisplayString,
+                    convertToDisplayStringWithoutCurrency,
+                    includeSelfDM,
+                    shouldSeparateSelfDMChat: true,
+                },
+                {translate: translateLocal, formatPhoneNumber},
+                undefined,
+            );
+            await act(async () => {
+                await Onyx.set(ONYXKEYS.SELF_DM_REPORT_ID, null);
+            });
+
+            expect(results.selfDMChat).toBeUndefined();
+        });
+
+        it.each([
+            ['without a search', '', true],
+            ['when searching their email', CURRENT_USER_EMAIL, true],
+            ['but not when searching someone else', 'zzz', false],
+        ])('should offer the current user as the self DM when the account has none %s', (_, searchString, isOffered) => {
+            // Given an account without a self DM, like one that was closed and reopened
+            const optionsWithoutSelfDM = createFilteredOptionList(
+                PERSONAL_DETAILS,
+                REPORTS,
+                undefined,
+                EMPTY_PRIVATE_IS_ARCHIVED_MAP,
+                undefined,
+                {
+                    lastActions: undefined,
+                    currentUserAccountID: CURRENT_USER_ACCOUNT_ID,
+                    dateFnsLocale: undefined,
+                    convertToDisplayString,
+                    conciergeReportID: undefined,
+                    isSearching: true,
+                    formatPhoneNumber,
+                },
+                undefined,
+            );
+            expect(optionsWithoutSelfDM.reports.some((report) => report.isSelfDM)).toBe(false);
+
+            // When the options are built like the expense recipient list builds them
+            const {options: results} = getValidOptions(
+                {reports: optionsWithoutSelfDM.reports, personalDetails: optionsWithoutSelfDM.personalDetails},
+                allPolicies,
+                {},
+                loginList,
+                CURRENT_USER_ACCOUNT_ID,
+                CURRENT_USER_EMAIL,
+                undefined,
+                {
+                    lastActions: undefined,
+                    getReportByID: getReportByIDFromOnyx,
+                    dateFnsLocale: undefined,
+                    convertToDisplayString,
+                    convertToDisplayStringWithoutCurrency,
+                    includeSelfDM: true,
+                    shouldSeparateSelfDMChat: true,
+                    searchString,
+                },
+                {translate: translateLocal, formatPhoneNumber},
+                undefined,
+            );
+
+            // Then the current user is offered as the personal destination, and not as a contact
+            expect(results.selfDMChat?.isSelfDM ?? false).toBe(isOffered);
+            expect(results.selfDMChat?.accountID).toBe(isOffered ? CURRENT_USER_ACCOUNT_ID : undefined);
+            expect(results.personalDetails.some((option) => option.accountID === CURRENT_USER_ACCOUNT_ID)).toBe(false);
+        });
     });
 
     describe('getValidOptions() with lazy contact options', () => {
@@ -9643,6 +9733,30 @@ describe('OptionsListUtils', () => {
 
             expect(option.text).toBe('Test Workspace');
             expect(option.isSelected).toBe(undefined);
+        });
+
+        it('should title a self DM that does not exist yet with "<display name> (you)"', async () => {
+            const accountID = 7777;
+            await Onyx.merge(ONYXKEYS.SESSION, {accountID, email: 'test@test.com'});
+            await waitForBatchedUpdates();
+
+            const option = getReportOption({
+                participant: {accountID: 0, reportID: '110', isSelfDM: true, selected: true},
+                privateIsArchived: undefined,
+                policy: undefined,
+                personalDetails: {[accountID]: {accountID, displayName: 'Test', login: 'test@test.com'}},
+                conciergeReportID: undefined,
+                reportAttributesDerived: undefined,
+                reportDraft: undefined,
+                currentUserAccountID: accountID,
+                localize: {translate: translateLocal, dateFnsLocale: undefined, convertToDisplayString, formatPhoneNumber},
+                rules: undefined,
+                pendingDeleteMemberAccountIDs: undefined,
+            });
+
+            expect(option.isSelfDM).toBe(true);
+            expect(option.reportID).toBe('110');
+            expect(option.text).toBe('Test (you)');
         });
 
         it('should title a self DM with "<display name> (you)" even when the derived report name is empty', async () => {

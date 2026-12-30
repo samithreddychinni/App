@@ -9,6 +9,7 @@ import type {PrivateIsArchivedMap} from '@hooks/usePrivateIsArchivedMap';
 
 import {getEnabledCategoriesCount} from '@libs/CategoryUtils';
 import getCollator from '@libs/CollatorUtils';
+import DateUtils from '@libs/DateUtils';
 import filterArrayByMatch from '@libs/filterArrayByMatch';
 import getNonEmptyStringOnyxID from '@libs/getNonEmptyStringOnyxID';
 import {formatPhoneNumber as formatPhoneNumberPhoneUtils} from '@libs/LocalePhoneNumber';
@@ -35,7 +36,9 @@ import {getReportAlternateText, resolveLastActionContext} from '@libs/ReportAlte
 import {getReportName} from '@libs/ReportNameUtils';
 import type {OptionData} from '@libs/ReportUtils';
 import {
+    buildOptimisticSelfDMReport,
     canUserPerformWriteAction,
+    findSelfDMReportID,
     formatReportLastMessageText,
     getChatRoomSubtitle,
     getDisplayNameForParticipant,
@@ -665,7 +668,10 @@ function getReportOption({
     pendingDeleteMemberAccountIDs,
 }: GetReportOptionParams): OptionData {
     const {translate, dateFnsLocale, convertToDisplayString, formatPhoneNumber} = localize;
-    const report = getReportOrDraftReport({reportID: participant.reportID, reportDraft});
+    // An account can have no self DM yet, and then the participant only has the ID of the one it would get.
+    const report =
+        getReportOrDraftReport({reportID: participant.reportID, reportDraft}) ??
+        (participant.isSelfDM ? buildOptimisticSelfDMReport(DateUtils.getDBTime(), participant.reportID) : undefined);
     const visibleParticipantAccountIDs = getParticipantsAccountIDsForDisplay(report, undefined, true);
     const reportPolicyTags = policyTags?.[`${ONYXKEYS.COLLECTION.POLICY_TAGS}${getNonEmptyStringOnyxID(report?.policyID)}`];
 
@@ -2809,6 +2815,23 @@ function getValidOptions(
         const groupedPersonalDetails = optionsOrderBy(options.personalDetails, personalDetailsComparator, maxPersonalDetailsElements, filteringFunction, true);
         // Only the top-N survivors of the heap are hydrated. The shells filtered out above never pay the build cost.
         personalDetailsOptions = groupedPersonalDetails.options.map(hydrateContactOption);
+
+        // An account can have no self DM, for example after it was closed and reopened. Saving the expense creates one, so still offer the current user.
+        if (shouldSeparateSelfDMChat && getValidReportsConfig.includeSelfDM && !findSelfDMReportID()) {
+            const currentUserDetail = options.personalDetails.find((personalDetail) => personalDetail.accountID === currentUserAccountID);
+            if (currentUserDetail) {
+                const currentUserContact = hydrateContactOption(currentUserDetail);
+                selfDMChat = filterSelfDMChat(
+                    {
+                        ...currentUserContact,
+                        text: `${currentUserContact.text} (${translate('common.you').toLowerCase()})`,
+                        isSelfDM: true,
+                    },
+                    searchTerms,
+                    translate,
+                );
+            }
+        }
 
         hasMore = hasMore || groupedPersonalDetails.hasMore;
 
