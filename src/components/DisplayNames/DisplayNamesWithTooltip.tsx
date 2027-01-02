@@ -7,11 +7,9 @@ import {formatReportLastMessageText} from '@libs/ReportUtils';
 import {COPYABLE_TEXT_DATA_SET} from '@libs/SelectionScraper';
 
 import type {ComponentRef} from 'react';
-// eslint-disable-next-line no-restricted-imports
-import type {Text as RNText} from 'react-native';
-
 import React, {Fragment, useCallback, useRef} from 'react';
-import {View} from 'react-native';
+// eslint-disable-next-line no-restricted-imports
+import {Text as RNText, View} from 'react-native';
 
 import type DisplayNamesProps from './types';
 
@@ -78,27 +76,30 @@ function DisplayNamesWithToolTip({
             selectable={isSelectable}
             dataSet={isSelectable ? COPYABLE_TEXT_DATA_SET : undefined}
         >
-            {shouldUseFullTitle
-                ? formatReportLastMessageText(fullTitle)
-                : displayNamesWithTooltips?.map(({displayName, accountID, avatar, login}, index) => (
-                      // eslint-disable-next-line react/no-array-index-key
-                      <Fragment key={index}>
-                          <DisplayNamesTooltipItem
-                              index={index}
-                              getTooltipShiftX={getTooltipShiftX}
-                              accountID={accountID}
-                              displayName={displayName}
-                              login={login}
-                              avatar={avatar}
-                              textStyles={textStyles}
-                              childRefs={childRefs}
-                              forwardedFSClass={forwardedFSClass}
-                              isSelectable={isSelectable}
-                          />
-                          {index < displayNamesWithTooltips.length - 1 && <Text style={textStyles}>,&nbsp;</Text>}
-                          {shouldAddEllipsis && index === displayNamesWithTooltips.length - 1 && <Text style={textStyles}>...</Text>}
-                      </Fragment>
-                  ))}
+            {shouldUseFullTitle ? (
+                // Give the title its own host element so browser translation replacing its text node cannot break removal or leave stale text.
+                <RNText>{formatReportLastMessageText(fullTitle)}</RNText>
+            ) : (
+                displayNamesWithTooltips?.map(({displayName, accountID, avatar, login}, index) => (
+                    // eslint-disable-next-line react/no-array-index-key
+                    <Fragment key={index}>
+                        <DisplayNamesTooltipItem
+                            index={index}
+                            getTooltipShiftX={getTooltipShiftX}
+                            accountID={accountID}
+                            displayName={displayName}
+                            login={login}
+                            avatar={avatar}
+                            textStyles={textStyles}
+                            childRefs={childRefs}
+                            forwardedFSClass={forwardedFSClass}
+                            isSelectable={isSelectable}
+                        />
+                        {index < displayNamesWithTooltips.length - 1 && <Text style={textStyles}>,&nbsp;</Text>}
+                        {shouldAddEllipsis && index === displayNamesWithTooltips.length - 1 && <Text style={textStyles}>...</Text>}
+                    </Fragment>
+                ))
+            )}
             {renderAdditionalText?.()}
             {!!isEllipsisActive && (
                 <View style={styles.displayNameTooltipEllipsis}>

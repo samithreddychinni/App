@@ -8,6 +8,8 @@ import {COPYABLE_TEXT_DATA_SET} from '@libs/SelectionScraper';
 import type {StyleProp, TextStyle} from 'react-native';
 
 import React from 'react';
+// eslint-disable-next-line no-restricted-imports
+import {Text as RNText} from 'react-native';
 
 type DisplayNamesWithoutTooltipProps = ForwardedFSClassProps & {
     /** The full title of the DisplayNames component (not split up) */
@@ -47,7 +49,8 @@ function DisplayNamesWithoutTooltip({
             selectable={isSelectable}
             dataSet={isSelectable ? COPYABLE_TEXT_DATA_SET : undefined}
         >
-            {fullTitle}
+            {/* Give the title its own host element so browser translation replacing its text node cannot break removal or leave stale text. */}
+            <RNText>{fullTitle}</RNText>
             {renderAdditionalText?.()}
         </Text>
     );

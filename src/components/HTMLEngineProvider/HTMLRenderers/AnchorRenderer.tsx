@@ -68,6 +68,9 @@ function AnchorRenderer({tnode, style, key}: AnchorRendererProps) {
     // The `styles.link` used by the non-comment link path above already handles this, but AnchorForCommentsOnly does not use it.
     const highContrastUnderlineStyle = theme.isHighContrast ? styles.underline : {};
 
+    // TNodeChildrenRenderer returns text data from a component, creating a separate TextInstance inside <a> that throws NotFoundError or goes stale under browser translation.
+    const plainText = tnode.type === 'text' && tnode.tagName !== 'code' ? tnode.data : undefined;
+
     const onLinkPress = anchorPressOverride ?? (internalNewExpensifyPath || internalExpensifyPath ? () => openLink(attrHref, environmentURL, isAttachment, session) : undefined);
 
     // The table row already navigates to this link's destination, so the cell shows the link text as plain content
@@ -132,7 +135,7 @@ function AnchorRenderer({tnode, style, key}: AnchorRendererProps) {
                 suppressDefaultStyle
                 sentryLabel={CONST.SENTRY_LABEL.HTML_RENDERER.LINK}
             >
-                <TNodeChildrenRenderer tnode={tnode} />
+                {plainText ?? <TNodeChildrenRenderer tnode={tnode} />}
             </TextLink>
         );
     }
@@ -176,34 +179,36 @@ function AnchorRenderer({tnode, style, key}: AnchorRendererProps) {
             linkHasImage={linkHasImage}
             isChildOfTaskTitle={isChildOfTaskTitle}
         >
-            <TNodeChildrenRenderer
-                tnode={tnode}
-                renderChild={(props) => {
-                    if (props.childTnode.tagName === 'br') {
-                        return <Text key={props.key}>{'\n'}</Text>;
-                    }
-                    if (props.childTnode.type === 'text' && props.childTnode.tagName !== 'code') {
-                        return (
-                            <Text
-                                key={props.key}
-                                style={[
-                                    props.childTnode.getNativeStyles(),
-                                    parentStyle,
-                                    styles.textDecorationLineNone,
-                                    highContrastUnderlineStyle,
-                                    textDecorationLineStyle,
-                                    styles.textUnderlinePositionUnder,
-                                    styles.textDecorationSkipInkNone,
-                                    hoverStyle,
-                                ]}
-                            >
-                                {props.childTnode.data}
-                            </Text>
-                        );
-                    }
-                    return props.childElement;
-                }}
-            />
+            {plainText ?? (
+                <TNodeChildrenRenderer
+                    tnode={tnode}
+                    renderChild={(props) => {
+                        if (props.childTnode.tagName === 'br') {
+                            return <Text key={props.key}>{'\n'}</Text>;
+                        }
+                        if (props.childTnode.type === 'text' && props.childTnode.tagName !== 'code') {
+                            return (
+                                <Text
+                                    key={props.key}
+                                    style={[
+                                        props.childTnode.getNativeStyles(),
+                                        parentStyle,
+                                        styles.textDecorationLineNone,
+                                        highContrastUnderlineStyle,
+                                        textDecorationLineStyle,
+                                        styles.textUnderlinePositionUnder,
+                                        styles.textDecorationSkipInkNone,
+                                        hoverStyle,
+                                    ]}
+                                >
+                                    {props.childTnode.data}
+                                </Text>
+                            );
+                        }
+                        return props.childElement;
+                    }}
+                />
+            )}
         </AnchorForCommentsOnly>
     );
 }
