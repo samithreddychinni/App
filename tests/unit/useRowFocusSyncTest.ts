@@ -1,8 +1,10 @@
-import {renderHook} from '@testing-library/react-native';
+import {act, render, renderHook} from '@testing-library/react-native';
 
 import useRowFocusSync from '@components/SelectionList/hooks/useRowFocusSync/index.web';
 
 import CONST from '@src/CONST';
+
+import React, {useRef, useState} from 'react';
 
 /** Builds a list with a search input and two rows, and a control outside it. */
 function createList() {
@@ -102,5 +104,75 @@ describe('useRowFocusSync', () => {
         // Then only leaving the entire compound list clears the focused row.
         expect(setFocusedIndex).toHaveBeenCalledTimes(1);
         expect(setFocusedIndex).toHaveBeenCalledWith(-1);
+    });
+
+    it('does not throw when focusout and focusin fire during rendering', () => {
+        // Given a list whose focus listeners are attached
+        const {container, searchInput} = createList();
+        const showKeyboardHighlight = jest.fn();
+        const setFocusedIndex = jest.fn();
+        const caughtErrors: string[] = [];
+        const onWindowError = (event: ErrorEvent) => {
+            caughtErrors.push((event.error as Error | undefined)?.message ?? event.message);
+        };
+        window.addEventListener('error', onWindowError);
+        let triggerRender!: () => void;
+
+        function RenderPhaseFocusHarness() {
+            const containerRef = useRef<HTMLDivElement | null>(container);
+            const [tick, setTick] = useState(0);
+            triggerRender = () => setTick((prev) => prev + 1);
+            useRowFocusSync({containerRef, showKeyboardHighlight, setFocusedIndex});
+            if (tick === 1) {
+                searchInput.dispatchEvent(new FocusEvent('focusout', {bubbles: true, relatedTarget: searchInput}));
+                searchInput.dispatchEvent(new FocusEvent('focusin', {bubbles: true}));
+            }
+            return null;
+        }
+
+        const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+        const {unmount} = render(React.createElement(RenderPhaseFocusHarness));
+        try {
+            // When focusout and focusin fire synchronously during React's render phase
+            act(() => {
+                triggerRender();
+            });
+            // Then no useEffectEvent render-phase error is thrown
+            expect(caughtErrors).toEqual([]);
+        } finally {
+            unmount();
+            window.removeEventListener('error', onWindowError);
+            consoleErrorSpy.mockRestore();
+        }
+    });
+
+    it('uses the latest callbacks after re-render and cleans up listeners on unmount', () => {
+        // Given a mounted hook whose callbacks change on re-render
+        const {container, firstRow, outsideControl} = createList();
+        const firstSetFocusedIndex = jest.fn();
+        const secondSetFocusedIndex = jest.fn();
+        const showKeyboardHighlight = jest.fn();
+
+        const {rerender, unmount} = renderHook(({setFocusedIndex}) => useRowFocusSync({containerRef: {current: container}, showKeyboardHighlight, setFocusedIndex}), {
+            initialProps: {setFocusedIndex: firstSetFocusedIndex},
+        });
+
+        // When the hook re-renders with a new callback and focus leaves the list
+        rerender({setFocusedIndex: secondSetFocusedIndex});
+        firstRow.focus();
+        outsideControl.focus();
+
+        // Then the latest callback runs and the old one does not
+        expect(firstSetFocusedIndex).not.toHaveBeenCalled();
+        expect(secondSetFocusedIndex).toHaveBeenCalledWith(-1);
+
+        // When the hook unmounts and focus leaves the list again
+        secondSetFocusedIndex.mockClear();
+        unmount();
+        firstRow.focus();
+        outsideControl.focus();
+
+        // Then no listener remains attached
+        expect(secondSetFocusedIndex).not.toHaveBeenCalled();
     });
 });
